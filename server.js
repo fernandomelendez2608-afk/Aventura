@@ -18,12 +18,13 @@ const PUB = path.join(__dirname, 'public');
 const SAVE_EVERY = +process.env.SAVE_EVERY_MS || 30000; // como mucho un guardado por partida cada 30 s (los cambios de turno se guardan enseguida)
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
 // archivos de la web que también se aceptan en la raíz (por si se subió el proyecto sin carpetas)
-const ROOT_FILES = new Set(['index.html', 'vigia.html', 'duelo.html', 'duelo.js', 'shared.js', 'engine.js', 'botchat.js', 'sw.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']);
+const ROOT_FILES = new Set(['index.html', 'vigia.html', 'duelo.html', 'duelo.js', 'sprites.js', 'shared.js', 'engine.js', 'botchat.js', 'sw.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']);
 const RETRY_MS = +process.env.RETRY_MS || 60000;
 const SUBJECT = process.env.VAPID_SUBJECT || (/^https:\/\//.test(process.env.RENDER_EXTERNAL_URL || '') ? process.env.RENDER_EXTERNAL_URL : 'mailto:admin@example.com');
 
 const { local, remote } = makeStores(process.env, DATA_DIR);
 const games = new Map();   // código -> partida
+const DL = require('./duelo-rooms.js');
 const conns = new Map();   // conexión -> { code, pid, tok }
 let remoteLoaded = !remote;
 let vapid = null;
@@ -279,6 +280,7 @@ function onMessage(c, text, ip) {
   let m; try { m = JSON.parse(text); } catch (e) { return; }
   if (!m || typeof m.t !== 'string') return;
   if (m.t === 'acc') { onAccount(c, m, ip || '?'); return; }
+  if (m.t === 'dl') { DL.handle(c, m); return; } // Duelo cooperativo (v1.87)
   const ci = conns.get(c);
   try {
     if (m.t === 'create') {
@@ -509,7 +511,7 @@ const server = http.createServer(async (req, res) => {
 WS.attach(server, (c, req) => {
   const ip = String((req && req.headers && req.headers['x-forwarded-for']) || (req && req.socket && req.socket.remoteAddress) || '?').split(',')[0].trim();
   c.on('message', t => onMessage(c, t, ip));
-  c.on('close', () => { conns.delete(c); accOf.delete(c); });
+  c.on('close', () => { conns.delete(c); accOf.delete(c); DL.close(c); });
 });
 
 /* ---------- reloj de turnos, guardado y "mantener despierto" ---------- */

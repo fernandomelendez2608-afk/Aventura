@@ -1049,4 +1049,34 @@ Primer prototipo de un modo **en tiempo real**: controlas a un solo héroe contr
 - **Enemigos:** rata, lobo, esqueleto, arquero goblin y mago oscuro (a distancia), ogro y un jefe cada 5 oleadas que marca una zona en el suelo antes de golpear. Cada oleada es más grande y fuerte.
 - **Entre oleadas:** te curas un 30 % y eliges 1 de 3 mejoras (daño, vida, velocidad, ritmo de ataque, esquiva, torbellino, robo de vida, alcance).
 - La arena es horizontal en pantallas anchas y vertical en el móvil. Se guarda la mejor oleada en el dispositivo.
-- La lógica está en `public/duelo.js` (sin DOM) y se prueba en `test/features61.js`. Los gráficos son emojis provisionales: aún no usan los sprites del juego.
+- La lógica está en `public/duelo.js` (sin DOM) y se prueba en `test/features61.js`. (Los gráficos pasaron de emojis a los sprites del juego: ver más abajo.)
+- **Dificultad del Duelo (misma versión):** 4 niveles (Fácil, Normal, Difícil, Pesadilla) que escalan vida, daño y cantidad de enemigos; mejor marca por dificultad. Desde la oleada 12 los enemigos crecen en compuesto (vida +7 %, daño +4.5 % por oleada), porque las mejoras apilables dejaban al héroe muy por delante (llegó a la oleada 35 con ventaja).
+
+- **Sprites reales en el Duelo (misma versión):** el héroe (soldado con espada), los enemigos (murciélago, lobo, esqueleto, arquero goblin, troll, mago) y un jefe distinto cada 5 oleadas (minotauro, hidra, coloso, conde vampiro, liche, dragón de ceniza) usan los mismos sprites de 16×16 del juego. Están en `public/sprites.js`, una copia de la sección de sprites de `index.html` que se regenera con `node tools/mksprites.js`; una prueba avisa si se desactualiza.
+
+## v1.85.0 — Coliseo: combates visibles, escuela y apuestas
+
+Ampliación del modo Coliseo (v1.83.0). El botón del modo ahora tiene tres pestañas:
+
+- **🏟️ Torneo — repeticiones:** tras cada torneo puedes **ver cada uno de tus combates** como una animación con los sprites del juego: los dos equipos frente a frente, golpe a golpe, con vida, curaciones, números de daño y velocidad ×1/×2/×4 (o «Saltar»). El resultado sigue siendo una simulación por rondas, no un combate en el mapa; la repetición solo lo muestra. Solo se guardan las repeticiones del último torneo y solo de los combates con algún jugador humano. También sale el **MVP** del torneo (el gladiador con más daño; gana experiencia extra) y los **títulos de gloria** (Novato, Gladiador, Campeón, Leyenda).
+- **🎓 Escuela:** **entrenar** (un gladiador junto a una de tus ciudades gana el 60 % de un nivel; cuesta hueso, cuero y hierro del almacén de esa ciudad; descansa 2 turnos) y **mercado de gladiadores** (4 candidatos para cada jugador que se renuevan tras cada torneo y mejoran con el tiempo, con rarezas y vampiros legendarios; pagas con el almacén de tu capital; hasta 40 gladiadores). Los bots también fichan en el mercado.
+- **🎲 Apuestas:** apuesta acero (5/10/20/50) por quién ganará el próximo torneo; las apuestas forman un bote que se reparte entre quienes acierten (si nadie acierta, se devuelve). Se puede cambiar o retirar hasta que empiece el torneo; los bots apuestan poco por el equipo más fuerte.
+- **Premios finales:** los tres primeros reciben objetos épicos (2 el campeón).
+
+## v1.86.0 — El Duelo se juega con tu protagonista
+
+- El personaje del **Duelo** (`/duelo`) ahora es **tu protagonista del juego**: con su diseño (cara, pelo, túnica, capa, accesorios) y el equipo que lleva puesto (casco, pechera, arma…).
+- El juego principal guarda su retrato en el navegador (`ada-hero-look`) cada vez que cambia; el Duelo lo lee. Hay que haber entrado al juego y haber **elegido protagonista** (en el modo «Un solo personaje» vale tu única unidad). Si no hay ninguno guardado, el Duelo usa el soldado de siempre y lo avisa en la pantalla de inicio.
+- Es solo cosmético: la vida, el daño y las mejoras del Duelo no dependen del equipo del juego. Cada móvil usa el protagonista que se guardó en ese móvil.
+
+## v1.87.0 — Duelo cooperativo (2 a 4 jugadores)
+
+- En `/duelo` hay un botón nuevo, **👥 Cooperativo**: creas una **sala con código de 4 letras** (o entras con el código o con el enlace `/duelo#CODIGO`) y juegas junto a tus amigos en la **misma arena**, cada uno desde su celular y con **su protagonista**.
+- El anfitrión elige la dificultad (Fácil/Normal/Difícil/Pesadilla) y empieza la partida. La sala admite hasta 4; una vez empezada solo se puede volver a entrar con el mismo celular (si recargas o se duerme, vuelves solo a tu sala).
+- **Reanimar:** si un héroe cae, un aliado vivo que se quede **junto a él 3 segundos** lo levanta (con 40 % de vida). Al terminar cada oleada todos los caídos vuelven con la mitad de la vida. La partida termina cuando caen los cuatro a la vez.
+- **Mejoras por jugador:** al superar una oleada cada uno elige su mejora (3 opciones propias); la acción sigue cuando todos eligieron, o a los 25 s con una mejora al azar.
+- **Ajuste automático por equipo:** más jugadores → más enemigos por oleada (+60 % por jugador extra) y algo más de vida (+35 %). Combinado con la dificultad elegida.
+- **Cómo funciona:** el servidor (`duelo-rooms.js`, archivo nuevo en la raíz, **hay que subirlo a GitHub junto con `server.js`**) corre la partida a 30 Hz y manda ~15 fotos por segundo (unos 300 bytes cada una, los datos fijos de cada enemigo solo una vez). Tu héroe se mueve al instante en tu pantalla; los demás se ven con ~0,1 s de retraso, suavizados.
+- Al terminar se ve el resumen por jugador (bajas y daño, con ⭐ para quien más daño hizo) y el anfitrión puede lanzar otra partida con la misma sala.
+- El motor (`public/duelo.js`) acepta varios héroes (`create(seed, vertical, dificultad, jugadores)`, `step(s, [control0, control1…], dt)`); en solitario todo funciona como antes.
+
