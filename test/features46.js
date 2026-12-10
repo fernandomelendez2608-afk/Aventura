@@ -18,7 +18,7 @@ let sp = false; for (let i = 0; i < 6 && !sp; i++) { E.advanceTurn(h); sp = h.cw
 ok(sp, 'la oleada se genera');
 for (const c of h.creatures.filter(c => c.tg)) { c.hp = 0; }
 h.creatures = h.creatures.filter(c => !c.tg); for (let i = 0; i < 3; i++) E.advanceTurn(h);
-ok(h.cw.next - h.turn > 80 && h.cw.next - h.turn <= 100, 'tras superar una oleada la siguiente llega en ~100 turnos (' + (h.cw.next - h.turn) + ')');
+ok(h.cw.next === 200, 'calendario fijo: la oleada 2 llega en el turno 200 (' + h.cw.next + ')');
 const h2 = mk('infierno'); h2.cw.n = 79; h2.cw.cleared = 1; h2.cw.next = h2.turn + 1; h2.cit.hp = h2.cit.max = 99999; for (let i = 0; i < 4; i++) E.advanceTurn(h2);
 ok(h2.creatures.filter(c => c.tg).length > 40, 'oleada 80: muchas criaturas (' + h2.creatures.filter(c => c.tg).length + ')');
 console.log(fails ? fails + ' FALLOS' : 'OK'); process.exit(fails ? 1 : 0);

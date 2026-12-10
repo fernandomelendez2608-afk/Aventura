@@ -199,6 +199,10 @@ body.sheetopen #nav{display:none} /* con una hoja abierta no tapan los botones +
       <p class="hint" style="margin-top:0">Juega tú contra bots sin internet (en el bus, de viaje…). La partida corre y se guarda en este celular; no se comparte con amigos. Abre el juego una vez con señal para que quede listo.</p>
       <button class="btn block" id="hLocal">Crear partida sin conexión</button>
     </div>
+    <div class="card"><h3>⚔️ Duelo <small class="dim">(prototipo)</small></h3>
+      <p class="hint" style="margin-top:0">Un solo héroe en tiempo real contra oleadas de enemigos. Se juega solo y sin conexión, sin partida ni amigos.</p>
+      <a class="btn block" href="/duelo" style="text-align:center;text-decoration:none">Jugar al Duelo</a>
+    </div>
     <div class="card hidden" id="hSlots"><h3>Partida en curso</h3>
       <p class="hint" style="margin-top:0">Esta partida ya empezó. Puedes ocupar el lugar de uno de sus bots y seguir con su ejército y sus ciudades:</p>
       <div id="hSlotList"></div>
@@ -593,7 +597,7 @@ function onState() {
   const wasHidden = $('game').classList.contains('hidden');
   show('game');
   { const dm = {}; for (const u of S.mine) dm[u.id] = u.dg || 0; const pv = window._dgMap || {}; for (const id in dm) if (id in pv && pv[id] !== dm[id]) { const u = S.mine.find(x => x.id == id); if (u) { selId = u.id; centerOn(u.x, u.y); } } window._dgMap = dm; }
-  $('nStory').classList.toggle('hidden', !(S.story || S.wv || S.lab || S.ct));
+  $('nStory').classList.toggle('hidden', !(S.story || S.wv || S.lab || S.ct || S.col));
   $('nHist').classList.toggle('hidden', !(S.hist && S.status !== 'lobby'));
   { const wd = S.cfg && S.cfg.mode === 'mundo' && S.status === 'playing'; $('nWorld').classList.toggle('hidden', !wd); const wc = $('wCnt'); if (wd) { const n = (S.ginv ? S.ginv.length : 0) + (S.wb && S.wb.id ? 1 : 0); wc.textContent = S.prot ? '🛡️' : n; wc.classList.toggle('hidden', !(S.prot || n)); } }
   $('nSum').classList.toggle('hidden', !(S.status === 'over' && S.sum));
@@ -706,7 +710,7 @@ function moreItems() { // entradas del panel «Más»: se leen de los botones oc
   if (S && S.status === 'playing' && S.mine.some(u => !u.sm && !u.cart && !u.bld && !u.sg && !u.gr && !u.bs)) { const n = S.mine.filter(u => u.au).length; out.push({ id: 'auto', e: '🤖', t: 'Automatizar', b: n, ui: 'auto' }); }
   for (const id of ['nStory', 'nWorld', 'nHist', 'nSum', 'nSnd', 'nHelp', 'nMan', 'nChat']) {
     const b = $(id); if (!b || b.classList.contains('hidden')) continue;
-    const sm = b.querySelector('small'); const t = { nStory: S.ct ? 'Ciudadela' : 'Historia', nWorld: 'Mundo', nHist: 'Historial', nSum: 'Resumen', nSnd: sndOn ? 'Sonido: sí' : 'Sonido: no', nHelp: 'Cómo se juega', nMan: 'Manual y avisos', nChat: 'Chat' }[id];
+    const sm = b.querySelector('small'); const t = { nStory: S.ct ? 'Ciudadela' : S.col ? 'Coliseo' : 'Historia', nWorld: 'Mundo', nHist: 'Historial', nSum: 'Resumen', nSnd: sndOn ? 'Sonido: sí' : 'Sonido: no', nHelp: 'Cómo se juega', nMan: 'Manual y avisos', nChat: 'Chat' }[id];
     out.push({ id, e: b.firstChild ? b.firstChild.textContent : '•', t, b: sm && !sm.classList.contains('hidden') ? (+sm.textContent || 0) : 0, ui: 'mo:' + id });
   } return out;
 }
@@ -866,7 +870,7 @@ function drawCitadel(c, ox, oy, z) {
   if (z >= 12) { const w = z * 3, pct = ct.hp / ct.max; ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(pcx - w / 2, Y(P.y - 1.7), w, z * .22); ctx.fillStyle = pct > .5 ? '#5fd36b' : pct > .25 ? '#e6b450' : '#ff5252'; ctx.fillRect(pcx - w / 2, Y(P.y - 1.7), w * pct, z * .22); }
 }
 const SQC = ['#4aa3ff', '#ff7a45', '#5fd36b', '#c77dff', '#ffd34a', '#ff5c8a', '#3dd6d0', '#b0b0b0'];
-const SQ_ORD = { free: ['✋', 'Libre'], guard: ['🛡️', 'Defender'], hunt: ['⚔️', 'Cazar'], city: ['🏠', 'A la ciudad'], raid: ['🕳️', 'Invadir mazmorra'] };
+const SQ_ORD = { free: ['✋', 'Libre'], guard: ['🛡️', 'Defender'], hunt: ['⚔️', 'Cazar'], city: ['🏠', 'A la ciudad'], raid: ['🕳️', 'Invadir mazmorra'], patrol: ['🚧', 'Patrullar'] };
 let citTab = 'war';
 const citSt = () => ((S.cities.find(c => c.cit) || {}).st || { m: {} }).m || {};
 const SK_ICON = { dano: '⚔️', salud: '❤️', movilidad: '👟', medico: '✚', doble: '⚡', defensa: '🛡️', general: '🎖️', alcance: '🎯', provocar: '📢', embestida: '🐎', esquiva: '💨', contra: '↩️', regen: '💚' };
@@ -1019,6 +1023,7 @@ function citWarHtml() {
       h += `<div style="font-size:13px;margin:2px 0"><span style="color:${col}">●</span> Número ${s.id} en el mapa · ${st}</div>`; }
     h += `<div class="row" style="flex-wrap:wrap;gap:4px;margin:4px 0">${Object.keys(SQ_ORD).map(k => `<button class="btn sm ${s.k === k ? 'gold' : ''}" data-sq='${jattr({ d: 'ord', id: s.id, k })}'>${SQ_ORD[k][0]} ${SQ_ORD[k][1]}</button>`).join('')}</div>`;
     if (s.k === 'guard') h += `<div class="row" style="flex-wrap:wrap;gap:4px;margin:4px 0"><span class="dim">Defender:</span>${[['N', 'Puerta N'], ['S', 'Puerta S'], ['E', 'Puerta E'], ['P', 'Plaza']].map(([k, t]) => `<button class="btn sm ${s.g === k ? 'gold' : ''}" data-sq='${jattr({ d: 'ord', id: s.id, k: 'guard', g: k })}'>${t}</button>`).join('')}<button class="btn sm" data-sqpt="${s.id}">📍 Punto…</button></div><div class="dim" style="font-size:12px">Vigila ${gname}</div>`;
+    if (s.k === 'patrol') h += `<div class="row" style="flex-wrap:wrap;gap:4px;margin:4px 0"><button class="btn sm" data-sqzone="${s.id}">🚧 Cambiar zona…</button></div><div class="dim" style="font-size:12px">${s.pa ? 'Zona ' + (s.pa.x1 - s.pa.x0 + 1) + '×' + (s.pa.y1 - s.pa.y0 + 1) + '. ' : ''}Recorren solo esa zona, atacan lo que entre y no salen de ella (se retiran a curarse si se hieren).</div>`;
     if (s.k === 'hunt') h += '<div class="dim" style="font-size:12px">Salen a cazar lo que puedan vencer y vuelven a la ciudad si se hieren o llenan la mochila.</div>';
     if (s.k === 'raid') h += '<div class="dim" style="font-size:12px">Hasta 5 entran en la mazmorra con enemigos, luchan, recogen tesoros y salen si se hieren o la limpian. El resto espera en la ciudad.</div>';
     if (s.k === 'city') h += '<div class="dim" style="font-size:12px">Vuelven a la plaza, se equipan y guardan el botín.</div>';
@@ -1107,6 +1112,14 @@ function slotCard(u, s, canEdit) {
 }
 const matTiles = m => { const ks = SH.MAT_ORDER.filter(k => m[k] > 0); return ks.length ? `<div class="mats">${ks.map(k => `<div class="mt"><span class="me">${SH.MATS[k].e}</span><div><div class="mn">${m[k]}</div><div class="ml">${SH.MATS[k].n}</div></div></div>`).join('')}</div>` : '<p class="dim">Nada por ahora.</p>'; };
 
+const INS_T = [['🛟', 'Supervivencia y crecimiento', 'Herida (menos del 50 %) vuelve a la ciudad hasta curarse, y reparte sola sus puntos de habilidad.'], ['🎒', 'Autocuidado y vocación', 'En la ciudad se equipa y guarda el botín sola, y elige su clase y especialización.'], ['🤝', 'Compañerismo', 'En las oleadas defiende la puerta amenazada y cura aliados; fuera no se queda sola.'], ['🏹', 'Cazador', 'En la calma entre oleadas caza lo que vence con su grupo.'], ['💞', 'Linaje', 'Busca pareja dentro de la ciudad para criar (hasta 40 unidades).']];
+function insCard(u) {
+  const gen = u.gen || 0, on = !!u.ins;
+  let h = `<div class="sec">🧠 Instintos · generación ${gen}</div>`;
+  if (gen < 1) return h + '<p class="hint" style="margin:2px 0 8px">Las unidades criadas (generación 1 o más) desbloquean instintos: cuanto mayor la generación, más cosas hacen solas.</p>';
+  h += INS_T.map((t, i) => `<div class="line" style="opacity:${gen > i ? 1 : .45}"><span>${gen > i ? '✅' : '🔒'}</span><div class="g"><b>${t[0]} ${t[1]}</b> <span class="dim">gen. ${i + 1}${i === 4 ? '+' : ''}</span><div class="hint" style="margin:0">${t[2]}</div></div></div>`).join('');
+  return h + `<button class="btn sm block ${on ? 'gold' : ''}" style="margin:6px 0 8px" data-c='${jattr({ a: 'instinct', u: u.id, v: on ? 0 : 1 })}'>${on ? '🧠 Instintos activados · tocar para control manual' : '🧠 Activar instintos'}</button><p class="hint" style="margin:0 0 8px">No actúan si la unidad está en automático, en una escuadra o con órdenes en cola.</p>`;
+}
 function unitSheet(u) {
   if (u.sm) sheet.tab = 'state';
   const e = u.e, tabs = u.sm ? [['state', 'Estado']] : u.bs ? [['state', 'Estado'], ['skills', 'Habilidades' + (u.pts ? ' ⭐' + u.pts : '')], ['bag', 'Mochila']] : u.bld || u.sg || u.gr ? [['state', 'Estado']] : u.cart ? [['state', 'Estado'], ['bag', 'Carga']] : [['state', 'Estado'], ['skills', 'Habilidades' + (u.pts ? ' ⭐' + u.pts : '')], ['class', 'Clase' + (classAvail(u) ? ' ⭐' : '')], ['gear', 'Equipo'], ['bag', 'Mochila']];
@@ -1128,6 +1141,7 @@ function unitSheet(u) {
     if (!u.sm && (u.hr || (S.cfg && S.cfg.mode === 'uno'))) h += `<div class="row" style="margin:4px 0"><button class="btn sm" data-ui="design:${u.id}">🎨 ${!u.hd ? 'Diseñar a ' + (u.hr ? 'mi protagonista' : 'mi personaje') : S.turn <= SH.HERO.pickTurn ? 'Cambiar diseño' : 'Rediseñar (5 almas)'}</button></div>`;
     if (e.heal) h += `<p class="hint ok">✚ <b>Cura ${e.heal}</b> de salud a un aliado a distancia ${e.range} (gasta un ataque). Con este báculo equipado, toca a un aliado herido para curarlo.</p>`;
     if (!u.sm && !u.cart && !u.bld && !u.sg && !u.gr && !u.bs) h += `<div class="row" style="gap:4px;align-items:center;margin:8px 0"><span class="dim">🤖 Automático:</span>${[0, 1, 2, 3].map(i => `<button class="btn sm ${(u.au || 0) === i ? 'gold' : ''}" title="${AUTO_T[i]}" data-c='${jattr({ a: 'auto', u: u.id, m: i })}'>${['✋', '⚔️', '🎒', '🤖'][i]}</button>`).join('')}<button class="btn sm fix" data-ui="auto" style="margin-left:auto">Todas…</button></div>`;
+    if (S.cfg.mode === 'ciudadela' && !u.sm && !u.cart && !u.bld && !u.sg && !u.gr && !u.bs) h += insCard(u);
     h += dgUnitHtml(u);
     if (S.cfg && S.cfg.mode === 'mundo' && !u.dg) { const R = SH.WORLD.regions[regionAt(u.x, u.y)]; h += `<p class="hint">${R.e} <b>${R.n}</b>: monstruos hasta ~${Math.round(R.lv * 100)}% de su nivel máximo y botín ×${R.loot}.</p>`; }
     if (u.bs) h += `<p class="hint ok">${SH.CREATURES[u.bs].e} Bestia del Rey Demonio: su fuerza viene de su especie y su nivel; no usa equipo ni clases, pero sí gasta puntos de habilidad y carga botín.</p>`;
@@ -1323,6 +1337,7 @@ function tutSteps() {
   if (c.dn !== 'no' && m !== 'laberinto') st.splice(5, 0, { e: '🌙', t: 'Día y noche', p: 'Cada 100 turnos hay <b>80 de día y 20 de noche</b> (míralo junto al turno: ☀️/🌙). De noche el mapa se oscurece, <b>ves menos</b> y las criaturas agresivas pegan <b>+25%</b>, se mueven más y detectan de más lejos. La <b>antorcha 🔦</b> (se forja como cualquier equipo) te devuelve la vista y quita ese bono a quien la lleva y a los aliados cercanos. ¡Caza de día y vuelve a la ciudad de noche!' });
   if (m === 'ciudadela') st.push({ e: '🏰', t: 'La Ciudadela', p: 'Una gran ciudad amurallada <b>compartida por todos</b>. Cada cierto número de turnos llega una <b>oleada</b> de criaturas cada vez más fuertes (hay 101 tipos, por temas). Entre oleadas: <b>sal a cazar</b> y sube de nivel, entra a la <b>mazmorra</b> 🕳️ para ver la próxima oleada, recluta en la <b>taberna</b> 🍺, prueba la <b>arena</b> y levanta <b>defensas</b> 🛡️ fuera de la muralla (torres, trampas, barricadas). Las <b>guarniciones</b> 💂 (4 soldados por casilla, de todos) mejoran junto a otras: ¡forma ejércitos! Ojo: las criaturas terrestres <b>rompen la muralla</b>; solo las voladoras la cruzan. Con las <b>escuadras</b> das órdenes a varias unidades a la vez: defender, cazar o retirarse.' });
   else if (m === 'mundo') st.push({ e: '🌍', t: 'Mundo abierto', p: 'Aquí no hay «Fin de turno»: el mundo avanza solo con el reloj y entras cuando quieras. No se recluta (solo crías). Si una ciudad pasa mucho tiempo sin unidades tuyas cerca, <b>vuelve a ser neutral</b>. Los monstruos pueden ser de cualquier nivel: ¡cuidado!' });
+  else if (m === 'coliseo') st.push({ e: '🏟️', t: 'Modo Coliseo', p: 'Dirige tu <b>escuela de gladiadores</b>. Hay paz entre jugadores; cada pocos turnos se celebra un <b>torneo</b> donde tus mejores gladiadores se enfrentan a los de los demás. Entre torneos, cazad, forjad, criad y subid de nivel. Gana quien acumule más <b>gloria</b>.' });
   else if (m === 'oleadas') st.push({ e: '🌊', t: 'Modo Oleadas', p: 'Todos están aliados. Cada pocos turnos llega una <b>oleada</b> de criaturas que marcha sobre vuestras ciudades, cada vez más fuerte, y cada 5 viene un jefe. Toca 🌊/📖 para ver el avance. Superar una oleada da materiales a cada capital. ¡Resistid las 20!' });
   else if (m === 'laberinto') st.push({ e: '🕯️', t: 'Modo Laberinto', p: 'No hay ciudades: cada jugador tiene una <b>vela</b> por piso para guardar, forjar, mejorar y revivir (sin bonos). Todos están aliados. Busca la escalera ⬇️ de cada piso; cada 2 pisos un jefe sella la bajada. Vence al del último piso para ganar. Toca 🕯️/📖 para ver el avance.' });
   else if (m === 'historia') st.push({ e: '📖', t: 'Modo Historia', p: 'Todos están aliados contra el mundo. Toca 📖 para ver el capítulo y los objetivos. Al cumplirlos, cada capital recibe materiales y botín, y aparece el siguiente reto hasta el Dragón de Ceniza.' });
@@ -1460,7 +1475,21 @@ function labSheet() {
   h += '<p class="hint">🕯️ En cada piso tienes una vela junto a la escalera de subida: guarda botín, forja, mejora y revive. Todas tus velas comparten almacén y no dan ningún bono. Vence al jefe del último piso para ganar.</p>';
   return h;
 }
+function colSheet() { // v1.83: Coliseo
+  const C = S.col; let h = hd('🏟️ Coliseo');
+  h += `<p class="hint">Torneo <b>${Math.min(C.n + 1, C.total)}</b> de ${C.total} · ${S.status === 'over' ? 'terminado' : 'próximo en <b>' + C.next + '</b> ' + (C.next === 1 ? 'turno' : 'turnos') + ' (cada ' + C.every + ')'}</p>`;
+  h += bar('xp', C.n, C.total);
+  h += '<div class="sec">🏆 Gloria</div>' + C.glory.map((p, i) => `<div class="line"><div class="g">${i + 1}. <span style="color:${p.color}">●</span> ${esc(p.name)}${p.id === S.you ? ' (tú)' : ''}</div><div>${p.pts}</div></div>`).join('');
+  const mine = (C.mine || []).map(id => S.mine.find(u => u.id === id)).filter(Boolean);
+  h += `<div class="sec">⚔️ Tu equipo para el próximo torneo (${mine.length}/${C.team}, tus mejores gladiadores)</div>` + (mine.length ? mine.map(u => `<div class="line"><div class="g">${esc(u.name)}</div><div>nv ${u.lv}</div></div>`).join('') : '<p class="dim">No tienes gladiadores.</p>');
+  if (C.last) {
+    h += `<div class="sec">🏟️ Torneo ${C.last.n}</div>` + C.last.rank.map((r, i) => `<div class="line"><div class="g">${['🥇', '🥈', '🥉'][i] || (i + 1) + '.'} ${esc(r.name)}${r.p === S.you ? ' (tú)' : ''}</div><div>${r.w}V ${r.d}E ${r.l}D · +${r.gl}</div></div>`).join('');
+  }
+  h += '<p class="hint">Hay paz entre jugadores. Cada torneo enfrenta a todos contra todos con vuestros mejores gladiadores (victoria 3 puntos, empate 1). Los gladiadores ganan experiencia y se curan; la escuela campeona recibe un objeto raro y materiales. La gloria de cada torneo (10/6/4/2) decide al campeón final. Entre torneos: cazad, forjad, criad y subid de nivel.</p>';
+  return h;
+}
 function storySheet() {
+  if (S.col && !S.story) return colSheet();
   if (S.ct && !S.story) return citSheet();
   if (S.lab && !S.story) return labSheet();
   if (S.wv && !S.story) return waveSheet();
@@ -1675,7 +1704,7 @@ function infoSheet() {
   if (i.t === 'dg') {
     const d = (S.dungeons || []).find(x => x.id === i.id); if (!d) return hd('Mazmorra') + '<p class="dim">Ya no está a la vista.</p>';
     const TT = SH.DUNGEON.tiers[d.tier - 1], cb = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
-    let h = hd(`${TT.e} ${esc(d.name)}`) + `<p>Otro mundo bajo tierra: criaturas de nivel ${TT.lv[0]}–${TT.lv[1]}, un jefe al final, muchos 💎 tesoros y ⚠️ trampas ocultas. Nivel recomendado: <b>${d.rec}</b>.${d.cleared ? ' <b class="ok">Despejada: se reabastecerá pronto.</b>' : ''}</p><p class="hint">Entras con una unidad pegada a la entrada (🕳️) y sales por la puerta 🚪 de la primera sala. Si tu unidad cae dentro, se pierde como en cualquier combate.</p>`;
+    let h = hd(`${TT.e} ${esc(d.name)}`) + `<p>Otro mundo bajo tierra: criaturas de nivel ${TT.lv[0]}–${TT.lv[1]}, un jefe al final, muchos 💎 tesoros y ⚠️ trampas ocultas. Nivel recomendado: <b>${d.rec}</b>.${TT.hm && S.cfg.mode === 'ciudadela' ? ' 🔥 Criaturas reforzadas: ×' + TT.hm + ' de vida y daño.' : ''}${d.cleared ? ' <b class="ok">Despejada: se reabastecerá pronto.</b>' : ''}</p><p class="hint">Entras con una unidad pegada a la entrada (🕳️) y sales por la puerta 🚪 de la primera sala. Si tu unidad cae dentro, se pierde como en cualquier combate.</p>`;
     const near = S.mine.filter(u => !u.cart && !u.bld && !u.sg && !u.gr && (u.dg ? u.dg === d.id && cb(u, d.exit) <= 1 : d.x >= 0 && cb(u, d) <= 1));
     h += near.length ? near.map(u => `<div class="line"><div class="g">${esc(u.name)} <span class="dim">nivel ${u.lv}</span></div>${dgBtn(u, u.dg ? { leave: d } : { enter: d })}</div>`).join('') : '<p class="hint"><b>Acerca una de tus unidades</b> (a una casilla o menos) para entrar o salir. <span class="dim">Tus invocaciones cercanas acompañan a su invocador; la carreta se queda fuera.</span></p>';
     return h;
@@ -1734,7 +1763,8 @@ $('sheet').addEventListener('click', e => {
   if (c) { act(JSON.parse(c.dataset.c)); return; }
   const ctb = e.target.closest('[data-cittab]'); if (ctb) { citTab = ctb.dataset.cittab; renderSheet(); return; }
   const mib = e.target.closest('[data-minfo]'); if (mib) { openSheet('info', { info: { t: 'm', id: +mib.dataset.minfo } }); return; }
-  const sqb = e.target.closest('[data-sq]'); if (sqb) { act(Object.assign({ a: 'sq' }, JSON.parse(sqb.dataset.sq))); return; }
+  const sqb = e.target.closest('[data-sq]'); if (sqb) { const o = JSON.parse(sqb.dataset.sq); const sq0 = S.ct && S.ct.sq.find(q => q.id === o.id); if (o.d === 'ord' && o.k === 'patrol' && !(sq0 && sq0.pa)) { patMode = o.id; selBox = null; closeSheet(); toast('🚧 Arrastra un recuadro en el mapa: esa será la zona de patrulla'); dirty = true; return; } act(Object.assign({ a: 'sq' }, JSON.parse(sqb.dataset.sq))); return; }
+  const sqz = e.target.closest('[data-sqzone]'); if (sqz) { patMode = +sqz.dataset.sqzone; selBox = null; closeSheet(); toast('🚧 Arrastra un recuadro en el mapa: esa será la zona de patrulla'); dirty = true; return; }
   const sqp = e.target.closest('[data-sqpt]'); if (sqp) { sqPtMode = +sqp.dataset.sqpt; closeSheet(); toast('Toca el mapa donde vigilarán'); return; }
   const b = e.target.closest('[data-ui]'); if (!b) return;
   const [k, v] = b.dataset.ui.split(':');
@@ -1811,7 +1841,7 @@ const pointers = new Map(); let pinch = null, moved = 0, downAt = null;
 const toTile = (px, py) => ({ x: Math.floor((px - W / 2) / cam.z + cam.x), y: Math.floor((py - H / 2) / cam.z + cam.y) });
 cv.addEventListener('pointerdown', e => {
   cv.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
-  if (pointers.size === 1) { moved = 0; downAt = { x: e.offsetX, y: e.offsetY }; if (selMode) selBox = { x0: e.offsetX, y0: e.offsetY, x1: e.offsetX, y1: e.offsetY }; }
+  if (pointers.size === 1) { moved = 0; downAt = { x: e.offsetX, y: e.offsetY }; if (selMode || patMode) selBox = { x0: e.offsetX, y0: e.offsetY, x1: e.offsetX, y1: e.offsetY }; }
   if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z: cam.z }; moved = 99; }
 });
 cv.addEventListener('pointermove', e => {
@@ -1822,13 +1852,14 @@ cv.addEventListener('pointermove', e => {
     cam.z = Math.max(S && S.w > 80 ? 8 : 18, Math.min(90, pinch.z * d / pinch.d)); dirty = true;
   } else if (pointers.size === 1) {
     moved += Math.abs(dx) + Math.abs(dy);
-    if (selMode && selBox) { selBox.x1 = e.offsetX; selBox.y1 = e.offsetY; dirty = true; }
+    if ((selMode || patMode) && selBox) { selBox.x1 = e.offsetX; selBox.y1 = e.offsetY; dirty = true; }
     else if (moved > 8) { cam.x -= dx / cam.z; cam.y -= dy / cam.z; clampCam(); dirty = true; }
   }
 });
 const endPtr = e => {
   const had = pointers.has(e.pointerId); pointers.delete(e.pointerId);
   if (pointers.size < 2) pinch = null;
+  if (patMode && selBox && had) { const b = selBox; selBox = null; dirty = true; if (Math.abs(b.x1 - b.x0) > 10 || Math.abs(b.y1 - b.y0) > 10) { const a = toTile(Math.min(b.x0, b.x1), Math.min(b.y0, b.y1)), z = toTile(Math.max(b.x0, b.x1), Math.max(b.y0, b.y1)), id = patMode; patMode = 0; act({ a: 'sq', d: 'ord', id, k: 'patrol', x0: a.x, y0: a.y, x1: z.x, y1: z.y }); toast('🚧 Zona de patrulla marcada (máx. ' + SH.PATROL_MAX + '×' + SH.PATROL_MAX + ')'); } return; }
   if (selMode && selBox && had) { const b = selBox; selBox = null; if (Math.abs(b.x1 - b.x0) > 10 || Math.abs(b.y1 - b.y0) > 10) { mselBoxApply(b); return; } dirty = true; }
   if (had && pointers.size === 0 && moved <= 8 && downAt && S && S.status !== 'lobby') { const t = toTile(downAt.x, downAt.y); tapTile(t.x, t.y); }
 };
@@ -1836,7 +1867,7 @@ cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', e
 cv.addEventListener('wheel', e => { e.preventDefault(); cam.z = Math.max(S && S.w > 80 ? 8 : 18, Math.min(90, cam.z * (e.deltaY < 0 ? 1.12 : 0.89))); dirty = true; }, { passive: false });
 function clampCam() { if (!S) return; cam.x = Math.max(0, Math.min(S.w, cam.x)); cam.y = Math.max(0, Math.min(S.h, cam.y)); }
 
-let sqPtMode = 0;
+let sqPtMode = 0, patMode = 0;
 /* ---------- selección por arrastre (v1.75): recuadro con el dedo + órdenes de grupo ---------- */
 let selMode = false, selBox = null; const msel = new Set();
 const mselUnits = () => S ? S.mine.filter(u => msel.has(u.id)) : [];
@@ -1892,6 +1923,7 @@ function drawSelFx(ox, oy, z) {
 function tapTile(x, y) {
   if (x < 0 || y < 0 || x >= S.w || y >= S.h) return;
   if (selMode) { const q = maps.mine.get(y * S.w + x); if (q) { msel.has(q.id) ? msel.delete(q.id) : msel.add(q.id); selMode = false; mselRender(); dirty = true; } return; }
+  if (patMode) { patMode = 0; selBox = null; toast('Zona de patrulla cancelada'); dirty = true; return; }
   if (msel.size && !defPlace && !gotoMode && !sqPtMode && groupTap(x, y)) return;
   if (defPlace) { const dk = defPlace; defPlace = null; dirty = true; act({ a: 'def', op: 'build', k: dk, x, y }); setTimeout(() => { citTab = 'def'; const cc = S.cities.find(q => q.cit); if (cc) openSheet('city', { cityId: cc.id }); }, 300); return; }
   if (sqPtMode) { const id = sqPtMode; sqPtMode = 0; act({ a: 'sq', d: 'ord', id, k: 'guard', x, y }); return; }
@@ -1936,7 +1968,10 @@ const DGTHEME = [
   { fl: '#59616d', fl2: '#626b78', wl: '#262c36', wl2: '#323a47', ac: '#5aa7ff' },   // 2 catacumba
   { fl: '#5a4a64', fl2: '#645270', wl: '#2e2238', wl2: '#3b2d48', ac: '#b07cff' },   // 3 cripta
   { fl: '#6b4437', fl2: '#76503f', wl: '#3a1c15', wl2: '#4c261c', ac: '#ff9d3c' },   // 4 fuego
-  { fl: '#3d3550', fl2: '#463d5c', wl: '#150f22', wl2: '#201733', ac: '#ff5252' }    // 5 abismo
+  { fl: '#3d3550', fl2: '#463d5c', wl: '#150f22', wl2: '#201733', ac: '#ff5252' },   // 5 abismo
+  { fl: '#5c3a4a', fl2: '#68424f', wl: '#2a1019', wl2: '#3a1824', ac: '#ff4fd8' },   // 6 cripta carmesí
+  { fl: '#2f3a44', fl2: '#37434f', wl: '#0a1016', wl2: '#121b24', ac: '#37e6e6' },   // 7 panteón de sombras
+  { fl: '#6b6552', fl2: '#776f5a', wl: '#23201a', wl2: '#322e25', ac: '#fff2b0' }    // 8 trono del fin
 ];
 function dgTier(x, y) { for (const d of S.dungeons || []) if (d.box) { if (x >= d.box.x && x < d.box.x + d.box.w && y >= d.box.y && y < d.box.y + d.box.h) return d.tier; } else if (x >= d.exit.x - 8 && x <= d.exit.x + 14 && y >= d.exit.y - 8 && y <= d.exit.y + 7) return d.tier; return 1; }
 /* ---------- pixel art fase 2: terreno. Losetas de 16×16 generadas con ruido determinista (variantes por casilla) ---------- */
@@ -2236,7 +2271,7 @@ function draw() {
     else { ctx.fillStyle = '#e6b45033'; ctx.beginPath(); ctx.arc(cx, cy, z * .4, 0, 7); ctx.fill(); if (q.k === 'cofre') drawPx('chest', cx, cy + z * .27, z * .042); else if (q.k === 'ruina') drawPx('ruina', cx, cy + z * .3, z * .038); else if (q.k === 'tumba') drawPx('tomb', cx, cy + z * .32, z * .04); else emoji(SH.SITES[q.k].e, cx, cy, z * .6); }
   }
   // mazmorras: entradas en el mapa y puerta de salida
-  { const DTC = ['#5fd36b', '#5aa7ff', '#b07cff', '#ff9d3c', '#ff5252'];
+  { const DTC = ['#5fd36b', '#5aa7ff', '#b07cff', '#ff9d3c', '#ff5252', '#ff4fd8', '#37e6e6', '#fff2b0'];
     for (const d of S.dungeons || []) {
       if (d.x >= 0 && d.x >= x0 - 1 && d.x <= x1 + 1 && d.y >= y0 - 1 && d.y <= y1 + 1) { const cx = ox + (d.x + .5) * z, cy = oy + (d.y + .5) * z;
         ctx.fillStyle = '#000a'; ctx.beginPath(); ctx.arc(cx, cy, z * .46, 0, 7); ctx.fill(); ctx.strokeStyle = DTC[d.tier - 1]; ctx.lineWidth = 2.5; ctx.stroke();
@@ -2265,8 +2300,9 @@ function draw() {
     if (SPR[creSpr(c.t)]) { const lk = CRE_LOOK[c.t]; ctx.fillStyle = '#0005'; ctx.beginPath(); ctx.ellipse(cx, cy + z * .36, z * (c.boss ? .4 : .3) * (lk && lk.s || 1), z * .08, 0, 0, 7); ctx.fill(); drawSpr([creSpr(c.t)], cx, cy - z * .02, z * (c.boss ? 1 : .86) * (c.wb ? 1.3 : 1) * (lk && lk.s || 1), lk ? lk.d : null, true); if (c.wb) emoji('🌋', cx + z * .42, cy - z * .46, z * .3); } else emoji(d.e, cx, cy, z * (c.boss ? .8 : .62));
     if (c.el && z > 26) emoji('⭐', cx - z * .34, cy - z * .32, z * .26);
     if (c.pz && z > 26) emoji('☠️', cx + z * .3, cy + z * .12, z * .24);
-    hpBar(cx, cy + z * .38, z * .7, c.hp / c.mhp);
-    ctx.font = 'bold ' + Math.floor(z * .24) + 'px sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.strokeText(c.lv, cx + z * .44, cy - z * .3); ctx.fillText(c.lv, cx + z * .44, cy - z * .3);
+    { const k = ((CRE_LOOK[c.t] && CRE_LOOK[c.t].s) || 1) * (c.wb ? 1.3 : 1), kk = Math.max(0, k - 1); // las criaturas grandes llevan su barra y su nivel más lejos del centro
+      hpBar(cx, cy + z * (.38 + kk * .42), z * (.7 + kk * .3), c.hp / c.mhp);
+      ctx.font = 'bold ' + Math.floor(z * .24) + 'px sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3; ctx.strokeText(c.lv, cx + z * (.44 + kk * .3), cy - z * (.3 + kk * .3)); ctx.fillText(c.lv, cx + z * (.44 + kk * .3), cy - z * (.3 + kk * .3)); }
     if (atkSet.has('c' + c.id)) { ctx.strokeStyle = '#ff4d52'; ctx.lineWidth = 3; ctx.strokeRect(ox + c.x * z + 2, oy + c.y * z + 2, z - 4, z - 4); }
   }
   for (const c of S.cities) if (c.ang) { // ángel guardián de una iglesia nivel 5
@@ -2315,6 +2351,7 @@ function draw() {
   for (const m of S.mine) if (m.dg && m.y >= (S.h0 || S.h)) { const lx = ox + (m.x + .5) * z, ly = oy + (m.y + .5) * z, g1 = ctx.createRadialGradient(lx, ly, z * .3, lx, ly, z * 3.2); g1.addColorStop(0, 'rgba(255,190,110,.22)'); g1.addColorStop(1, 'rgba(255,190,110,0)'); ctx.fillStyle = g1; ctx.fillRect(lx - z * 3.2, ly - z * 3.2, z * 6.4, z * 6.4); }
   for (const m of S.mine) drawUnit(m, true);
   if (S.ct) { // escuadras: puestos de defensa y distintivo de color en cada unidad
+    for (const q of S.ct.sq) if (q.k === 'patrol' && q.pa) { const col = SQC[(q.id - 1) % 8], zx = ox + q.pa.x0 * z, zy = oy + q.pa.y0 * z, zw = (q.pa.x1 - q.pa.x0 + 1) * z, zh = (q.pa.y1 - q.pa.y0 + 1) * z; ctx.save(); ctx.fillStyle = col + '22'; ctx.fillRect(zx, zy, zw, zh); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.setLineDash([8, 5]); ctx.strokeRect(zx, zy, zw, zh); ctx.setLineDash([]); if (z >= 14) { ctx.fillStyle = col; ctx.font = 'bold ' + Math.round(z * .42) + 'px sans-serif'; ctx.textAlign = 'left'; ctx.fillText('🚧 ' + q.n, zx + 4, zy + z * .5); } ctx.restore(); }
     for (const q of S.ct.sq) if (q.k === 'guard' && q.x !== undefined) { const px = ox + (q.x + .5) * z, py = oy + (q.y + .5) * z, col = SQC[(q.id - 1) % 8]; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.arc(px, py, z * .62, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle = col + '55'; ctx.beginPath(); ctx.arc(px, py, z * .62, 0, 7); ctx.fill(); if (z >= 9) emoji('🛡️', px, py, z * .6); if (z >= 12) citLabel(q.n, px, py + z * .95, z); }
     for (const m of S.mine) if (m.sq) { const q = S.ct.sq.find(x => x.id === m.sq); if (!q || m.x < x0 - 1 || m.x > x1 + 1 || m.y < y0 - 1 || m.y > y1 + 1) continue; const bx = ox + m.x * z + z * .18, by = oy + m.y * z + z * .18; ctx.fillStyle = SQC[(q.id - 1) % 8]; ctx.beginPath(); ctx.arc(bx, by, Math.max(3, z * .17), 0, 7); ctx.fill(); ctx.strokeStyle = '#000c'; ctx.lineWidth = 1; ctx.stroke(); if (z >= 12) { ctx.font = 'bold ' + Math.round(z * .2) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#000'; ctx.fillText(q.id, bx, by + 1); ctx.textBaseline = 'alphabetic'; }
       if (m.id === selId && q.k === 'guard' && q.x !== undefined) { ctx.strokeStyle = SQC[(q.id - 1) % 8]; ctx.lineWidth = 2; ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.moveTo(ox + (m.x + .5) * z, oy + (m.y + .5) * z); ctx.lineTo(ox + (q.x + .5) * z, oy + (q.y + .5) * z); ctx.stroke(); ctx.setLineDash([]); } }
@@ -2462,6 +2499,8 @@ SPR.hongo = [
 '................'
 ];
 const CRE_LOOK = {
+  dragon: { b: 'dragon', s: 1.4 }, // v1.82: más imponentes (algo más de una casilla)
+  hidra: { b: 'hidra', s: 1.3 },
   lgris: { b: 'lobo', d: { m: '#7d8189', w: '#d8dae0', d: '#4f525a' } },
   linv: { b: 'lobo', d: { m: '#e6f0fa', w: '#9fd8f5', d: '#a9bfd4', k: '#2c4a66' } },
   lsomb: { b: 'lobo', d: { m: '#2c2a3c', w: '#b04bd6', d: '#1c1a28', k: '#0b0912' } },

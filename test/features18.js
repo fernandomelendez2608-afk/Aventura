@@ -7,7 +7,7 @@ console.log('Ciudadela: mazmorras');
 const g = E.createGame('CD1', 'Host', 't'); g.cfg.mode = 'ciudadela'; g.cfg.idleTurns = 0; g.cfg.sim = true; E.addBot(g, 'azar');
 ok(!E.startGame(g), 'arranca');
 const C = S.CIT;
-ok(g.dungeons.length === 3 && g.dungeons.every(d => d.x >= 0 && !'WO'.includes(g.map.t[d.y * g.map.w + d.x])), '3 mazmorras con entrada fuera de las murallas');
+ok(g.dungeons.length === 6 && g.dungeons.every(d => d.x >= 0 && !'WO'.includes(g.map.t[d.y * g.map.w + d.x])), '6 mazmorras con entrada fuera de las murallas');
 ok(g.dungeons.every(d => d.x < C.r.x0 || d.x > C.r.x1 || d.y < C.r.y0 || d.y > C.r.y1), 'las entradas están fuera del recinto');
 ok(g.dungeons.every(d => g.creatures.some(c => c.dg === d.id)), 'las mazmorras tienen criaturas');
 const sn = E.snapshot(g, 0);

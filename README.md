@@ -1010,3 +1010,43 @@ Simulación con `tools/citbench.js` (partidas de solo bots, `node tools/citbench
 - **Pestaña Mochila en la Ciudadela:** dentro de la muralla pero a más de 1 casilla de la plaza la ficha daba error al abrir la mochila (también pasaba en línea). Ahora muestra el almacén de la ciudad.
 - **Guardado sin conexión:** el guardado se aplazaba 0,5 s tras cada acción, así que jugando seguido podía no guardarse nunca hasta pararte; ahora se guarda al menos cada 3 s.
 - Probado: Ciudadela normal e Infierno sin servidor, ~580 turnos, recarga de la página y reanudar desde «Tus partidas». Test: `test/features52.js`.
+
+## v1.82.0 — Ciudadela: oleadas que no se atascan, juego en solitario, bots más sensatos y más mazmorras
+
+Cambios nacidos de dos partidas de Infierno sin conexión (turno 500):
+
+- **Oleadas atascadas (error):** la siguiente oleada solo se programa cuando la anterior queda «superada». Una criatura que se quedaba parada (atascada ante un obstáculo) la mantenía viva para siempre: no llegaban más oleadas y, como los bots solo salen a cazar con la oleada resuelta, tampoco salían. Ahora una criatura atascada 15 turnos se retira, las de oleada tienen un plazo de 150 turnos (antes 400) y la que se suelta de la oleada deja de contar.
+- **Ciudadela en solitario:** se puede empezar con un único jugador y sin bots.
+- **Tope de unidades de los bots** (`S.CIT.botUnits`, 16 por bot) al criar en la Ciudadela: evita la superpoblación y los turnos cada vez más lentos. Los humanos siguen sin límite.
+- **Forja ×3 en la Ciudadela:** la ciudad compartida puede forjar/trabajar el triple de objetos por turno (antes 4 + 2 por nivel de herrería).
+- **Infierno más duro:** las criaturas de oleada tienen +6 % de vida y daño por oleada (oleada 30 ×2,7; oleada 100 ×6,9), porque el nivel de las criaturas tiene tope y un ejército nivel 99 las barría. Tuning pendiente de partidas reales.
+- Test: `test/features53.js`.
+- **Más mazmorras, más difíciles, con el bestiario de la Ciudadela:** ahora hay **6 mazmorras** (antes 3), con niveles iniciales 1, 2, 3, 4, 6 y 7, que suben +1 cada 6 oleadas hasta el **nivel 8**. Tres niveles nuevos: 🟣 Cripta carmesí (×1,3 de vida y daño), ⚫ Panteón de sombras (×1,7) y ⚪ El Trono del Fin (×2,2; jefes como Dragón, Coloso o Dragón de escarcha). En la Ciudadela, todas las mazmorras mezclan sus criaturas clásicas con el bestiario del modo (por rango de fuerza: lobos, insectos, no-muertos, dracónidos, elementales, slimes…). Más botín en los niveles altos (más gemas y más probabilidad de equipo mítico). Los demás modos no cambian. Test: `test/features54.js`.
+- **Instintos por generación (Ciudadela):** las unidades criadas desbloquean autonomía según su generación, para verlas crecer solas. En la pestaña *Estado* de la unidad hay un botón «🧠 Activar instintos» (por unidad; no actúan si está en automático, en una escuadra o con órdenes en cola). Gen. 1 🛟 *Supervivencia y crecimiento* (herida <50 % vuelve a la ciudad hasta el 80 % y reparte sola sus puntos de habilidad), gen. 2 🎒 *Autocuidado y vocación* (en la ciudad se equipa y guarda el botín; elige clase y especialización), gen. 3 🤝 *Compañerismo* (defiende la puerta amenazada, cura aliados, no se queda sola fuera), gen. 4 🏹 *Cazador* (en la calma entre oleadas caza lo que vence), gen. 5+ 💞 *Linaje* (busca pareja dentro de la ciudad para criar, hasta 40 unidades). Comando nuevo: `instinct`. Test: `test/features55.js`.
+- **Patrulla por zona (Ciudadela):** nueva orden de escuadra 🚧 *Patrullar*. Al pulsarla (o «Cambiar zona…») arrastras un recuadro en el mapa (máx. 30×30 casillas) y la escuadra recorre solo esa zona: se pasea de punto en punto, ataca lo que entra en ella o se pega a su borde y, si se asoma fuera al pelear o está lejos, regresa. Se retiran a curarse con las reglas normales de la escuadra. La zona se dibuja punteada con el color de la escuadra. Test: `test/features56.js`.
+
+- **Jefes más imponentes:** el Dragón de Ceniza (×1.4) y la Hidra (×1.3) se dibujan más grandes que una casilla; su barra de vida y su nivel se alejan del centro para no taparse.
+- **Oleadas con calendario fijo (Ciudadela):** la oleada n llega siempre en el turno n × separación (con 100: turnos 100, 200, 300…), hasta completar las oleadas de la dificultad (20 en Normal, 100 en Infierno). Ya no se espera a superar la anterior: si sigue viva, se suman las dos.
+- **Bots que aprenden juntos (Ciudadela):** cuando una unidad de un bot gana experiencia, reparte el 50 % con sus unidades de menor nivel a 4 casillas o menos. En la simulación de Infierno (3 bots, turno 500, 6 semillas) el nivel medio de los bots subió de ~3.1 a ~4.2. Los jugadores humanos no se ven afectados.
+
+## v1.83.0 — Modo Coliseo
+
+Nuevo modo de juego (preset «Coliseo» 🏟️ y opción en «Modo de juego»): **gladiadores con gestión, ejército grande**.
+
+- Cada jugador dirige una escuela con **12 unidades de nivel 1** (todos empiezan iguales, sin protagonista ni equipo inicial) y crías activadas.
+- **Paz obligatoria** entre jugadores: no hay ataques ni alianzas; se crece cazando, forjando, criando y subiendo de nivel.
+- Cada **N turnos** (ajuste «Coliseo: turnos entre torneos», 10 por defecto) se celebra un **torneo**: los 12 mejores gladiadores de cada jugador (por poder) combaten todos contra todos en combates de equipos resueltos por rondas (sin bajas). Victoria 3 puntos, empate 1.
+- **Gloria** por puesto (10/6/4/2, 1 después) y premios: los gladiadores ganan experiencia y se curan, cada escuela recibe materiales y la campeona un objeto raro.
+- Tras los torneos elegidos (ajuste «Coliseo: número de torneos», 8 por defecto) gana quien tenga más gloria.
+- Botón del modo en el juego con la gloria, tu equipo y el último torneo.
+- Los bots juegan con su lógica normal. Los combates del torneo son una simulación, no se ven en el mapa.
+
+## v1.84.0 — Duelo en tiempo real (prototipo)
+
+Primer prototipo de un modo **en tiempo real**: controlas a un solo héroe contra oleadas de enemigos PvE. Es una página aparte (`/duelo`, botón «Jugar al Duelo» en el menú principal), se juega solo y sin conexión, sin partida ni servidor.
+
+- **Controles táctiles:** arrastra en la mitad izquierda para moverte (joystick flotante); ⚔️ mantenido ataca (apunta solo al enemigo más cercano, en arco frontal con críticos), 💨 esquiva (invulnerable un instante) y 🌀 torbellino de área. Con teclado: WASD/flechas, J, K, L.
+- **Enemigos:** rata, lobo, esqueleto, arquero goblin y mago oscuro (a distancia), ogro y un jefe cada 5 oleadas que marca una zona en el suelo antes de golpear. Cada oleada es más grande y fuerte.
+- **Entre oleadas:** te curas un 30 % y eliges 1 de 3 mejoras (daño, vida, velocidad, ritmo de ataque, esquiva, torbellino, robo de vida, alcance).
+- La arena es horizontal en pantallas anchas y vertical en el móvil. Se guarda la mejor oleada en el dispositivo.
+- La lógica está en `public/duelo.js` (sin DOM) y se prueba en `test/features61.js`. Los gráficos son emojis provisionales: aún no usan los sprites del juego.

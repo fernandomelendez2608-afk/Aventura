@@ -2,7 +2,7 @@
 /* Copia de la app para poder abrirla y jugar sin conexión (v1.56). Con red va primero lo más nuevo;
    si la red no responde en 4 s (poca señal) se usa la copia guardada. */
 const CACHE = 'ada-app-v1';
-const SHELL = ['/', '/shared.js', '/botchat.js', '/engine.js', '/local.js', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
+const SHELL = ['/', '/shared.js', '/botchat.js', '/engine.js', '/local.js', '/duelo.html', '/duelo.js', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
@@ -18,7 +18,7 @@ self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/') || url.pathname === '/health' || url.pathname === '/sw.js') return;
-  const key = req.mode === 'navigate' || url.pathname === '/index.html' ? '/' : url.pathname;
+  const key = url.pathname === '/duelo' ? '/duelo.html' : (req.mode === 'navigate' || url.pathname === '/index.html' ? '/' : url.pathname); // /duelo es su propia página (v1.84)
   e.respondWith((async () => {
     const c = await caches.open(CACHE);
     const net = fetch(req).then(r => { if (r && r.ok && (SHELL.includes(key))) c.put(key, r.clone()); return r; });

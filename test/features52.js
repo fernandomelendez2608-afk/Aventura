@@ -12,7 +12,7 @@ for (const [name, f] of [['./botchat.js', 'botchat.js'], ['./engine.js', 'engine
   mods[name] = m.exports;
 }
 const E = mods['./engine.js'];
-const g = E.createGame('L1', 'H', 't'); g.cfg.mode = 'ciudadela'; g.cfg.waveGap = 5; g.cfg.local = true;
+const g = E.createGame('L1', 'H', 't'); g.cfg.mode = 'ciudadela'; g.cfg.waveGap = 25; g.cfg.local = true;
 E.addBot(g, 'azar'); E.addBot(g, 'azar');
 ok(!E.startGame(g), 'startGame');
 let deaths = 0;

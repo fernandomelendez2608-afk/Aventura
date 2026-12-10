@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0f1118">
+<title>Duelo · Aventura de almas</title>
+<style>
+html,body{margin:0;height:100%;background:#0f1118;color:#ece7d8;font:16px/1.35 system-ui,-apple-system,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;left:0;right:0;top:0;padding:max(8px,env(safe-area-inset-top)) 12px 0;display:flex;gap:10px;align-items:center;pointer-events:none;font-weight:700;text-shadow:0 1px 3px #000}
+.hud .bar{flex:1;height:14px;background:#2a2230;border-radius:8px;overflow:hidden;border:1px solid #000}
+.hud .bar i{display:block;height:100%;background:linear-gradient(#e5484d,#a62b30);width:100%}
+#stick{position:absolute;left:0;bottom:0;width:50%;height:60%}
+#knob{position:absolute;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;background:rgba(236,231,216,.18);border:2px solid rgba(236,231,216,.45);pointer-events:none;display:none}
+#knob b{position:absolute;left:50%;top:50%;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;background:rgba(236,231,216,.55)}
+.btn{position:absolute;border-radius:50%;border:2px solid rgba(236,231,216,.5);background:rgba(20,22,30,.55);color:#fff;font-size:28px;display:flex;align-items:center;justify-content:center;touch-action:none}
+.btn small{position:absolute;bottom:-2px;font-size:11px;opacity:.8}
+.btn.cd{opacity:.35}
+#bA{right:max(18px,env(safe-area-inset-right));bottom:max(28px,env(safe-area-inset-bottom));width:96px;height:96px;font-size:38px;background:rgba(229,72,77,.45)}
+#bD{right:132px;bottom:max(24px,env(safe-area-inset-bottom));width:66px;height:66px}
+#bS{right:30px;bottom:150px;width:66px;height:66px}
+.ov{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(10,10,16,.82);padding:20px;text-align:center}
+.ov h1{margin:0;font:700 28px Georgia,serif;color:#e6b450}
+.cards{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:560px}
+.card{width:150px;background:#1a1d27;border:1px solid #3a3f55;border-radius:12px;padding:12px 10px;cursor:pointer}
+.card .e{font-size:34px}.card b{display:block;margin:4px 0}.card span{font-size:13px;color:#b9b4a4}
+.go{background:#e6b450;color:#1a1306;border:0;border-radius:10px;padding:12px 22px;font:700 17px system-ui;cursor:pointer}
+a{color:#e6b450}
+.hint{color:#b9b4a4;font-size:14px;max-width:420px}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div class="hud"><span id="hWave">Oleada 1</span><div class="bar"><i id="hHp"></i></div><span id="hKills">💀 0</span></div>
+<div id="stick"><div id="knob"><b></b></div></div>
+<div class="btn" id="bD">💨<small>Esquiva</small></div>
+<div class="btn" id="bS">🌀<small>Torbellino</small></div>
+<div class="btn" id="bA">⚔️</div>
+<div class="ov" id="ovStart" style="display:flex"><h1>⚔️ Duelo</h1>
+  <p class="hint">Prototipo en tiempo real. Controlas a tu héroe: <b>arrastra</b> en la mitad izquierda de la pantalla para moverte, mantén <b>⚔️</b> para atacar (apunta solo al enemigo más cercano), <b>💨</b> para esquivar (eres invulnerable un instante) y <b>🌀</b> para el torbellino. Con teclado: WASD/flechas, J, K y L.</p>
+  <p class="hint" id="best"></p>
+  <button class="go" id="goBtn">Empezar</button><p class="hint"><a href="/">← Volver al juego</a></p></div>
+<div class="ov" id="ovUp"><h1>¡Oleada superada!</h1><p class="hint">Elige una mejora:</p><div class="cards" id="cards"></div></div>
+<div class="ov" id="ovEnd"><h1>Has caído</h1><p id="endTxt" class="hint"></p><button class="go" id="againBtn">Otra vez</button><p class="hint"><a href="/">← Volver al juego</a></p></div>
+<script src="/duelo.js"></script>
+<script>
+(() => {
+  'use strict';
+  const D = window.Duelo, $ = id => document.getElementById(id), cv = $('cv'), ctx = cv.getContext('2d');
+  let s = null, run = false, last = 0, dpr = 1, T = 40, ox = 0, oy = 0;
+  const inp = { mx: 0, my: 0, atk: false, dash: false, spin: false }, keys = {};
+  const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  const best = () => +store.get('ada-duelo-best') || 0;
+  function resize() {
+    dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+    const AW = s ? s.W : D.W, AH = s ? s.H : D.H, port = innerHeight > innerWidth * 1.1;
+    T = Math.max(16, Math.min(innerWidth / AW, (innerHeight - (port ? 300 : 70)) / AH)); ox = (innerWidth - T * AW) / 2; oy = port ? 48 : 44 + (innerHeight - 44 - T * AH) / 2;
+  }
+  addEventListener('resize', resize); resize();
+  // --- controles táctiles: joystick flotante a la izquierda
+  const stick = $('stick'), knob = $('knob'); let sid = null, sx = 0, sy = 0;
+  stick.addEventListener('pointerdown', e => { sid = e.pointerId; sx = e.clientX; sy = e.clientY; knob.style.display = 'block'; knob.style.left = sx + 'px'; knob.style.top = sy + 'px'; knob.firstElementChild.style.transform = ''; stick.setPointerCapture(sid); });
+  stick.addEventListener('pointermove', e => { if (e.pointerId !== sid) return; let dx = e.clientX - sx, dy = e.clientY - sy; const d = Math.hypot(dx, dy), m = 50; if (d > m) { dx = dx / d * m; dy = dy / d * m; } inp.mx = dx / m; inp.my = dy / m; knob.firstElementChild.style.transform = `translate(${dx}px,${dy}px)`; });
+  const stop = e => { if (e.pointerId !== sid) return; sid = null; inp.mx = inp.my = 0; knob.style.display = 'none'; };
+  stick.addEventListener('pointerup', stop); stick.addEventListener('pointercancel', stop);
+  const hold = (id, on, off) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); on(); }); const f = () => off && off(); b.addEventListener('pointerup', f); b.addEventListener('pointercancel', f); };
+  let atkTouch = false;
+  hold('bA', () => { atkTouch = true; }, () => { atkTouch = false; });
+  hold('bD', () => { inp.dash = true; }); hold('bS', () => { inp.spin = true; });
+  addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyK' || e.code === 'ShiftLeft') inp.dash = true; if (e.code === 'KeyL') inp.spin = true; if (e.code === 'Space') e.preventDefault(); });
+  addEventListener('keyup', e => { keys[e.code] = false; });
+  function kbd() {
+    const k = keys; let x = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0), y = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0);
+    if (x || y) { inp.mx = x; inp.my = y; } else if (sid === null) { inp.mx = inp.my = 0; }
+    inp.atk = atkTouch || !!(k.KeyJ || k.Space);
+  }
+  // --- ciclo
+  function start() { s = D.create(undefined, innerHeight > innerWidth * 1.1); resize(); run = true; last = performance.now(); ['ovStart', 'ovEnd', 'ovUp'].forEach(i => $(i).style.display = 'none'); requestAnimationFrame(loop); }
+  $('goBtn').onclick = start; $('againBtn').onclick = start;
+  $('best').textContent = best() ? '🏆 Mejor marca: oleada ' + best() : '';
+  function loop(now) {
+    if (!run) return;
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    kbd();
+    // pasos fijos de 1/60 para que el juego sea estable en cualquier pantalla
+    let acc = dt; while (acc > 1e-6) { const h = Math.min(acc, 1 / 60); D.step(s, inp, h); acc -= h; inp.dash = false; inp.spin = false; }
+    draw(); hud();
+    if (s.phase === 'upgrade' && $('ovUp').style.display !== 'flex') showUp();
+    if (s.over) { end(); return; }
+    requestAnimationFrame(loop);
+  }
+  function showUp() {
+    $('cards').innerHTML = s.opts.map((o, i) => `<div class="card" data-i="${i}"><div class="e">${o.e}</div><b>${o.n}</b><span>${o.d}</span></div>`).join('');
+    $('ovUp').style.display = 'flex'; atkTouch = false; inp.mx = inp.my = 0;
+  }
+  $('cards').addEventListener('click', e => { const c = e.target.closest('.card'); if (!c) return; if (D.pick(s, +c.dataset.i)) { $('ovUp').style.display = 'none'; last = performance.now(); } });
+  function end() {
+    run = false; const w = s.wave; if (w > best()) store.set('ada-duelo-best', String(w));
+    $('endTxt').textContent = `Llegaste a la oleada ${w} y derrotaste a ${s.kills} enemigos.` + (w >= best() ? ' ¡Nueva mejor marca!' : ' Mejor marca: oleada ' + best() + '.');
+    $('ovEnd').style.display = 'flex';
+  }
+  function hud() {
+    $('hWave').textContent = 'Oleada ' + Math.max(1, s.wave); $('hKills').textContent = '💀 ' + s.kills; $('hHp').style.width = Math.max(0, s.pl.hp / s.pl.mhp * 100) + '%';
+    $('bD').classList.toggle('cd', s.pl.dashCd > 0); $('bS').classList.toggle('cd', s.pl.spinCd > 0);
+  }
+  // --- dibujo
+  const sx_ = x => ox + x * T, sy_ = y => oy + y * T;
+  function emoji(e, x, y, size, alpha) { ctx.globalAlpha = alpha === undefined ? 1 : alpha; ctx.font = Math.floor(size) + 'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(e, x, y); ctx.globalAlpha = 1; }
+  function bar(x, y, w, f, col) { ctx.fillStyle = '#000a'; ctx.fillRect(x - w / 2, y, w, 5); ctx.fillStyle = col; ctx.fillRect(x - w / 2, y, w * Math.max(0, f), 5); }
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, innerWidth, innerHeight);
+    ctx.fillStyle = '#15121a'; ctx.fillRect(0, 0, innerWidth, innerHeight);
+    for (let y = 0; y < s.H; y++) for (let x = 0; x < s.W; x++) { ctx.fillStyle = (x + y) % 2 ? '#3b3345' : '#352e3e'; ctx.fillRect(ox + x * T, oy + y * T, T + 1, T + 1); }
+    ctx.strokeStyle = '#e6b450'; ctx.lineWidth = 3; ctx.strokeRect(ox, oy, T * s.W, T * s.H);
+    for (const t of s.tele) { ctx.fillStyle = 'rgba(229,72,77,' + (0.2 + 0.3 * (1 - t.t / 0.9)) + ')'; ctx.beginPath(); ctx.arc(sx_(t.x), sy_(t.y), t.r * T, 0, 7); ctx.fill(); ctx.strokeStyle = '#e5484d'; ctx.lineWidth = 2; ctx.stroke(); }
+    const list = s.foes.map(f => ({ y: f.y, f })).concat([{ y: s.pl.y, p: 1 }]).sort((a, b) => a.y - b.y);
+    for (const it of list) {
+      if (it.p) { const p = s.pl; ctx.fillStyle = '#0006'; ctx.beginPath(); ctx.ellipse(sx_(p.x), sy_(p.y) + T * .3, T * .3, T * .1, 0, 0, 7); ctx.fill();
+        emoji('🛡️', sx_(p.x), sy_(p.y), T * .95, p.inv > 0 && Math.floor(s.t * 20) % 2 ? .45 : 1); ctx.fillStyle = '#e6b450'; ctx.beginPath(); ctx.arc(sx_(p.x + p.fx * .55), sy_(p.y + p.fy * .55), T * .07, 0, 7); ctx.fill(); }
+      else { const f = it.f, d = D.FOES[f.k]; ctx.fillStyle = '#0006'; ctx.beginPath(); ctx.ellipse(sx_(f.x), sy_(f.y) + f.r * T * .8, f.r * T, f.r * T * .3, 0, 0, 7); ctx.fill();
+        emoji(d.e, sx_(f.x), sy_(f.y), T * (f.boss ? 2.2 : f.r * 3.2), f.flash > 0 ? .5 : 1); bar(sx_(f.x), sy_(f.y) - f.r * T - 10, f.r * T * 2, f.hp / f.mhp, f.boss ? '#e6b450' : '#e5484d'); }
+    }
+    ctx.fillStyle = '#ffb84d'; for (const q of s.shots) { ctx.beginPath(); ctx.arc(sx_(q.x), sy_(q.y), T * .13, 0, 7); ctx.fill(); }
+    for (const e of s.fx) {
+      if (e.k === 'slash') { ctx.strokeStyle = 'rgba(255,255,255,' + e.t / 0.14 + ')'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(sx_(e.x), sy_(e.y), s.pl.reach * T * .85, e.a - 1.2, e.a + 1.2); ctx.stroke(); }
+      else if (e.k === 'spin') { ctx.strokeStyle = 'rgba(230,180,80,' + e.t / 0.3 + ')'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(sx_(e.x), sy_(e.y), 2.4 * T * (1.2 - e.t), 0, 7); ctx.stroke(); }
+      else if (e.k === 'boom') { ctx.fillStyle = 'rgba(255,200,120,' + e.t * 2 + ')'; ctx.beginPath(); ctx.arc(sx_(e.x), sy_(e.y), T * (e.big ? 1.6 : .6) * (1.3 - e.t), 0, 7); ctx.fill(); }
+      else if (e.k === 'num') { ctx.font = 'bold ' + Math.floor(T * .5) + 'px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = e.red ? '#ff6b6b' : '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3; const y = sy_(e.y) - (0.7 - e.t) * T; ctx.strokeText(e.v, sx_(e.x), y); ctx.fillText(e.v, sx_(e.x), y); }
+    }
+    if (s.pl.hurt > 0) { ctx.fillStyle = 'rgba(229,72,77,' + s.pl.hurt * 1.2 + ')'; ctx.fillRect(0, 0, innerWidth, innerHeight); }
+    if (s.phase === 'wave' && s.wave > 0 && s.t < 1e9 && !s.foes.length && !s.pend) { ctx.font = 'bold 26px Georgia'; ctx.fillStyle = '#e6b450'; ctx.textAlign = 'center'; ctx.fillText('¡Prepárate!', innerWidth / 2, oy + T * s.H / 2); }
+  }
+})();
+</script>
+</body>
+</html>

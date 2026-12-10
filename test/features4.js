@@ -1020,7 +1020,7 @@ console.log('Mazmorras (v1.29)');
   ok(g.creatures.filter(c => c.dg).every(c => c.y >= g.map.h0), 'las criaturas de mazmorra nunca salen de su franja');
   ok(g.creatures.filter(c => !c.dg).every(c => c.y < g.map.h0), 'la fauna salvaje nunca entra en la franja');
   const m = mk({ mode: 'mundo', worldSize: 'grande' }, 2); ok(m.dungeons.length >= 6, 'el Mundo abierto trae muchas mazmorras (' + m.dungeons.length + ')');
-  const t2 = S.DUNGEON.tiers; ok(t2.length === 5 && t2.every((t, i) => !i || t.rec > t2[i - 1].rec && t.rich > t2[i - 1].rich), 'los 5 niveles son cada vez más difíciles y ricos');
+  const t2 = S.DUNGEON.tiers; ok(t2.length === 8 && t2.every((t, i) => !i || t.rec > t2[i - 1].rec && t.rich > t2[i - 1].rich), 'los 8 niveles son cada vez más difíciles y ricos');
 }
 
 { // ===== Bots más vivos (v1.33) =====

@@ -388,9 +388,12 @@ const GAR = { air: 1.75, n: 4, free: 2, cap: 6, perPlayer: 3, step: 0.15, near: 
       mundo: 'Mundo abierto: mundo enorme y persistente para jugadores (sin bots). Se entra cuando quieras, no se recluta (solo crías), las ciudades sin tus unidades vuelven a ser neutrales y los monstruos salen de cualquier nivel',
       oleadas: 'Oleadas: cooperativo, todos aliados. Cada pocos turnos una oleada de criaturas ataca vuestras ciudades, cada vez más fuerte y con jefes; gana el grupo si resiste todas',
       ciudadela: 'Ciudadela: cooperativo. Una gran ciudad amurallada compartida por todos: defiéndela de oleadas de criaturas, mejórala entre oleadas y manda a tus unidades por escuadras',
+      coliseo: 'Coliseo: cada jugador dirige una escuela de gladiadores con un ejército grande; paz obligatoria y torneos periódicos donde se enfrentan vuestros mejores gladiadores (gana quien acumule más gloria)',
       laberinto: 'Laberinto: sin mundo exterior; todos aliados bajan por los pisos de un laberinto (10–20) con una vela por piso en vez de ciudades y un jefe cada 2 pisos',
       historia: 'Historia: campaña cooperativa de 6 capítulos (todos los jugadores aliados) que termina contra el Dragón de Ceniza',
       rey: 'Reto del Rey Demonio: un jugador al azar es el Rey Demonio (solo recluta bestias) y los demás están aliados contra él' } },
+    colEvery:   { n: 'Coliseo: turnos entre torneos', def: 10, o: { 5: '5 turnos', 10: '10 turnos', 20: '20 turnos', 50: '50 turnos' } },
+    colSeasons: { n: 'Coliseo: número de torneos', def: 8, o: { 4: '4 torneos', 8: '8 torneos', 12: '12 torneos', 20: '20 torneos' } },
     citRoam:    { n: 'Ciudadela: criaturas errantes entre oleadas', def: 'si', o: { si: 'Sí: merodean por el mundo (peligro y botín)', no: 'No: solo vienen en las oleadas' } },
     citDiff:    { n: 'Ciudadela: dificultad', def: 'normal', o: { normal: 'Normal (20 oleadas)', infierno: '🔥 Infierno: 100 oleadas, una cada 100 turnos, criaturas más fuertes y varios jefes' } },
     waveGap:    { n: 'Ciudadela: turnos entre oleadas (y hasta la primera)', def: 100, o: { 10: '10 turnos (muy intenso)', 25: '25 turnos', 50: '50 turnos', 100: '100 turnos (tiempo para explorar, recomendado)', 200: '200 turnos (partida muy larga)' } },
@@ -453,7 +456,7 @@ const GAR = { air: 1.75, n: 4, free: 2, cap: 6, perPlayer: 3, step: 0.15, near: 
       slimes: { n: 'Marea de slimes', e: '🟢', t: [['slimev', 'slimeac', 'baba'], ['cubo', 'slimemag', 'lodo', 'baba', 'slimeac'], ['cubo', 'slimemag', 'lodo', 'baba', 'slimeac', 'slimev']] } },
     themeOrder: ['lobos', 'insectos', 'muertos', 'bestias', 'draconidos', 'constructos', 'elementales', 'felinos', 'aves', 'reptiles', 'aracnidos', 'plantas', 'demonios', 'pesadilla', 'aberracion', 'slimes'],
     waves: 20, first: 100, rest: 100, boss: 5, bosses: ['reylobo', 'minotauro', 'liche', 'dragon'], hp: 100, units: 999, raid: 5, startUnits: 4,
-    base: 3, grow: 1.7, perPlayer: 0.35, maxEnemies: 140, hpPerWall: 50, repair: 4, spawnDist: 15, roam: { cap: 3, per: 4, max: 12, chance: 0.3, life: 120, minDist: 14 },
+    base: 3, grow: 1.7, perPlayer: 0.35, maxEnemies: 140, botUnits: 16, hpPerWall: 50, repair: 4, spawnDist: 15, roam: { cap: 3, per: 4, max: 12, chance: 0.3, life: 120, minDist: 14 },
     arena: { x: 69, y: 32 }, market: { dy: 7, dx: [-10, -6, -2, 3, 10] }, // arena fuera de la puerta este; puestos del mercado en la calle sur
     lots: [{ k: 'cuartel', n: 'Cuartel', dx: -8, dy: -6 }, { k: 'taller', n: 'Taller del Constructor', dx: 0, dy: -7 }, { k: 'asedio', n: 'Taller de Asedio', dx: 9, dy: -6 }, { k: 'taberna', n: 'Taberna', dx: 5, dy: -7 },
       { k: 'herreria', n: 'Herrería', dx: -9, dy: -1 }, { k: 'iglesia', n: 'Iglesia', dx: -7, dy: 5 }, { k: 'establo', n: 'Establos', dx: 11, dy: 5 }] };
@@ -462,6 +465,7 @@ const GAR = { air: 1.75, n: 4, free: 2, cap: 6, perPlayer: 3, step: 0.15, near: 
     cost: [{ cuero: 8 }, { cuero: 12, hierro: 4 }, { hierro: 10, acero: 2 }, { acero: 8, alma: 3 }, { acero: 16, alma: 8, escama: 2 }] };
   const NPC = { cap: 9, every: 4, stay: 28, first: 8, kinds: { recluta: { e: '🧑', n: 'Viajero', w: 70 }, sanador: { e: '✚', n: 'Curandero', w: 16 }, maestro: { e: '📖', n: 'Maestro de armas', w: 14 } }, teach: { hierro: 6, alma: 1 } };
   const ARENA = { every: 12, first: 8, len: 3, rounds: 5 };
+  const COL = { first: 10, every: 10, seasons: 8, team: 12, rounds: 14, glory: [10, 6, 4, 2] }; // v1.83: Coliseo
   const PRESETS = [
     { id: 'clasica',  e: '🏛️', n: 'Clásica',  d: 'La partida de siempre: turnos de 4 horas y sin límite de turnos.', cfg: { turnHours: 4, maxTurns: 0 } },
     { id: 'rapida',   e: '⚡', n: 'Rápida',   d: 'Para jugar en una tarde: mapa pequeño, 8 unidades de nivel 3, crías a los 3 turnos, turnos de 15 minutos y 30 turnos como máximo.', cfg: { turnHours: 0.25, maxTurns: 30, mapSize: 'pequeno', startUnits: '8', startLevel: '3', breed: 'tres' } },
@@ -472,6 +476,7 @@ const GAR = { air: 1.75, n: 4, free: 2, cap: 6, perPlayer: 3, step: 0.15, near: 
     { id: 'historia', e: '📖', n: 'Historia', d: 'Campaña cooperativa de 6 capítulos contra el Dragón de Ceniza, con todos los jugadores aliados. Turnos de 1 hora.', cfg: { turnHours: 1, maxTurns: 0, mode: 'historia' } },
     { id: 'oleadas',  e: '🌊', n: 'Oleadas', d: 'Cooperativo: todos aliados defienden sus ciudades de 20 oleadas de criaturas cada vez más fuertes, con un jefe cada 5. Cada oleada superada da botín. Turnos de 1 hora.', cfg: { turnHours: 1, maxTurns: 0, mode: 'oleadas' } },
     { id: 'ciudadela', e: '🏰', n: 'Ciudadela', d: 'Cooperativo: una gran ciudad amurallada compartida por todos. Defiéndela de 20 oleadas, mejórala entre oleadas y manda a tus unidades por escuadras. Turnos de 1 hora.', cfg: { turnHours: 1, maxTurns: 0, mode: 'ciudadela' } },
+    { id: 'coliseo', e: '🏟️', n: 'Coliseo', d: 'Dirige tu escuela de gladiadores: ejército grande, todos empiezan iguales, paz entre jugadores y un torneo en la arena cada 10 turnos. Gana quien acumule más gloria tras 8 torneos. Turnos de 1 hora.', cfg: { turnHours: 1, maxTurns: 0, mode: 'coliseo' } },
     { id: 'laberinto', e: '🕯️', n: 'Laberinto', d: 'Cooperativo: todos aliados bajan por los pisos de un laberinto (12 por defecto, un jefe cada 2) con 2 unidades y una vela por piso en lugar de ciudades. Turnos de 1 hora.', cfg: { turnHours: 1, maxTurns: 0, mode: 'laberinto', floors: '12' } },
     { id: 'mundo',    e: '🌍', n: 'Mundo abierto', d: 'Mundo enorme y siempre abierto para jugadores (sin bots): se entra cuando se quiera, no se recluta y las ciudades abandonadas vuelven a ser neutrales. Turnos de 1 hora.', cfg: { turnHours: 1, maxTurns: 0, mode: 'mundo', worldSize: 'enorme', decay: '24' } },
   ];
@@ -707,6 +712,20 @@ const GAR = { air: 1.75, n: 4, free: 2, cap: 6, perPlayer: 3, step: 0.15, near: 
     lodo: { n: 'Amalgama de lodo', e: '🟤', hp: 130, dmg: 12, def: 5, mov: 3, agg: 4, max: 12, xp: 18, cit: true, fam: 'slime', rng: 2, ab: 'brazos', rd: 0.9, rg: 0.03, st: 1, ds: 'Criatura de pantano que adopta brazos o tentáculos (ataca a 2 casillas): recibe 90% del daño, regenera 3% por turno y ralentiza.', drops: { cuero: [1, 2], hueso: [1, 2] } },
   };
 
+  // v1.82: mazmorras de la Ciudadela. Cada nivel mezcla el bestiario del modo (por rango de fuerza) con las criaturas clásicas, y hay 3 niveles nuevos (6–8)
+  // más difíciles: las criaturas tienen tope de nivel, así que suben con un multiplicador de vida y daño (hm).
+  {
+    const pwr = k => { const v = CREATURES[k], L = v.max; return v.hp * (1 + 0.18 * (L - 1)) * v.dmg * (1 + 0.12 * (L - 1)) * (1 + (v.def + 1.2 * (L - 1)) / 40) / 1000; };
+    const citK = Object.keys(CREATURES).filter(k => CREATURES[k].cit && !CREATURES[k].boss);
+    const range = (a, b, xpMax) => citK.filter(k => { const q = pwr(k); return q >= a && q <= b && CREATURES[k].xp < xpMax; });
+    const R = [[0, 3, 36], [1, 5, 36], [3, 9, 36], [8, 18, 36], [14, 34, 36], [14, 40, 36], [22, 62, 100], [33, 200, 100]];
+    DUNGEON.tiers.push(
+      { n: 'Cripta carmesí', e: '🟣', lv: [14, 16], rec: 22, trap: 0.32, rich: 6, hm: 1.3, pool: [['troll', 2], ['golem', 2], ['orco', 1]], boss: [['minotauro', 2], ['hidra', 2], ['liche', 1], ['reylobo', 1], ['conde', 1], ['alfa', 1], ['reina', 1]], bossLv: 15 },
+      { n: 'Panteón de sombras', e: '⚫', lv: [15, 18], rec: 30, trap: 0.36, rich: 7, hm: 1.7, pool: [['golem', 3], ['troll', 2]], boss: [['dragon', 2], ['coloso', 2], ['behemot', 1], ['senorbr', 1], ['roc', 1]], bossLv: 16 },
+      { n: 'El Trono del Fin', e: '⚪', lv: [16, 20], rec: 40, trap: 0.4, rich: 8, hm: 2.2, pool: [['golem', 2]], boss: [['dragon', 2], ['coloso', 2], ['dracescarcha', 2], ['behemot', 1]], bossLv: 18 });
+    DUNGEON.tiers.forEach((T, i) => { T.cit = range(R[i][0], R[i][1], R[i][2]); });
+  }
+  const PATROL_MAX = 30; // v1.82: lado máximo de la zona de patrulla de una escuadra
   const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
   const cheb = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
@@ -751,9 +770,9 @@ const GAR = { air: 1.75, n: 4, free: 2, cap: 6, perPlayer: 3, step: 0.15, near: 
   }
 
   return {
-    CIT, DEFS, GAR, LETGO, WALL, SKILLS, SKILL_ORDER, MATS, MAT_ORDER, TIER_NAMES, WM, AM, KINDS, WEAPON_KINDS, GEAR_KINDS, SLOTS, SLOT_NAMES, PACK,
+    CIT, DEFS, GAR, LETGO, PATROL_MAX, WALL, SKILLS, SKILL_ORDER, MATS, MAT_ORDER, TIER_NAMES, WM, AM, KINDS, WEAPON_KINDS, GEAR_KINDS, SLOTS, SLOT_NAMES, PACK,
     recipe, scrapRefund, itemValue, MAX_TIER, ENCHANT_STEPS, MAX_FX, REFORGE_COST, SET_BONUS, armorSet, itemName, tierName, RARITY, AFFIX, WEAPON_FX, ARMOR_FX, affixText, upgradeCost, ENCHANT_COST,
-    ptSeed, sexSeed, sexOf, DESIGN, cleanDesign, BAR, NPC, ARENA, WORLD, WAVES, LAB, SIEGE, CART, HERO, KING, BOSS_IDS, DUNGEON, TEAM_E, STORY, CONVERT, VAMP, SUMMON, WORLD_OPTS, PRESETS, VICTORY, GEMS, GEM_IDS, GEM_LV, gemOf, gemFx, gemText, SOCKETS_BY_R, MAX_SOCKETS, SOCKET_STEPS, GEM_UP, CLASS_LV, SUB_LV, CLASSES, classMods, BUILDER, ROAD_COST, MAT_VAL, itemVal, INCOME, BUILDINGS, bMax, CHURCH, ANGEL, CITY_GUARD, BUILD_ORDER, BUILD_MAX, ORDERS,
+    ptSeed, sexSeed, sexOf, DESIGN, cleanDesign, BAR, NPC, ARENA, COL, WORLD, WAVES, LAB, SIEGE, CART, HERO, KING, BOSS_IDS, DUNGEON, TEAM_E, STORY, CONVERT, VAMP, SUMMON, WORLD_OPTS, PRESETS, VICTORY, GEMS, GEM_IDS, GEM_LV, gemOf, gemFx, gemText, SOCKETS_BY_R, MAX_SOCKETS, SOCKET_STEPS, GEM_UP, CLASS_LV, SUB_LV, CLASSES, classMods, BUILDER, ROAD_COST, MAT_VAL, itemVal, INCOME, BUILDINGS, bMax, CHURCH, ANGEL, CITY_GUARD, BUILD_ORDER, BUILD_MAX, ORDERS,
     SEASON_LEN, SEASONS, seasonIdx, DN, isNight, nightLeft, dayLeft, torchR, WEATHER, WEATHER_ORDER, TOURN, MERCH, ELITE_NAMES, SITES, PERS, BOT_LEVELS, PACTS, TERR, CREATURES, DIRS, cheb, reach,
   };
 });

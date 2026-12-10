@@ -14,7 +14,7 @@ const r3 = E.cmd(g, 0, { a: 'def', op: 'build', k: 'torre', x: cx + 3, y: cy + 4
 ok(!!r3.err, 'las torres siguen sin poder ir dentro');
 let n = 1; for (let i = 0; i < 14; i++) { const r = E.cmd(g, 0, { a: 'def', op: 'build', k: 'farola', x: cx - 8 + i, y: cy + 5 }); if (!r.err) n++; }
 ok(n === 12, 'tope de 12 farolas (' + n + ')');
-const t1 = E.cmd(g, 0, { a: 'def', op: 'build', k: 'torre', x: R.x1 + 3, y: R.y0 }); ok(!t1.err, 'las farolas no gastan el cupo de defensas' + (t1.err ? ' (' + t1.err + ')' : ''));
+const t1 = E.cmd(g, 0, { a: 'def', op: 'build', k: 'torre', x: R.x1 + 3, y: R.y0 + 6 }); ok(!t1.err, 'las farolas no gastan el cupo de defensas' + (t1.err ? ' (' + t1.err + ')' : ''));
 const lamp = g.defs.find(d => d.k === 'farola');
 ok(E.snapshot(g, 0).ct.df.some(d => d.k === 'farola'), 'las farolas aparecen en el snapshot');
 const lv1 = lamp.lv; E.cmd(g, 0, { a: 'def', op: 'up', id: lamp.id }); ok(lamp.lv === lv1 + 1, 'se mejoran de nivel');

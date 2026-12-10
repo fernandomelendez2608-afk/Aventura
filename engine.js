@@ -35,7 +35,7 @@ function torchCover(g, t) { // ¿hay una antorcha aliada (o una farola) que ilum
 const packBonus = u => { const k = u.eq && u.eq.mochila; return k ? (S.PACK[k.t] || 0) : 0; };
 const capOf = u => u.gr ? 0 : u.cart ? S.CART.cap : INV_CAP + packBonus(u);
 const CRAFTS_PER_TURN = 4;
-const cityCrafts = c => CRAFTS_PER_TURN + 2 * ((c.b && c.b.herreria) || 0);
+const cityCrafts = c => (CRAFTS_PER_TURN + 2 * ((c.b && c.b.herreria) || 0)) * (c.cit ? 3 : 1); // v1.82: la ciudad compartida de la Ciudadela forja el triple por turno
 
 /* ---------- aleatoriedad (con semilla guardada en el estado) ---------- */
 function rng(g) {
@@ -179,6 +179,7 @@ function doDip(g, p, m) {
   if (g.cfg.mode === 'historia') return 'En el modo Historia todos los jugadores están aliados contra el mundo';
   if (g.cfg.mode === 'laberinto') return 'En el Laberinto todos los jugadores están aliados';
   if (g.cfg.mode === 'ciudadela') return 'En la Ciudadela todos los jugadores están aliados';
+  if (g.cfg.mode === 'coliseo') return 'En el Coliseo la paz es obligatoria: los duelos se resuelven en los torneos de la arena';
   if (g.cfg.mode === 'oleadas') return 'En el modo Oleadas todos los jugadores están aliados contra las criaturas';
   if (g.cfg.mode === 'equipos') return 'En el modo por equipos las alianzas están fijadas: tus compañeros son aliados y los demás equipos, enemigos';
   if (g.cfg.mode === 'rey') return 'En el reto del Rey Demonio las alianzas están fijadas: el Rey Demonio contra todos los demás';
@@ -309,7 +310,7 @@ function tradeTick(g) { // caducidad y respuesta de bots / jugadores ausentes
   }
 }
 function botDiplomacy(g) {
-  if (g.cfg.mode === 'rey' || g.cfg.mode === 'historia' || g.cfg.mode === 'equipos' || g.cfg.mode === 'oleadas' || g.cfg.mode === 'laberinto' || g.cfg.mode === 'ciudadela') return;
+  if (g.cfg.mode === 'rey' || g.cfg.mode === 'historia' || g.cfg.mode === 'equipos' || g.cfg.mode === 'oleadas' || g.cfg.mode === 'laberinto' || g.cfg.mode === 'ciudadela' || g.cfg.mode === 'coliseo') return;
   for (const key of Object.keys(g.brk)) {
     if (g.brk[key] <= g.turn) {
       const [a, b] = key.split('-').map(Number);
@@ -538,8 +539,8 @@ function cstats(c, g) {
   const d = S.CREATURES[c.t], L = c.lv;
   const el = c.el ? 1 : 0, win = (g && g.turn > 0 && S.seasonIdx(g.turn) === 3) ? 1 : 0, nt = d.agg > 0 && !c.dg && nightOn(g) ? 1 : 0;
   const solo = d.boss && g && g.cfg && g.cfg.mode === 'uno'; // reto de una unidad: jefes más débiles (60% de vida, 80% de daño)
-  return { mhp: Math.round(d.hp * (1 + 0.18 * (L - 1)) * (el ? 1.5 : 1) * (solo ? 0.6 : 1) * (c.wb ? S.WORLD.wb.hpMul : 1)),
-    dmg: Math.round(d.dmg * (1 + 0.12 * (L - 1)) * (el ? 1.25 : 1) * (solo ? 0.8 : 1) * (win && d.agg > 0 ? 1.15 : 1) * (nt ? S.DN.dmg : 1) * (1 + 0.25 * (c.ph || 0)) * (c.wb ? S.WORLD.wb.dmgMul : 1) * (g && c.bt === g.turn ? c.bm : 1) * (1 + 0.1 * Math.min(5, c.ft || 0))),
+  return { mhp: Math.round(d.hp * (1 + 0.18 * (L - 1)) * (el ? 1.5 : 1) * (solo ? 0.6 : 1) * (c.wb ? S.WORLD.wb.hpMul : 1) * (c.hm || 1)),
+    dmg: Math.round(d.dmg * (1 + 0.12 * (L - 1)) * (el ? 1.25 : 1) * (solo ? 0.8 : 1) * (win && d.agg > 0 ? 1.15 : 1) * (nt ? S.DN.dmg : 1) * (1 + 0.25 * (c.ph || 0)) * (c.wb ? S.WORLD.wb.dmgMul : 1) * (c.hm || 1) * (g && c.bt === g.turn ? c.bm : 1) * (1 + 0.1 * Math.min(5, c.ft || 0))),
     def: d.def + 1.2 * (L - 1) + (el ? 2 : 0) + (nt ? S.DN.def : 0), rng: d.rng || 1, min: 1, mov: Math.max(1, d.mov + (c.ph ? 1 : 0) + (nt ? S.DN.mov : 0) - (c.sl > 0 ? 2 : 0)), agg: d.agg + ((win && d.agg > 0) ? 1 : 0) + (nt ? 1 : 0) };
 }
 function terrDef(g, x, y) {
@@ -553,8 +554,13 @@ function calcDamage(raw, def, pierce) {
   return Math.max(1, Math.round(raw * (1 - d / (d + 60))));
 }
 const xpNeed = lv => 10 + 8 * (lv - 1);
-function gainXp(g, u, n) {
+function gainXp(g, u, n, noShare) {
   if (u.sm || u.cart || u.bld || u.sg || u.gr) return;
+  /* v1.82: en la Ciudadela, los bots reparten el 30 % de la experiencia con sus unidades de menor nivel a ≤4 casillas (así las débiles también suben) */
+  if (!noShare && n >= 4 && g.cfg && g.cfg.mode === 'ciudadela' && g.players[u.o] && g.players[u.o].bot) {
+    const sh = Math.max(1, Math.round(n * 0.5));
+    for (const v of g.units) if (v !== u && v.o === u.o && !v.dg && !isAux(v) && v.lv < u.lv && cheb(v, u) <= 4 && (v.dg || 0) === (u.dg || 0)) gainXp(g, v, sh, true);
+  }
   if (u.hero) n = Math.round(n * S.HERO.xp);
   { const er = eff(g, u).fx.erudito; if (er) n = Math.round(n * (1 + er)); }
   u.xp += n;
@@ -786,7 +792,7 @@ function rareItem(g, o) {
 // gema al azar: power 0..1 inclina hacia calidades altas (1 astillada, 2 normal, 3 perfecta); el diamante es más raro
 function rollGem(g, power) {
   const id = wpick(g, S.GEM_IDS.map(k => [k, k === 'diamante' ? 0.5 : 1]));
-  const l = wpick(g, [[1, 70 - 45 * power], [2, 25 + 25 * power], [3, 5 + 20 * power]]);
+  power = Math.min(1, power); const l = wpick(g, [[1, 70 - 45 * power], [2, 25 + 25 * power], [3, 5 + 20 * power]]);
   return id + l;
 }
 function collectSite(g, u, site) {
@@ -797,8 +803,8 @@ function collectSite(g, u, site) {
   if (site.k === 'tesoro') {
     const T = site.t || 1;
     mats.hierro = ri(g, 2, 3 + T); mats.acero = ri(g, 1 + (T >> 1), 2 + T); mats.cuero = ri(g, 2, 4 + T); mats.alma = ri(g, 1, 1 + T);
-    for (let i = 0, n = 1 + (T >= 3 ? 1 : 0) + (T >= 5 ? 1 : 0); i < n; i++) { const gk = rollGem(g, 0.25 + 0.12 * T); mats[gk] = (mats[gk] || 0) + 1; }
-    item = rareItem(g, { w: [[30, 40, 22, 7, 1], [15, 35, 30, 17, 3], [5, 25, 35, 28, 7], [0, 15, 35, 35, 15], [0, 5, 25, 40, 30]][T - 1], t5: T >= 5 ? 0.25 : 0 });
+    for (let i = 0, n = 1 + (T >= 3 ? 1 : 0) + (T >= 5 ? 1 : 0); i < n; i++) { const gk = rollGem(g, Math.min(1, 0.25 + 0.12 * T)); mats[gk] = (mats[gk] || 0) + 1; }
+    item = rareItem(g, { w: [[30, 40, 22, 7, 1], [15, 35, 30, 17, 3], [5, 25, 35, 28, 7], [0, 15, 35, 35, 15], [0, 5, 25, 40, 30]][Math.min(T, 5) - 1], t5: T >= 5 ? Math.min(0.7, 0.25 + 0.1 * (T - 5)) : 0 });
   } else if (site.k === 'cofre') {
     mats.cuero = ri(g, 2, 5); mats.hierro = ri(g, 1, 4);
     if (rng(g) < 0.3) mats.acero = ri(g, 1, 3);
@@ -1021,7 +1027,7 @@ function botLab(g, p, units) {
 /* ---------- mazmorras (v1.29) ---------- */
 // Cada mazmorra es un bloque aparte de la «franja» que se añade debajo del mapa, rodeado de muros y a 8 casillas del mundo: al entrar, la unidad desaparece
 // del mapa y aparece allí (otro «mundo» con su propia niebla). Salas unidas en serpiente: entrada (salida) → … → sala del jefe.
-function dgCount(g) { const w = g.map.w; return g.cfg.mode === 'ciudadela' ? 3 : g.cfg.mode === 'mundo' ? Math.max(6, Math.min(30, Math.round(w * w / 2200))) : Math.max(2, Math.min(8, Math.round(1.5 + w / 14))); }
+function dgCount(g) { const w = g.map.w; return g.cfg.mode === 'ciudadela' ? 6 : g.cfg.mode === 'mundo' ? Math.max(6, Math.min(30, Math.round(w * w / 2200))) : Math.max(2, Math.min(8, Math.round(1.5 + w / 14))); }
 function addDungeonBand(g) {
   const D = S.DUNGEON, w = g.map.w, h0 = g.map.h, n = dgCount(g), per = Math.max(1, Math.floor(w / D.w)), rows = Math.ceil(n / per);
   const H = D.buf + rows * D.h, t = new Array(w * (h0 + H)).fill('k');
@@ -1058,17 +1064,18 @@ function fillDungeon(g, d) { // (re)crea criaturas, tesoros y trampas
   const T = S.DUNGEON.tiers[d.tier - 1];
   for (const c of g.creatures.slice()) if (c.dg === d.id) g.creatures.splice(g.creatures.indexOf(c), 1);
   g.sites = g.sites.filter(q => q.dg !== d.id); touch(g);
-  const mk = (type, pos, lv) => { const c = spawnCreature(g, type, pos.x, pos.y, Math.max(1, lv)); c.dg = d.id; return c; };
+  const cit = isCit(g), pool = cit && T.cit && T.cit.length ? T.pool.concat(T.cit.map(t => [t, 1])) : T.pool; // v1.82: en la Ciudadela se suma la variedad de su bestiario
+  const mk = (type, pos, lv) => { const c = spawnCreature(g, type, pos.x, pos.y, Math.max(1, lv)); c.dg = d.id; if (cit && T.hm) { c.hm = T.hm; c.hp = cstats(c, g).mhp; } return c; };
   d.rooms.forEach(r => {
     if (r.start) return;
     if (r.boss) {
       const bt = wpick(g, T.boss), pos = dgRoomTile(g, r) || { x: r.cx, y: r.cy }, bc = mk(bt, pos, T.bossLv);
       d.bossId = bc.id; bc.bd = true;
-      for (let i = 0; i < Math.min(3, 1 + Math.floor(d.tier / 2)); i++) { const p2 = dgRoomTile(g, r); if (p2) mk(wpick(g, T.pool), p2, ri(g, T.lv[0], T.lv[1])); }
+      for (let i = 0; i < Math.min(3, 1 + Math.floor(d.tier / 2)); i++) { const p2 = dgRoomTile(g, r); if (p2) mk(wpick(g, pool), p2, ri(g, T.lv[0], T.lv[1])); }
       for (let i = 0; i < 2; i++) { const p2 = dgRoomTile(g, r); if (p2) g.sites.push({ id: g.nid++, x: p2.x, y: p2.y, k: 'tesoro', dg: d.id, t: d.tier }); }
       return;
     }
-    for (let i = 0, n = ri(g, 2, 3) + (d.tier >= 3 ? 1 : 0); i < n; i++) { const pos = dgRoomTile(g, r); if (pos) mk(wpick(g, T.pool), pos, ri(g, T.lv[0], T.lv[1])); }
+    for (let i = 0, n = ri(g, 2, 3) + (d.tier >= 3 ? 1 : 0); i < n; i++) { const pos = dgRoomTile(g, r); if (pos) mk(wpick(g, pool), pos, ri(g, T.lv[0], T.lv[1])); }
     if (rng(g) < 0.65) { const pos = dgRoomTile(g, r); if (pos) g.sites.push({ id: g.nid++, x: pos.x, y: pos.y, k: 'tesoro', dg: d.id, t: d.tier }); }
     if (rng(g) < 0.7) { const pos = dgRoomTile(g, r); if (pos) g.sites.push({ id: g.nid++, x: pos.x, y: pos.y, k: 'trampa', dg: d.id, t: d.tier, hid: true }); }
   });
@@ -1153,8 +1160,8 @@ function dgOnKill(g, c, u) {
   d.cleared = g.turn; if (g.story) g.story.dg = (g.story.dg || 0) + 1;
   if (isCit(g) && g.cw && g.cw.n < g.cw.total) { g.cw.weak = Math.min(3, (g.cw.weak || 0) + 1); ev(g, `🕳️ ¡La mazmorra ha caído! La próxima oleada será un ${10 * g.cw.weak}% más pequeña.`, null, 'site'); }
   const T = S.DUNGEON.tiers[d.tier - 1], p = g.players[u.o];
-  const gems = {}; for (let i = 0; i < 1 + (d.tier >= 3 ? 1 : 0); i++) { const k = rollGem(g, 0.3 + 0.12 * d.tier); gems[k] = (gems[k] || 0) + 1; }
-  const item = rareItem(g, { w: [0, 15, 35, 35, 15], t5: d.tier >= 5 ? 0.3 : 0 });
+  const gems = {}; for (let i = 0; i < 1 + (d.tier >= 3 ? 1 : 0) + (d.tier >= 6 ? 1 : 0); i++) { const k = rollGem(g, Math.min(1, 0.3 + 0.12 * d.tier)); gems[k] = (gems[k] || 0) + 1; }
+  const item = rareItem(g, { w: d.tier >= 6 ? [0, 5, 25, 40, 30] : [0, 15, 35, 35, 15], t5: d.tier >= 5 ? Math.min(0.7, 0.3 + 0.1 * (d.tier - 5)) : 0 });
   giveLoot(g, u, gems, item);
   if (d.lab) ev(g, `🏆 ¡${p.name} vence a ${S.CREATURES[c.t].n}, jefe del piso ${d.floor}! Premio extra: ${fmtMats(gems)} y ${S.itemName(item)}.${d.final ? '' : ' La escalera de bajada se abre para todos.'}`, null, 'boss');
   else ev(g, `🏆 ¡${p.name} despeja la ${T.n.toLowerCase()}! ${S.CREATURES[c.t].n} cae. Premio extra: ${fmtMats(gems)} y ${S.itemName(item)}. Se reabastecerá en ${S.DUNGEON.reset} turnos.`, null, 'boss');
@@ -1162,7 +1169,7 @@ function dgOnKill(g, c, u) {
 
 function startGame(g) {
   if (g.status !== 'lobby') return 'La partida ya empezó';
-  if (g.players.length < 2 && g.cfg.mode !== 'mundo') return 'Se necesitan al menos 2 jugadores (agrega bots)';
+  if (g.players.length < 2 && g.cfg.mode !== 'mundo' && g.cfg.mode !== 'ciudadela') return 'Se necesitan al menos 2 jugadores (agrega bots)'; // v1.82: la Ciudadela se puede jugar en solitario
   if (!g.players.some(p => !p.bot)) return 'Debe haber al menos un jugador humano';
   if (g.cfg.mode === 'laberinto') return labStart(g);
   if (g.cfg.mode === 'ciudadela') return citStart(g);
@@ -1181,6 +1188,7 @@ function startGame(g) {
   if (g.cfg.mode === 'mundo') { g.cfg.maxTurns = 0; g.cfg.idleTurns = 0; if (!g.cfg.breed || g.cfg.breed === 'apagado') g.cfg.breed = 'tres'; } // mundo abierto: sin fin, sin relevo de ausentes, siempre con crías
   if (g.cfg.mode === 'historia') storyStart(g);
   if (g.cfg.mode === 'oleadas') waveStart(g);
+  if (g.cfg.mode === 'coliseo') colStart(g);
   if (g.cfg.mode === 'rey') { // un jugador al azar es el Rey Demonio; los demás quedan aliados entre sí
     g.king = Math.floor(rng(g) * g.players.length);
     for (const a of g.players) for (const b of g.players) if (a.id < b.id && a.id !== g.king && b.id !== g.king) g.dip[pkey(a.id, b.id)] = 'alianza';
@@ -2320,6 +2328,12 @@ function cmd(g, pid, m) {
       const r = doHeal(g, u, m.to | 0); if (typeof r === 'string') return { err: r };
       msg = r.msg; break;
     }
+    case 'instinct': { // v1.82: activar/desactivar los instintos de la unidad (se desbloquean con la generación)
+      const u = unitOf(); if (!u || isAux(u) || u.bs) return { err: 'Unidad no encontrada' };
+      if (!isCit(g)) return { err: 'Los instintos solo funcionan en la Ciudadela' };
+      if (!(u.gen > 0)) return { err: 'Solo las crías (generación 1 o más) tienen instintos' };
+      if (m.v) u.ins = 1; else delete u.ins; touch(g); msg = m.v ? `🧠 ${u.name} actúa por instinto` : `🧠 ${u.name}: control manual`; break;
+    }
     case 'auto': { // automatizar unidades: m = 0 (manual) | 1 (moverse y atacar) | 2 (equiparse) | 3 (ambas)
       const mask = Math.max(0, Math.min(3, m.m | 0));
       const list = m.all ? g.units.filter(x => x.o === pid && !isAux(x) && !x.bs) : [unitOf()].filter(x => x && !isAux(x) && !x.bs);
@@ -2776,7 +2790,11 @@ function creaturesTurn(g) {
         }
       }
     } else if (hcity) {
-      if (cheb(c, hcity) > 1) { const bx = c.x, by = c.y; creatureStep(g, c, cs, hcity.x, hcity.y); if (c.x === bx && c.y === by) wallBreak(g, c, cs, hcity.x, hcity.y); }
+      if (cheb(c, hcity) > 1) {
+        const bx = c.x, by = c.y; creatureStep(g, c, cs, hcity.x, hcity.y);
+        if (c.x === bx && c.y === by && !wallBreak(g, c, cs, hcity.x, hcity.y)) { c.sk = (c.sk || 0) + 1; if (c.sk >= 15 && g.cfg.mode === 'ciudadela') { ev(g, `🌫️ ${c.el ? c.el : S.CREATURES[c.t].n} (niv. ${c.lv}) se pierde por el camino y abandona el asalto.`, null, 'horde'); removeCreature(g, c); continue; } } // v1.82: atascada 15 turnos → se retira (antes bloqueaba las oleadas siguientes)
+        else c.sk = 0;
+      }
     } else if (rng(g) < 0.4) {
       const dir = pick(g, S.DIRS);
       const x = c.x + dir[0], y = c.y + dir[1];
@@ -3156,6 +3174,7 @@ function checkEnd(g) {
     if (!al.some(p => !p.bot) && !g.cfg.sim) { g.status = 'over'; g.lab.lost = true; g.winner = al[0].id; ev(g, '🏁 Fin de la partida: no quedan jugadores humanos.', null, 'sys'); return true; }
     return false;
   }
+  if (g.cfg.mode === 'coliseo' && g.status === 'over') return true; // el Coliseo termina en colRun; el resto de finales (un solo jugador vivo, sin humanos…) sigue el camino general
   if (g.cfg.mode === 'oleadas' && g.wave) { // oleadas: la victoria llega en waveTick; aquí solo la derrota
     if (g.status === 'over') return true;
     const al = g.players.filter(p => p.alive);
@@ -3338,7 +3357,7 @@ function breedTick(g) {
     const key = Math.min(a.id, b.id) + '-' + Math.max(a.id, b.id);
     let n = Math.min(need, (g.pairs[key] || 0) + 1);
     if (n >= need) {
-      if (g.units.filter(u => u.o === a.o && !isAux(u)).length >= (isCit(g) ? maxUnitsOf(g) : BREED_MAX)) { next[key] = n; continue; } // espera a que haya sitio
+      if (g.units.filter(u => u.o === a.o && !isAux(u)).length >= (isCit(g) ? ((g.players[a.o] || {}).bot ? S.CIT.botUnits : maxUnitsOf(g)) : BREED_MAX)) { next[key] = n; continue; } // espera a que haya sitio (v1.82: los bots tienen tope propio en la Ciudadela)
       const ix = idx(g); let spot = null;
       for (const p of [a, b]) for (let r = 1; r <= 2 && !spot; r++) for (let dy = -r; dy <= r && !spot; dy++) for (let dx = -r; dx <= r && !spot; dx++) {
         const x = p.x + dx, y = p.y + dy;
@@ -3465,6 +3484,7 @@ function advanceTurn(g) {
   }
   for (const p of g.players) if (p.alive && !p.bot && !p.auto) { try { autoRun(g, p); } catch (e) { console.error('auto error', e); } }
   if (isCit(g)) for (const p of g.players) if (p.alive && !p.bot && !p.auto) { try { squadRun(g, p); } catch (e) { console.error('squad error', e); } }
+  if (isCit(g)) for (const p of g.players) if (p.alive && !p.bot && !p.auto) { try { instinctRun(g, p); } catch (e) { console.error('instinct error', e); } }
   botDiplomacy(g); tradeTick(g);
   for (const p of g.players) if (p.alive && (p.bot || p.auto)) { try { botTurn(g, p); } catch (e) { console.error('bot error', e); } }
   angelsTurn(g);
@@ -3476,6 +3496,7 @@ function advanceTurn(g) {
   try { waveTick(g); } catch (e) { console.error('wave error', e); }
   try { if (isCit(g)) citTick(g); } catch (e) { console.error('cit error', e); }
   try { labTick(g); } catch (e) { console.error('lab error', e); }
+  try { colTick(g); } catch (e) { console.error('coliseo error', e); }
   if (g.cfg.mode === 'mundo') { try { decayTick(g); respawnTick(g); wbTick(g); } catch (e) { console.error('world error', e); } }
   if (checkEnd(g)) { g.dirty = true; return; }
   g.turn++;
@@ -3758,10 +3779,20 @@ function citMap(g) {
 }
 const citHell = g => !!(g.cfg && g.cfg.citDiff === 'infierno'); // v1.78: dificultad Infierno (100 oleadas, cada 100 turnos)
 const citGap = g => { if (citHell(g)) return 100; const v = +(g.cfg && g.cfg.waveGap); return v > 0 ? v : S.CIT.rest; }; // turnos entre oleadas (ajuste del lobby)
-function citDungeons(g) { // 3 entradas fuera de las murallas; se renuevan en cada oleada y suben de nivel
-  const C = S.CIT, r = C.r, P = C.plaza, spots = [{ x: r.x0 - 3, y: P.y - 5 }, { x: r.x0 - 3, y: P.y + 5 }, { x: r.x1 + 3, y: r.y1 - 1 }];
+const CIT_DG_BASE = [1, 2, 3, 4, 6, 7]; // v1.82: 6 mazmorras (nivel inicial de cada una); suben +1 cada 6 oleadas hasta el nivel 8
+function citDungeons(g) { // 6 entradas fuera de las murallas; se renuevan en cada oleada y suben de nivel
+  const C = S.CIT, r = C.r, P = C.plaza, want = [{ x: r.x0 - 3, y: P.y - 5 }, { x: r.x0 - 3, y: P.y + 5 }, { x: r.x1 + 3, y: r.y1 - 1 }, { x: P.x - 4, y: r.y0 - 5 }, { x: r.x1 + 5, y: r.y0 - 2 }, { x: r.x0 + 3, y: r.y1 + 6 }];
   addDungeonBand(g);
-  g.dungeons.forEach((d, i) => { const s = spots[i] || spots[0]; d.x = s.x; d.y = s.y; d.base = d.tier = i + 1; d.zone = i; fillDungeon(g, d); });
+  const spots = [];
+  for (const w of want) { // la tierra firme más cercana al punto deseado, sin pisar otra entrada ni la muralla
+    let best = null;
+    for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) {
+      const x = w.x + dx, y = w.y + dy; if (!inB(g, x, y) || !'gfhd'.includes(terrAt(g, x, y)) || citInside(x, y) || spots.some(q => cheb(q, { x, y }) < 5)) continue;
+      const d = Math.max(Math.abs(dx), Math.abs(dy)); if (!best || d < best.d) best = { x, y, d };
+    }
+    spots.push(best || w);
+  }
+  g.dungeons.forEach((d, i) => { const s = spots[i] || spots[0]; d.x = s.x; d.y = s.y; d.base = d.tier = CIT_DG_BASE[i] || 1; d.zone = i % 3; fillDungeon(g, d); });
 }
 const citWeak = g => Math.min(3, (g.cw && g.cw.weak) || 0);
 const citCnt = (g, pl) => Math.max(1, Math.round(pl.cnt * (1 - 0.1 * citWeak(g))));
@@ -3821,7 +3852,7 @@ function citPlan(g, n) { // qué trae la oleada n (según los jugadores vivos)
   const f = ratio > 0.75 ? 0.75 / ratio : 1, byPow = pw0 > 0 ? Math.round(T * 1000 * k * (citHell(g) ? 1.5 : 1) / pw0) : 0;
   return { n, cnt: Math.max(3, Math.min(C.maxEnemies, byPow || Math.round((C.base + C.grow * n) * k * f))), lv: 1 + Math.round(n * 1.15) + (citHell(g) ? 2 + Math.round(n * 0.2) : 0), types, boss, theme };
 }
-function citLeft(g) { const w = g.cw, ids = new Set(w.ids), left = g.creatures.filter(c => ids.has(c.id)); w.ids = left.map(c => c.id); return left.length; }
+function citLeft(g) { const w = g.cw, ids = new Set(w.ids), left = g.creatures.filter(c => ids.has(c.id) && c.tg); /* v1.82: la que se suelta de la oleada (tg borrado) ya no la retiene */ w.ids = left.map(c => c.id); return left.length; }
 function citSpawn(g) {
   const C = S.CIT, w = g.cw; w.n++;
   const pl = citPlan(g, w.n), city = citCity(g), W = g.map.w, H = C.h, ix = idx(g);
@@ -3838,7 +3869,7 @@ function citSpawn(g) {
       const cp = pick(g, camps), x = cp.x + ri(g, -3, 3), y = cp.y + ri(g, -3, 3);
       if (!inB(g, x, y) || !'gfhd'.includes(terrAt(g, x, y)) || citInside(x, y)) continue;
       const k = y * W + x; if (ix.U.has(k) || ix.C.has(k) || ix.T.has(k) || g.creatures.some(c => c.x === x && c.y === y)) continue;
-      const c = spawnCreature(g, type, x, y, lv); c.tg = city.id; c.ttl = 400; w.ids.push(c.id); return true;
+      const c = spawnCreature(g, type, x, y, lv); if (citHell(g)) { c.hm = Math.round((1 + 0.06 * (w.n - 1)) * 100) / 100; c.hp = cstats(c, g).mhp; } /* v1.82 Infierno: vida y daño +6% por oleada (el nivel de las criaturas tiene tope y un ejército nivel 99 las barría) */ c.tg = city.id; c.ttl = 150; w.ids.push(c.id); return true; // v1.82: 150 turnos (antes 400) y, pasado ese plazo, deja de contar para superar la oleada
     }
     return false;
   };
@@ -3850,8 +3881,8 @@ function citSpawn(g) {
   }
   let boss = '';
   if (pl.boss && place(pl.boss, pl.lv + 3)) { made++; boss = ` ¡Y viene un jefe: ${S.CREATURES[pl.boss].n}!`; for (let b = 1, nb = citHell(g) ? Math.floor(w.n / 25) : 0; b <= nb; b++) if (place(S.CREATURES[C.bosses[(w.n / C.boss + b) % C.bosses.length | 0]] ? C.bosses[(w.n / C.boss + b) % C.bosses.length | 0] : pl.boss, pl.lv + 3)) made++; } // Infierno: +1 jefe extra cada 25 oleadas
-  w.cleared = 0; w.cnt = made; w.next = 0; w.weak = 0; touch(g);
-  for (const d of g.dungeons) if (!g.units.some(u => u.dg === d.id)) { d.tier = Math.min(5, (d.base || 1) + Math.floor(w.n / 6)); fillDungeon(g, d); } // las mazmorras se renuevan
+  w.cleared = 0; w.cnt = made; w.next = w.n < w.total ? (w.n + 1) * citGap(g) : 0; w.weak = 0; touch(g); /* v1.82: calendario fijo, la oleada n llega en el turno n×separación (100, 200, 300…) */
+  for (const d of g.dungeons) if (!g.units.some(u => u.dg === d.id)) { d.tier = Math.min(8, (d.base || 1) + Math.floor(w.n / 6)); fillDungeon(g, d); } // las mazmorras se renuevan (v1.82: hasta el nivel 8)
   const th = pl.theme ? S.CIT.themes[pl.theme] : null;
   ev(g, `🌊 ¡Oleada ${w.n} de ${w.total}!${th ? ' ' + th.e + ' ' + th.n + '.' : ''} ${made} criaturas de nivel ${pl.lv} avanzan hacia la Ciudadela desde ${camps.length > 1 ? camps.length + ' direcciones' : 'el exterior'}.${boss}`, null, 'horde', 'horde');
   for (const p of g.players.filter(x => x.alive && x.bot)) botReact(g, 'horda', p, {}, 0.3);
@@ -4004,8 +4035,8 @@ function citTick(g) {
     const m = { hueso: 5 + 2 * n, cuero: 5 + 2 * n, hierro: 3 + n }; if (n >= 5) m.acero = Math.floor(n / 2); if (n >= 10) m.alma = Math.floor(n / 4);
     for (const key in m) city.st.m[key] = (city.st.m[key] || 0) + Math.round(m[key] * k);
     if (n % C.boss === 0) city.st.it.push(rareItem(g, {}));
-    w.next = g.turn + citGap(g); defRepair(g); touch(g);
-    ev(g, `✅ ¡Oleada ${n} superada! La Ciudadela recibe materiales${n % C.boss === 0 ? ' y un objeto de botín' : ''}. La siguiente llega en ${citGap(g)} turnos: ¡a mejorar y reclutar!`, null, 'story');
+    defRepair(g); touch(g);
+    ev(g, `✅ ¡Oleada ${n} superada! La Ciudadela recibe materiales${n % C.boss === 0 ? ' y un objeto de botín' : ''}. ${w.n < w.total ? `La siguiente llega en el turno ${w.next} (en ${Math.max(0, w.next - g.turn)} turnos): ¡a mejorar y reclutar!` : ''}`, null, 'story');
   }
   if (w.n >= w.total && w.cleared >= w.total) {
     g.status = 'over'; w.fin = true; const alive = g.players.filter(p => p.alive);
@@ -4013,7 +4044,7 @@ function citTick(g) {
     ev(g, `🏁 ¡Las ${w.total} oleadas han sido derrotadas! La Ciudadela resiste. Victoria de todo el grupo.`, null, 'story');
     return;
   }
-  if (w.n < w.total && (!w.n || w.cleared) && w.next && g.turn >= w.next) citSpawn(g);
+  if (w.n < w.total && w.next && g.turn >= w.next) citSpawn(g); // calendario fijo: llega aunque la anterior siga viva
 }
 /* ---------- Ciudadela (v1.68): defensas de la ciudad ---------- */
 const defCap = g => 8 + 2 * ((((citCity(g) || {}).b) || {}).muralla || 0);
@@ -4111,7 +4142,90 @@ function citInfo(g, pid, vis) {
     ar: g.arena ? { open: 1, left: Math.max(0, g.arena.end - g.turn), ent: Object.keys(g.arena.ent).map(Number), rounds: S.ARENA.rounds, last: g.arena.last || null } : { open: 0, next: Math.max(0, arenaNext(g) - g.turn), rounds: S.ARENA.rounds, ent: [] }, r: S.CIT.r, gates: S.CIT.gates, plaza: S.CIT.plaza, units: S.CIT.units,
     pv: (w.scout === w.n + 1 && w.n < w.total) ? (q => ({ n: q.n, cnt: citCnt(g, q), lv: q.lv, types: q.types, boss: q.boss, theme: q.theme }))(citPlan(g, w.n + 1)) : null, weak: citWeak(g), raid: S.CIT.raid, inDg: g.units.filter(u => u.o === pid && u.dg && !u.sm).length,
     w: { n: w.n, total: w.total, next: w.next ? Math.max(0, w.next - g.turn) : 0, left, cnt: w.cnt || 0, cleared: w.cleared || 0, fin: !!w.fin, lost: !!w.lost, boss: S.CIT.boss },
-    sq: ((p && p.sq) || []).map(s => ({ id: s.id, n: s.n, k: s.k, x: s.x, y: s.y, g: s.g || null, auto: s.auto ? 1 : 0, ...(sqStat(g, pid, s)) })) };
+    sq: ((p && p.sq) || []).map(s => ({ id: s.id, n: s.n, k: s.k, x: s.x, y: s.y, g: s.g || null, auto: s.auto ? 1 : 0, pa: s.pa || null, ...(sqStat(g, pid, s)) })) };
+}
+
+/* ---------- Coliseo (v1.83): escuela de gladiadores con ejército grande, paz obligatoria y torneos periódicos ---------- */
+const colSeasons = g => Math.max(3, Math.min(30, parseInt(g.cfg.colSeasons, 10) || S.COL.seasons));
+const colEvery = g => Math.max(3, Math.min(100, parseInt(g.cfg.colEvery, 10) || S.COL.every));
+function colStart(g) {
+  g.cfg.hero = 'no'; g.cfg.startLevel = 1; g.cfg.startArmor = 'no'; // todos empiezan iguales
+  if ((g.cfg.startUnits | 0) < 8) g.cfg.startUnits = 12; // ejército grande desde el principio
+  if (!g.cfg.breed || g.cfg.breed === 'apagado') g.cfg.breed = 'tres';
+  for (const a of g.players) for (const b of g.players) if (a.id < b.id) g.dip[pkey(a.id, b.id)] = 'paz'; // sin ataques entre jugadores fuera de la arena
+  g.col = { n: 0, total: colSeasons(g), next: colEvery(g), glory: {}, last: null, hist: [] };
+  ev(g, `🏟️ ¡El Coliseo! Cada jugador dirige una escuela de gladiadores. Hay paz entre vosotros: cazad, forjad y criad para crecer. Cada ${colEvery(g)} turnos (primero en el turno ${g.col.next}) se celebra un torneo: vuestros ${S.COL.team} mejores gladiadores se enfrentan a los de los demás. Tras ${g.col.total} torneos gana quien tenga más gloria.`, null, 'story');
+}
+function colPower(g, u) { const e = eff(g, u); return e.dmg * Math.max(1, e.attacks) * ehp(e.maxHp, e.def) + (e.heal || 0) * 50; }
+function colTeam(g, p) { return g.units.filter(u => u.o === p.id && !isAux(u) && !u.dg && !u.gr).sort((a, b) => colPower(g, b) - colPower(g, a)).slice(0, S.COL.team); }
+function colFight(g, A, B) { // combate de equipos resuelto por rondas (sin bajas permanentes): gana quien conserve más vida
+  const mk = (u, side) => { const e = eff(g, u); return { e, side, hp: e.maxHp }; };
+  const sides = [A.map(u => mk(u, 0)), B.map(u => mk(u, 1))], all = sides[0].concat(sides[1]);
+  const live = s => sides[s].filter(x => x.hp > 0);
+  for (let r = 0; r < S.COL.rounds && live(0).length && live(1).length; r++) {
+    const ord = all.filter(x => x.hp > 0); for (let i = ord.length - 1; i > 0; i--) { const j = Math.floor(rng(g) * (i + 1)); [ord[i], ord[j]] = [ord[j], ord[i]]; }
+    for (const x of ord) {
+      if (x.hp <= 0) continue;
+      if (x.e.heal > 0) { const al = live(x.side).filter(y => y.hp < y.e.maxHp).sort((p, q) => p.hp / p.e.maxHp - q.hp / q.e.maxHp)[0]; if (al) { al.hp = Math.min(al.e.maxHp, al.hp + x.e.heal); continue; } }
+      for (let k = 0, n = Math.min(4, Math.max(1, x.e.attacks)); k < n; k++) {
+        const t = live(1 - x.side); if (!t.length) break;
+        const y = t[Math.floor(rng(g) * t.length)]; y.hp -= Math.max(1, Math.round(x.e.dmg * 60 / (60 + Math.max(0, y.e.def))));
+      }
+    }
+  }
+  const fr = s => { let h = 0, m = 0; for (const x of sides[s]) { h += Math.max(0, x.hp); m += x.e.maxHp; } return m ? h / m : 0; };
+  const a = fr(0), b = fr(1);
+  return { w: Math.abs(a - b) < 0.005 ? -1 : (a > b ? 0 : 1), a, b };
+}
+function colRun(g) {
+  const C = g.col, n = ++C.n;
+  const ent = g.players.filter(p => p.alive).map(p => ({ p, team: colTeam(g, p), pts: 0, w: 0, d: 0, l: 0, hp: 0 })).filter(x => x.team.length);
+  if (ent.length < 2) { ev(g, `🏟️ Torneo ${n}: no hay suficientes participantes y se aplaza.`, null, 'season'); }
+  else {
+    const fights = [];
+    for (let i = 0; i < ent.length; i++) for (let j = i + 1; j < ent.length; j++) {
+      const r = colFight(g, ent[i].team, ent[j].team), A = ent[i], B = ent[j];
+      A.hp += r.a; B.hp += r.b;
+      if (r.w === 0) { A.pts += 3; A.w++; B.l++; } else if (r.w === 1) { B.pts += 3; B.w++; A.l++; } else { A.pts++; B.pts++; A.d++; B.d++; }
+      fights.push([A.p.id, B.p.id, r.w]);
+    }
+    ent.sort((x, y) => y.pts - x.pts || y.w - x.w || y.hp - x.hp);
+    const rank = [];
+    ent.forEach((x, i) => {
+      const gl = S.COL.glory[i] !== undefined ? S.COL.glory[i] : 1, mult = [2, 1.5, 1.2][i] || 1;
+      C.glory[x.p.id] = (C.glory[x.p.id] || 0) + gl;
+      const city = g.cities.find(c => c.owner === x.p.id && c.cap) || g.cities.find(c => c.owner === x.p.id);
+      if (city && city.st) {
+        const m = { hierro: 4 + 2 * n, acero: Math.floor(1.5 * n) + 1, alma: Math.floor(n / 2), hueso: 6 + 3 * n, cuero: 6 + 3 * n };
+        for (const k in m) if (m[k] > 0) city.st.m[k] = (city.st.m[k] || 0) + Math.round(m[k] * mult);
+        if (i === 0) city.st.it.push(rareItem(g, {}));
+      }
+      const xp = Math.round((10 + 5 * n) * mult);
+      for (const u of x.team) { gainXp(g, u, xp); u.hp = eff(g, u).maxHp; }
+      rank.push({ p: x.p.id, name: x.p.name, pts: x.pts, w: x.w, d: x.d, l: x.l, gl });
+    });
+    C.last = { n, rank, fights };
+    C.hist.push({ n, win: rank[0].p });
+    ev(g, `🏟️ ¡Torneo ${n} de ${C.total} del Coliseo! 🥇 ${rank[0].name} (${rank[0].w} victorias)${rank[1] ? ' · 🥈 ' + rank[1].name : ''}${rank[2] ? ' · 🥉 ' + rank[2].name : ''}. Los gladiadores ganan experiencia y se curan; la escuela campeona recibe un objeto raro.`, null, 'story');
+    for (const b of g.players.filter(x => x.bot && x.alive)) if (rng(g) < 0.3) botTalk(g, b, b.id === rank[0].p ? 'win' : 'lose', {}, true);
+  }
+  touch(g);
+  if (n >= C.total) {
+    const order = g.players.slice().sort((a, b) => (C.glory[b.id] || 0) - (C.glory[a.id] || 0) || score(g, b) - score(g, a));
+    g.status = 'over'; g.winner = order[0].id; g.winners = null;
+    ev(g, `🏁 ¡Fin del Coliseo! El campeón es ${order[0].name} con ${C.glory[order[0].id] || 0} puntos de gloria.`, null, 'sys');
+  }
+}
+function colTick(g) {
+  const C = g.col; if (g.cfg.mode !== 'coliseo' || !C || g.status !== 'playing') return;
+  if (g.turn >= C.next) { colRun(g); C.next = g.turn + colEvery(g); }
+}
+function colInfo(g, pid) {
+  const C = g.col; if (!C) return null;
+  const me = g.players[pid];
+  return { n: C.n, total: C.total, next: Math.max(0, C.next - g.turn), every: colEvery(g), team: S.COL.team, last: C.last ? { n: C.last.n, rank: C.last.rank } : null, hist: C.hist.slice(-30),
+    glory: g.players.map(p => ({ id: p.id, name: p.name, color: p.color, pts: C.glory[p.id] || 0 })).sort((a, b) => b.pts - a.pts),
+    mine: me && g.status !== 'lobby' ? colTeam(g, me).map(u => u.id) : [] };
 }
 /* ---------- Ciudadela (v1.61): viajeros del mundo exterior, taberna, mercado y torneo de la arena ---------- */
 const NPC_NAMES = ['Alden', 'Brisa', 'Cato', 'Dunia', 'Eloy', 'Faro', 'Gaia', 'Hugo', 'Inés', 'Jairo', 'Kora', 'Lauro', 'Mira', 'Nilo', 'Olga', 'Pelayo', 'Quira', 'Rolo', 'Sabina', 'Tadeo', 'Urko', 'Valen', 'Wanda', 'Yago', 'Zoe'];
@@ -4259,7 +4373,7 @@ function doArena(g, p, m) {
   return { msg };
 }
 /* escuadras: órdenes permanentes para muchas unidades a la vez (se cumplen al terminar el turno y con «Ejecutar ahora») */
-const SQ_ORDERS = ['free', 'guard', 'hunt', 'city', 'raid'];
+const SQ_ORDERS = ['free', 'guard', 'hunt', 'city', 'raid', 'patrol'];
 function gateIn(gt) { return { x: gt.x - (gt.k === 'E' ? 2 : 0), y: gt.y + (gt.k === 'S' ? -2 : gt.k === 'N' ? 2 : 0) }; } // casilla dentro de la puerta
 function doSquad(g, p, m) {
   if (!isCit(g)) return 'Las escuadras son del modo Ciudadela';
@@ -4301,6 +4415,16 @@ function doSquad(g, p, m) {
       else if (m.g === 'P') { sq.x = S.CIT.plaza.x; sq.y = S.CIT.plaza.y; sq.g = 'P'; }
       else if (inB(g, m.x | 0, m.y | 0) && 'gfhdO'.includes(terrAt(g, m.x | 0, m.y | 0))) { sq.x = m.x | 0; sq.y = m.y | 0; sq.g = null; }
       else if (!sq.g && sq.x === S.CIT.plaza.x) { const pt = gateIn(S.CIT.gates[0]); sq.x = pt.x; sq.y = pt.y; sq.g = S.CIT.gates[0].k; }
+    }
+    if (m.k === 'patrol') { // zona rectangular marcada por el jugador (esquinas x0,y0 – x1,y1); sin zona nueva se conserva la anterior
+      if (m.x0 !== undefined) {
+        const cl = (v, hi) => Math.max(1, Math.min(hi - 2, v | 0)); let x0 = cl(m.x0, g.map.w), x1 = cl(m.x1, g.map.w), y0 = cl(m.y0, g.map.h0 || g.map.h), y1 = cl(m.y1, g.map.h0 || g.map.h);
+        if (x0 > x1) [x0, x1] = [x1, x0]; if (y0 > y1) [y0, y1] = [y1, y0];
+        if (x1 - x0 + 1 > S.PATROL_MAX) x1 = x0 + S.PATROL_MAX - 1; if (y1 - y0 + 1 > S.PATROL_MAX) y1 = y0 + S.PATROL_MAX - 1;
+        sq.pa = { x0, y0, x1, y1 };
+      }
+      if (!sq.pa) { sq.k = 'free'; return 'Marca primero la zona de patrulla (arrastra un recuadro en el mapa)'; }
+      for (const u of g.units) if (u.o === p.id && u.sq === sq.id) delete u.pwp;
     }
     touch(g); const n = squadRun(g, p, sq); return n ? { msg: `${n} unidad(es) se ponen en marcha ya` } : null;
   }
@@ -4348,7 +4472,8 @@ function raidUnit(g, p, u, sq) { // invadir la mazmorra EN GRUPO: entran juntos,
     const near = g.creatures.filter(c => !c.dg && cheb(c, u) <= u.mp + e0.range + 1);
     if (near.length && u.at < eff(g, u).attacks) { const sv = p._ok; p._ok = new Set(near.map(c => c.id)); try { const b = u.at; botStrike(g, p, u); if (u.at < b) did = true; } finally { p._ok = sv; } if (!g.units.includes(u)) return true; }
   }
-  const useful = g.dungeons.filter(d => d.x >= 0 && (g.creatures.some(c => c.dg === d.id) || g.sites.some(q => q.dg === d.id && q.k === 'tesoro'))).sort((a, b) => cheb(a, u) - cheb(b, u));
+  const crew = g.units.filter(x => x.o === p.id && !isAux(x) && !x.bs && (!sq || x.sq === sq.id)).sort((a, b) => b.lv - a.lv).slice(0, S.CIT.raid), avgL = crew.length ? crew.reduce((a, x) => a + x.lv, 0) / crew.length : u.lv;
+  const useful = g.dungeons.filter(d => d.x >= 0 && S.DUNGEON.tiers[d.tier - 1].rec <= avgL + 3 && (g.creatures.some(c => c.dg === d.id) || g.sites.some(q => q.dg === d.id && q.k === 'tesoro'))).sort((a, b) => cheb(a, u) - cheb(b, u)); // v1.82: solo mazmorras a su alcance (hay 6 y de nivel 1 a 8)
   if (u.rtr && frac >= rb) delete u.rtr;
   if (frac < (u.rtr ? rb : 70) || !useful.length) { if (cheb(u, plaza) > 4) { headTo(g, u, plaza.x, plaza.y); did = true; } return did; }
   if (sq && !g.units.some(x => x.o === p.id && x.sq === sq.id && x.dg)) { // empezar de cero: espera en la plaza a que todo el grupo esté curado (máx. 15 turnos)
@@ -4391,6 +4516,7 @@ function squadUnit(g, p, u, sq) {
     if (sq.k === 'city' || u.rtr) { back(); return did; }
   }
   if (!inCity && invW(u) >= 14) { back(); return true; }
+  if (sq.k === 'patrol' && sq.pa) return patrolUnit(g, p, u, sq, e0) || did;
   if (sq.k === 'hunt') { const sv = u.au; u.au = 1; try { if (autoUnit(g, p, u)) did = true; } finally { if (sv) u.au = sv; else delete u.au; } return did; }
   // defender: mantiene su puesto; ataca a los enemigos que se acercan (a 4 casillas del puesto) y vuelve, sin perseguir lejos
   const reach = u.mp + e0.range + 1, ok = new Set();
@@ -4400,6 +4526,25 @@ function squadUnit(g, p, u, sq) {
   if (!g.units.includes(u)) return true;
   const slot = sqSlot(g, u, sq);
   if (u.at >= eff(g, u).attacks && u.mp > 0 && cheb(u, slot) > 1) { headTo(g, u, slot.x, slot.y); did = true; }
+  return did;
+}
+function patrolUnit(g, p, u, sq, e0) { // v1.82: patrulla una zona rectangular: ataca lo que entra en ella, se pasea por dentro y no sale de ella
+  const A = sq.pa, inA = (x, y) => x >= A.x0 && x <= A.x1 && y >= A.y0 && y <= A.y1, did0 = false; let did = did0;
+  const clampTo = o => ({ x: Math.max(A.x0, Math.min(A.x1, o.x)), y: Math.max(A.y0, Math.min(A.y1, o.y)) });
+  if (!inA(u.x, u.y)) { const t = clampTo(u); if (u.mp > 0) { headTo(g, u, t.x, t.y); did = true; } return did; } // fuera de la zona: vuelve a ella
+  const reach = u.mp + e0.range + 1, ok = new Set();
+  const nearA = c => Math.max(A.x0 - c.x, c.x - A.x1, A.y0 - c.y, c.y - A.y1) <= 2; // dentro de la zona o pegada a su borde (también se defienden de lo que las ataca desde fuera)
+  for (const c of g.creatures) if (!c.dg && nearA(c) && cheb(c, u) <= reach) ok.add(c.id);
+  if (ok.size) { const saveOk = p._ok; p._ok = ok; try { const before = u.at; botStrike(g, p, u); if (u.at < before) did = true; } finally { p._ok = saveOk; } if (!g.units.includes(u)) return true; }
+  if (!inA(u.x, u.y)) { const t = clampTo(u); if (u.mp > 0) headTo(g, u, t.x, t.y); return true; } // si al pelear se asomó fuera, regresa
+  if (ok.size && u.at < eff(g, u).attacks) return did; // en combate no se pasea
+  if (u.mp > 0) { // paseo: va de punto en punto dentro de la zona
+    if (!u.pwp || !inA(u.pwp.x, u.pwp.y) || cheb(u, u.pwp) <= 1 || (u.pwt || 0) < g.turn - 8) {
+      for (let t = 0; t < 12; t++) { const x = ri(g, A.x0, A.x1), y = ri(g, A.y0, A.y1); if ('gfhdO'.includes(terrAt(g, x, y))) { u.pwp = { x, y }; u.pwt = g.turn; break; } }
+    }
+    if (u.pwp) { const bx = u.x, by = u.y; headTo(g, u, u.pwp.x, u.pwp.y); if (u.x !== bx || u.y !== by) did = true; }
+    if (!inA(u.x, u.y)) { const t = clampTo(u); headTo(g, u, t.x, t.y); }
+  }
   return did;
 }
 function squadRun(g, p, only) {
@@ -4551,6 +4696,54 @@ function autoGear(g, u, c) { // se equipa lo mejor que tenga en la mochila o en 
   }
   if (changed) touch(g);
   return changed;
+}
+/* ---------- v1.82: instintos por generación (Ciudadela). Las crías heredan más «inteligencia» cuanto mayor es su generación; el jugador los activa por unidad ----------
+   gen 1 Supervivencia (herida <50 % vuelve a la ciudad hasta el 80 %) + Crecimiento (gasta sola sus puntos de habilidad).  gen 2 Autocuidado (en la ciudad se equipa y guarda el botín) + Vocación (elige clase y especialización).
+   gen 3 Compañerismo (defiende la puerta amenazada; fuera, no se queda sola).  gen 4 Cazador (en la calma entre oleadas caza lo que vence con su grupo).  gen 5+ Linaje (busca pareja ♂+♀ dentro de la ciudad para criar, con tope de 40 unidades). */
+function insGrow(g, u, gen) { // crecimiento autónomo: reparte puntos según su papel y elige clase/especialización como lo haría un bot
+  const e = eff(g, u);
+  if (!u.role) u.role = e.heal ? 'medico' : e.range > 1 ? 'arquero' : (u.sk.defensa || 0) > (u.sk.dano || 0) + 1 ? 'tanque' : 'frontal';
+  if (gen >= 2 && !u.cls && u.lv >= S.CLASS_LV) {
+    const k = ({ frontal: pick(g, ['duelista', 'duelista', 'asesino', 'berserker', 'monje']), arquero: pick(g, ['cazador', 'cazador', 'mago', 'elementalista']), tanque: pick(g, ['guardian', 'paladin']), medico: pick(g, ['sanador', 'sanador', 'bardo', 'alquimista']) })[u.role] || 'duelista';
+    doClass(u, k);
+  }
+  if (gen >= 2 && u.cls && !u.sub && u.lv >= S.SUB_LV) doSub(u, pick(g, Object.keys(S.CLASSES[u.cls].sub)));
+  let guard = 0; while (u.pts > 0 && guard++ < 40) { const tab = botPickSkill(u); if (!tab) break; applySkill(u, wpick(g, tab)); }
+}
+const INS_MAX = 5;
+function instinctRun(g, p) {
+  const plaza = S.CIT.plaza, foes = g.creatures.filter(c => c.tg);
+  const free = !foes.length && g.cw && g.cw.next - g.turn > 12;
+  const guard = p._ig || (p._ig = { k: 'guard', rt: 35, rb: 50 }), hunt = p._ih || (p._ih = { k: 'hunt', id: -1, n: 'instinto', rt: 50, rb: 80 });
+  for (const u of g.units.filter(x => x.o === p.id && x.ins && !x.au && !x.sq && !x.ord && !isAux(x) && !x.bs && !x.dg)) {
+    if (!g.units.includes(u)) continue;
+    const gen = Math.min(INS_MAX, u.gen || 0); if (gen < 1) continue;
+    const e0 = eff(g, u), inCity = citAtCity(g, u), fr = u.hp / e0.maxHp, home = citCity(g) || plaza;
+    insGrow(g, u, gen);
+    if (gen >= 2 && inCity) { const c = cityNear(g, u); if (c) { autoGear(g, u, c); if (invW(u) >= 12) depositAll(g, u, c); } }
+    if (gen >= 3) autoHeal(g, u);
+    if (!g.units.includes(u)) continue;
+    if (u.rtr && fr >= 0.8) delete u.rtr;
+    if (!u.rtr && fr < 0.5) u.rtr = 1;
+    if (u.rtr) { if (!inCity || cheb(u, plaza) > 6) headTo(g, u, home.x, home.y); continue; } // supervivencia
+    if (gen >= 3 && foes.length) { // compañerismo: defiende la puerta más cercana al enemigo
+      const near = foes.slice().sort((a, b) => cheb(a, plaza) - cheb(b, plaza))[0], gt = S.CIT.gates.slice().sort((a, b) => cheb(a, near) - cheb(b, near))[0], pt = gateIn(gt);
+      guard.x = pt.x; guard.y = pt.y; squadUnit(g, p, u, guard); continue;
+    }
+    if (gen >= 5 && inCity && g.cfg.breed !== 'apagado' && !foes.length && (u.bc || 0) <= g.turn) { // linaje: busca pareja dentro de la ciudad (la cría nace por la regla normal de reproducción)
+      const mine = g.units.filter(x => x.o === p.id && !isAux(x) && !x.bs && !x.gr);
+      if (mine.length < 40 && fr >= 0.5) {
+        const ok = x => x !== u && !x.dg && citInside(x.x, x.y) && (x.bc || 0) <= g.turn && x.hp >= eff(g, x).maxHp * 0.5 && (g.cfg.gender === 'no' || S.sexOf(x) !== S.sexOf(u));
+        const mate = mine.filter(ok).sort((a, b) => cheb(a, u) - cheb(b, u))[0];
+        if (mate) { if (cheb(mate, u) > 1 && u.mp > 0) headTo(g, u, mate.x, mate.y); continue; } // junto a su pareja se queda hasta que nace la cría
+      }
+    }
+    if (gen >= 4 && free) { squadUnit(g, p, u, hunt); continue; } // cazador
+    if (gen >= 3 && !inCity && u.mp > 0) { // no se queda sola fuera de la ciudad
+      const mates = g.units.filter(x => x.o === p.id && x !== u && !isAux(x) && !x.dg);
+      if (mates.length && !mates.some(x => cheb(x, u) <= 3)) { const m = mates.sort((a, b) => cheb(a, u) - cheb(b, u))[0]; if (cheb(m, u) <= 14) headTo(g, u, m.x, m.y); }
+    }
+  }
 }
 function autoRun(g, p, force) {
   let n = 0;
@@ -4889,7 +5082,7 @@ function summary(g) { // resumen de fin de partida: clasificación y premios
 }
 function snapshot(g, pid, now) {
   const base = {
-    code: g.code, status: g.status, turn: g.turn, endsAt: g.endsAt, now: now || Date.now(), hostId: g.hostId, you: pid, cfg: g.cfg, dn: (g.cfg.dn !== 'no' && g.cfg.mode !== 'laberinto' && g.status === 'playing') ? (nightOn(g) ? { n: 1, left: S.nightLeft(g.turn) } : { n: 0, left: S.dayLeft(g.turn) }) : null, story: storyInfo(g), wv: waveInfo(g), ct: citInfo(g, pid), lab: labInfo(g), king: g.king === undefined ? null : g.king, winner: g.winner, winners: g.winners || null,
+    code: g.code, status: g.status, turn: g.turn, endsAt: g.endsAt, now: now || Date.now(), hostId: g.hostId, you: pid, cfg: g.cfg, dn: (g.cfg.dn !== 'no' && g.cfg.mode !== 'laberinto' && g.status === 'playing') ? (nightOn(g) ? { n: 1, left: S.nightLeft(g.turn) } : { n: 0, left: S.dayLeft(g.turn) }) : null, story: storyInfo(g), wv: waveInfo(g), ct: citInfo(g, pid), lab: labInfo(g), col: colInfo(g, pid), king: g.king === undefined ? null : g.king, winner: g.winner, winners: g.winners || null,
     players: g.players.map(p => ({ id: p.id, name: p.name, color: p.color, team: p.team === undefined ? null : p.team, bot: p.bot, pers: p.bot ? (p.pers || 'equilibrado') : undefined, auto: !!p.auto, alive: p.alive, ready: p.ready,
       score: g.status === 'lobby' ? 0 : score(g, p), units: g.units.filter(u => u.o === p.id && !isAux(u)).length, cities: g.cities.filter(c => c.owner === p.id).length,
       kills: p.stats.kills, boss: p.stats.boss, pk: p.stats.pk, hero: heroInfo(g, p), gt: (guildOf(g, p.id) || {}).tag, pr: protLeft(g, p.id) || undefined })),
@@ -4919,7 +5112,7 @@ function snapshot(g, pid, now) {
     if (u.o === pid || (u.gr && isCit(g))) {
       const e = eff(g, u);
       mine.push({ id: u.id, o: u.o, name: u.name, x: u.x, y: u.y, dg: u.dg || 0, lv: u.lv, xp: u.xp, xpn: xpNeed(u.lv), hp: u.hp, pts: u.pts, sk: u.sk, eq: u.eq, inv: u.inv, mp: u.mp, at: u.at,
-        e: { maxHp: e.maxHp, def: e.def, dmg: e.dmg, range: e.range, min: e.min, mov: e.mov, attacks: e.attacks, pierce: e.pierce, aura: e.aura, ha: e.ha, fx: e.fx, heal: e.heal || 0 }, au: u.au || 0, sq: u.sq || 0, pz: u.pz ? 1 : 0, bn: u.bn || null, gen: u.gen || 0, cz: cityZone(g, u), bc: u.bc || 0, pr: pairInfo(g, u), sm: u.sm ? u.sm.k : null, bs: u.bs || null, hr: u.hero || null, gr: u.gr ? garMembers(u) : 0, gn: u.gr ? garNear(g, u) : 0, gx: u.gr ? garMix(g, u) : 0, gt: u.gr ? (u.gt || 'esp') : null, cart: u.cart ? 1 : 0, sg: u.sg ? { k: u.sg.k, c: u.sg.c } : null, bld: u.bld ? { c: u.bld.c, bt: u.bt === g.turn ? 1 : 0 } : null, cap: capOf(u), sc: summonInfo(g, u), vp: u.vamp ? 1 : 0, pt: u.pt || 0, kl: u.kl || 0, hd: u.hd || null, fm: u.fm || null, rtr: u.rtr ? 1 : 0, sx: S.sexOf(u), cls: u.cls || null, sub: u.sub || null, ord: u.ord || null, nearCity: !!cityNear(g, u), nearCart: !!cartNear(g, u) });
+        e: { maxHp: e.maxHp, def: e.def, dmg: e.dmg, range: e.range, min: e.min, mov: e.mov, attacks: e.attacks, pierce: e.pierce, aura: e.aura, ha: e.ha, fx: e.fx, heal: e.heal || 0 }, au: u.au || 0, ins: u.ins ? 1 : 0, sq: u.sq || 0, pz: u.pz ? 1 : 0, bn: u.bn || null, gen: u.gen || 0, cz: cityZone(g, u), bc: u.bc || 0, pr: pairInfo(g, u), sm: u.sm ? u.sm.k : null, bs: u.bs || null, hr: u.hero || null, gr: u.gr ? garMembers(u) : 0, gn: u.gr ? garNear(g, u) : 0, gx: u.gr ? garMix(g, u) : 0, gt: u.gr ? (u.gt || 'esp') : null, cart: u.cart ? 1 : 0, sg: u.sg ? { k: u.sg.k, c: u.sg.c } : null, bld: u.bld ? { c: u.bld.c, bt: u.bt === g.turn ? 1 : 0 } : null, cap: capOf(u), sc: summonInfo(g, u), vp: u.vamp ? 1 : 0, pt: u.pt || 0, kl: u.kl || 0, hd: u.hd || null, fm: u.fm || null, rtr: u.rtr ? 1 : 0, sx: S.sexOf(u), cls: u.cls || null, sub: u.sub || null, ord: u.ord || null, nearCity: !!cityNear(g, u), nearCart: !!cartNear(g, u) });
     } else if (vis[u.y * w + u.x]) {
       const e = eff(g, u);
       others.push({ id: u.id, o: u.o, name: u.name, x: u.x, y: u.y, lv: u.lv, hp: u.hp, mhp: e.maxHp, w: e.kind, def: e.def, dmg: e.dmg, pz: u.pz ? 1 : 0, sm: u.sm ? u.sm.k : null, bs: u.bs || null, hr: u.hero || null, vp: u.vamp ? 1 : 0, ct: u.cart ? 1 : 0, bl: u.bld ? 1 : 0, sg: u.sg ? u.sg.k : null, ah: u.eq && u.eq.casco ? u.eq.casco.t : 0, ac: u.eq && u.eq.pechera ? u.eq.pechera.t : 0, pt: u.pt || 0, sx: u.sx || null, cls: u.cls || null, hd: u.hd || null, wk: u.eq && u.eq.arma ? u.eq.arma.k : null, wt: u.eq && u.eq.arma ? u.eq.arma.t : 0, hm: u.eq && u.eq.hombreras ? u.eq.hombreras.t : 0, bt: u.eq && u.eq.botas ? u.eq.botas.t : 0, sh: u.eq && u.eq.escudo ? u.eq.escudo.t : 0, gl: u.eq && u.eq.guantes ? u.eq.guantes.t : 0 });
@@ -4990,5 +5183,5 @@ module.exports = { citEvent, dayNightTick,
   citPlan, aura, creaturesTurn, citSpawn, citLeft,
   rndLvTest: (g, t, x, y) => rndLv(g, t, x, y), createGame, addPlayer, addBot, joinWorld, removePlayer, startGame, cmd, advanceTurn, snapshot, serialize, deserialize,
   refreshUnits, newUnit, doMove, doAttack, score, COLORS, COLOR_NAMES, eff, cstats, visFor, idx, touch,
-  citDefTick, garSpawn, doGarrison, garAuto, garNear, garMembers, wlMax, wallTick, wallHit, citCity, defStat, botBreed, botFlee, citBotDefs, citBotHunt, gainXp, chat, chatFor, botMem, botNote, reviveCost, holyCost, cityIncome, relinkStores, stationNear, builderOf, envFor, botMood, spawnCreature, spawnBoss, cstats, fillDungeon, dgName, gainXp, killUnit, killCreature, rareItem, addMats, capOf, invW, merchOffers, vampBite, markSeen, replaceableSlots, replaceBot, releasePlayer, pactOf,
+  collectSite, springTrap, citDefTick, colRun, colFight, colTeam, colTick, garSpawn, doGarrison, garAuto, garNear, garMembers, wlMax, wallTick, wallHit, citCity, defStat, botBreed, botFlee, citBotDefs, citBotHunt, gainXp, chat, chatFor, botMem, botNote, reviveCost, holyCost, cityIncome, relinkStores, stationNear, builderOf, envFor, botMood, spawnCreature, spawnBoss, cstats, fillDungeon, dgName, gainXp, killUnit, killCreature, rareItem, addMats, capOf, invW, merchOffers, vampBite, markSeen, replaceableSlots, replaceBot, releasePlayer, pactOf,
 };
