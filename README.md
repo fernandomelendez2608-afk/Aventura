@@ -1080,3 +1080,11 @@ Ampliación del modo Coliseo (v1.83.0). El botón del modo ahora tiene tres pest
 - Al terminar se ve el resumen por jugador (bajas y daño, con ⭐ para quien más daño hizo) y el anfitrión puede lanzar otra partida con la misma sala.
 - El motor (`public/duelo.js`) acepta varios héroes (`create(seed, vertical, dificultad, jugadores)`, `step(s, [control0, control1…], dt)`); en solitario todo funciona como antes.
 
+## v1.88.0 — Crear protagonista desde el menú y chat global
+
+- Bajo **«Tu nombre»**, antes de crear partida, hay dos botones nuevos:
+  - **🎨 Crear protagonista:** el diseñador completo (piel, peinado, ojos, rasgos, complexión, postura, ropa, capa, accesorios, nombre) sin necesidad de estar en una partida. Se guarda en **este celular**. Con la casilla «Aplicarlo solo…» marcada, cuando elijas protagonista en una partida (o tu única unidad en el reto de una unidad) recibe ese diseño y nombre automáticamente, gratis. También es el personaje del **Duelo** (con el equipo que lleve en partida, cuando juegues). Bajo el nombre se ve su retrato.
+  - **💬 Chat global:** una sala pública para todos los que la abran. Se ve cuántos hay en línea y los últimos 80 mensajes (en memoria: se pierden si el servidor se reinicia). Desde ahí puedes **invitar a tu partida** (solo si está en sala de espera y es tuya); los demás ven la invitación con el código y un botón **Unirme**. En la sala de espera hay además un botón «📣 Chat global» que anuncia esa partida directamente.
+- **Protecciones básicas** (`globalchat.js`, archivo nuevo en la raíz que hay que subir junto con `server.js`): máx. 200 caracteres, un mensaje cada 1,2 s y 14 por minuto (40 por minuto por conexión de red), silencio de 1 minuto a quien insiste, y los enlaces se sustituyen por «[enlace]». No hay todavía moderación (reportar, expulsar, filtro de palabras): si el juego se publica de verdad conviene añadirla.
+- El chat necesita conexión con el servidor (no funciona en el modo sin conexión).
+

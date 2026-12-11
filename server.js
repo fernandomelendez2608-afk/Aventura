@@ -25,6 +25,7 @@ const SUBJECT = process.env.VAPID_SUBJECT || (/^https:\/\//.test(process.env.REN
 const { local, remote } = makeStores(process.env, DATA_DIR);
 const games = new Map();   // código -> partida
 const DL = require('./duelo-rooms.js');
+const GC = require('./globalchat.js');
 const conns = new Map();   // conexión -> { code, pid, tok }
 let remoteLoaded = !remote;
 let vapid = null;
@@ -281,6 +282,9 @@ function onMessage(c, text, ip) {
   if (!m || typeof m.t !== 'string') return;
   if (m.t === 'acc') { onAccount(c, m, ip || '?'); return; }
   if (m.t === 'dl') { DL.handle(c, m); return; } // Duelo cooperativo (v1.87)
+  if (m.t === 'gc') { // chat global (v1.88)
+    GC.handle(c, m, { ip, game: (code, tok) => { const g = games.get(code), p = g && playerOf(g, tok); return g && p && g.status === 'lobby' ? { n: g.players.length, max: 10 } : null; } }); return;
+  }
   const ci = conns.get(c);
   try {
     if (m.t === 'create') {
@@ -511,7 +515,7 @@ const server = http.createServer(async (req, res) => {
 WS.attach(server, (c, req) => {
   const ip = String((req && req.headers && req.headers['x-forwarded-for']) || (req && req.socket && req.socket.remoteAddress) || '?').split(',')[0].trim();
   c.on('message', t => onMessage(c, t, ip));
-  c.on('close', () => { conns.delete(c); accOf.delete(c); DL.close(c); });
+  c.on('close', () => { conns.delete(c); accOf.delete(c); DL.close(c); GC.close(c); });
 });
 
 /* ---------- reloj de turnos, guardado y "mantener despierto" ---------- */
