@@ -1,8 +1,8 @@
 /* Aventura de almas — service worker: recibe los avisos push y abre el juego al tocarlos */
 /* Copia de la app para poder abrirla y jugar sin conexión (v1.56). Con red va primero lo más nuevo;
    si la red no responde en 4 s (poca señal) se usa la copia guardada. */
-const CACHE = 'ada-app-v1';
-const SHELL = ['/', '/shared.js', '/botchat.js', '/engine.js', '/local.js', '/duelo.html', '/duelo.js', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
+const CACHE = 'ada-app-v2'; // sube el número para obligar a todos los celulares a tirar la copia guardada
+const SHELL = ['/', '/shared.js', '/botchat.js', '/engine.js', '/local.js', '/duelo.html', '/duelo.js', '/sprites.js', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(CACHE);
