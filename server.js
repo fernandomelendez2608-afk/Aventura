@@ -481,7 +481,10 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     return res.end(JSON.stringify({ ok: true, now: Date.now(), conns: [...conns.keys()].filter(c => c.open).length, games: gamesInfo(), store: storeInfo(), push: !!vapid }));
   }
-  if (p === '/api/version') { res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(JSON.stringify({ version: require('./package.json').version })); }
+  if (p === '/api/version') { // además de la versión, dice de qué versión es cada archivo de public/ que se está sirviendo (para detectar subidas incompletas)
+    const files = {}; for (const f of ['index.html', 'duelo.html', 'duelo.js']) { try { const m = /ADA_BUILD:(\d+\.\d+\.\d+)/.exec(fs.readFileSync(path.join(PUB, f), 'utf8')); files[f] = m ? m[1] : null; } catch (e) { files[f] = null; } }
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(JSON.stringify({ version: require('./package.json').version, files }));
+  }
   if (p === '/api/backup' || p === '/api/restore') {
     if (!ADMIN_KEY || url.searchParams.get('key') !== ADMIN_KEY) { res.writeHead(403); return res.end('Clave de administrador inválida o no configurada (variable ADMIN_KEY)'); }
     if (p === '/api/backup') {

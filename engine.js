@@ -2458,6 +2458,13 @@ function cmd(g, pid, m) {
       const r = doDef(g, p, m); if (typeof r === 'string') err = r; else msg = r.msg || '';
       break;
     }
+    case 'coltrain': case 'colbuy': case 'colbet': case 'colwatch': { // Coliseo (v1.85)
+      if (g.cfg.mode !== 'coliseo' || !g.col) { err = 'Solo existe en el Coliseo'; break; }
+      if (m.a === 'colwatch') { p.cw = m.i === undefined || m.i === null ? null : (m.i | 0); touch(g); break; }
+      const r = m.a === 'coltrain' ? doColTrain(g, p, m) : m.a === 'colbuy' ? doColBuy(g, p, m) : doColBet(g, p, m);
+      if (typeof r === 'string') err = r; else msg = r.msg || '';
+      break;
+    }
     case 'bar': case 'npc': case 'arena': {
       if (!isCit(g)) { err = 'Solo existe en la Ciudadela'; break; }
       const r = m.a === 'bar' ? doBar(g, p, m) : m.a === 'npc' ? doNpc(g, p, m) : doArena(g, p, m);
@@ -4145,56 +4152,98 @@ function citInfo(g, pid, vis) {
     sq: ((p && p.sq) || []).map(s => ({ id: s.id, n: s.n, k: s.k, x: s.x, y: s.y, g: s.g || null, auto: s.auto ? 1 : 0, pa: s.pa || null, ...(sqStat(g, pid, s)) })) };
 }
 
-/* ---------- Coliseo (v1.83): escuela de gladiadores con ejército grande, paz obligatoria y torneos periódicos ---------- */
+/* ---------- Coliseo (v1.83): escuela de gladiadores con ejército grande, paz obligatoria y torneos periódicos; v1.85: repeticiones, escuela (entrenar y mercado), apuestas, MVP y títulos ---------- */
 const colSeasons = g => Math.max(3, Math.min(30, parseInt(g.cfg.colSeasons, 10) || S.COL.seasons));
 const colEvery = g => Math.max(3, Math.min(100, parseInt(g.cfg.colEvery, 10) || S.COL.every));
+const colCapital = (g, p) => g.cities.find(c => c.owner === p.id && c.cap) || g.cities.find(c => c.owner === p.id);
+const colTitle = pts => { let t = S.COL.ranks[0][1]; for (const r of S.COL.ranks) if (pts >= r[0]) t = r[1]; return t; };
 function colStart(g) {
   g.cfg.hero = 'no'; g.cfg.startLevel = 1; g.cfg.startArmor = 'no'; // todos empiezan iguales
   if ((g.cfg.startUnits | 0) < 8) g.cfg.startUnits = 12; // ejército grande desde el principio
   if (!g.cfg.breed || g.cfg.breed === 'apagado') g.cfg.breed = 'tres';
   for (const a of g.players) for (const b of g.players) if (a.id < b.id) g.dip[pkey(a.id, b.id)] = 'paz'; // sin ataques entre jugadores fuera de la arena
-  g.col = { n: 0, total: colSeasons(g), next: colEvery(g), glory: {}, last: null, hist: [] };
-  ev(g, `🏟️ ¡El Coliseo! Cada jugador dirige una escuela de gladiadores. Hay paz entre vosotros: cazad, forjad y criad para crecer. Cada ${colEvery(g)} turnos (primero en el turno ${g.col.next}) se celebra un torneo: vuestros ${S.COL.team} mejores gladiadores se enfrentan a los de los demás. Tras ${g.col.total} torneos gana quien tenga más gloria.`, null, 'story');
+  g.col = { n: 0, total: colSeasons(g), next: colEvery(g), glory: {}, last: null, hist: [], bets: {}, mk: {}, rp: [] };
+  for (const p of g.players) colMarket(g, p);
+  ev(g, `🏟️ ¡El Coliseo! Cada jugador dirige una escuela de gladiadores. Hay paz entre vosotros: cazad, forjad, criad, entrenad y fichad gladiadores en el mercado. Cada ${colEvery(g)} turnos (primero en el turno ${g.col.next}) se celebra un torneo: vuestros ${S.COL.team} mejores gladiadores se enfrentan a los de los demás, y podéis apostar acero por el campeón. Tras ${g.col.total} torneos gana quien tenga más gloria.`, null, 'story');
+}
+function colMarket(g, p) { // 4 gladiadores a la venta para este jugador hasta el próximo torneo
+  const n = g.col.n, mul = 1 + n * 0.25, c = [];
+  const W = S.BAR.rar.map((r, i) => [i, r[2] + (i >= 2 ? n * 1.2 : -n * 0.8)]).filter(x => x[1] > 0);
+  for (let i = 0; i < S.COL.market; i++) {
+    const rar = wpick(g, W), lv = Math.max(1, 1 + n * 2 + rar * 2 + ri(g, 0, 2)), cost = {};
+    for (const k in S.BAR.cost[rar]) cost[k] = Math.ceil(S.BAR.cost[rar][k] * mul);
+    const cand = { id: g.nid++, rar, name: pick(g, NPC_NAMES), lv, sk: citRandSk(g, lv), cost, sx: (i + g.turn) % 2 ? 'F' : 'M' };
+    if (rar >= 3) { cand.cls = pick(g, Object.keys(S.CLASSES)); if (rar === 4) { const sb = Object.keys(S.CLASSES[cand.cls].sub || {}); if (sb.length) cand.sub = pick(g, sb); cand.vamp = 1; } }
+    c.push(cand);
+  }
+  g.col.mk[p.id] = c;
 }
 function colPower(g, u) { const e = eff(g, u); return e.dmg * Math.max(1, e.attacks) * ehp(e.maxHp, e.def) + (e.heal || 0) * 50; }
 function colTeam(g, p) { return g.units.filter(u => u.o === p.id && !isAux(u) && !u.dg && !u.gr).sort((a, b) => colPower(g, b) - colPower(g, a)).slice(0, S.COL.team); }
-function colFight(g, A, B) { // combate de equipos resuelto por rondas (sin bajas permanentes): gana quien conserve más vida
-  const mk = (u, side) => { const e = eff(g, u); return { e, side, hp: e.maxHp }; };
-  const sides = [A.map(u => mk(u, 0)), B.map(u => mk(u, 1))], all = sides[0].concat(sides[1]);
+function colFight(g, A, B, rec) { // combate de equipos resuelto por rondas (sin bajas permanentes): gana quien conserve más vida; con rec se anota cada golpe para repetirlo
+  const mk = (u, side, i) => { const e = eff(g, u); return { e, side, i, hp: e.maxHp, dm: 0 }; };
+  const sides = [A.map((u, i) => mk(u, 0, i)), B.map((u, i) => mk(u, 1, A.length + i))], all = sides[0].concat(sides[1]), rounds = [];
   const live = s => sides[s].filter(x => x.hp > 0);
   for (let r = 0; r < S.COL.rounds && live(0).length && live(1).length; r++) {
     const ord = all.filter(x => x.hp > 0); for (let i = ord.length - 1; i > 0; i--) { const j = Math.floor(rng(g) * (i + 1)); [ord[i], ord[j]] = [ord[j], ord[i]]; }
+    const R = []; rounds.push(R);
     for (const x of ord) {
       if (x.hp <= 0) continue;
-      if (x.e.heal > 0) { const al = live(x.side).filter(y => y.hp < y.e.maxHp).sort((p, q) => p.hp / p.e.maxHp - q.hp / q.e.maxHp)[0]; if (al) { al.hp = Math.min(al.e.maxHp, al.hp + x.e.heal); continue; } }
+      if (x.e.heal > 0) { const al = live(x.side).filter(y => y.hp < y.e.maxHp).sort((p, q) => p.hp / p.e.maxHp - q.hp / q.e.maxHp)[0]; if (al) { al.hp = Math.min(al.e.maxHp, al.hp + x.e.heal); if (rec) R.push([x.i, al.i, -Math.round(x.e.heal)]); continue; } }
       for (let k = 0, n = Math.min(4, Math.max(1, x.e.attacks)); k < n; k++) {
         const t = live(1 - x.side); if (!t.length) break;
-        const y = t[Math.floor(rng(g) * t.length)]; y.hp -= Math.max(1, Math.round(x.e.dmg * 60 / (60 + Math.max(0, y.e.def))));
+        const y = t[Math.floor(rng(g) * t.length)], d = Math.max(1, Math.round(x.e.dmg * 60 / (60 + Math.max(0, y.e.def))));
+        y.hp -= d; x.dm += d; if (rec) R.push([x.i, y.i, d]);
       }
     }
   }
   const fr = s => { let h = 0, m = 0; for (const x of sides[s]) { h += Math.max(0, x.hp); m += x.e.maxHp; } return m ? h / m : 0; };
   const a = fr(0), b = fr(1);
-  return { w: Math.abs(a - b) < 0.005 ? -1 : (a > b ? 0 : 1), a, b };
+  return { w: Math.abs(a - b) < 0.005 ? -1 : (a > b ? 0 : 1), a, b, dm: [sides[0].map(x => x.dm), sides[1].map(x => x.dm)], rounds };
+}
+const colLook = (g, u) => { const e = u.eq && u.eq.arma; return { n: u.name, lv: u.lv, hp: eff(g, u).maxHp, w: e && e.k || null, sx: u.sx }; };
+function colBetResolve(g, champ) {
+  const C = g.col, ids = Object.keys(C.bets).map(Number), total = ids.reduce((a, i) => a + C.bets[i].amt, 0); if (!total) return;
+  const win = ids.filter(i => C.bets[i].on === champ), ws = win.reduce((a, i) => a + C.bets[i].amt, 0), pay = (i, n) => { const city = colCapital(g, g.players[i]); if (city && city.st && n > 0) city.st.m.acero = (city.st.m.acero || 0) + n; };
+  if (!ws) { for (const i of ids) pay(i, C.bets[i].amt); ev(g, `🎲 Nadie apostó por ${g.players[champ].name}: se devuelven las apuestas.`, null, 'season'); }
+  else { for (const i of win) pay(i, Math.floor(total * C.bets[i].amt / ws)); ev(g, `🎲 Apuestas: el bote de ${total} de acero se reparte entre ${win.map(i => g.players[i].name).join(', ')} por acertar al campeón.`, null, 'season'); }
+  C.bets = {};
+}
+function colBuyFor(g, p, cand) { // compra un gladiador del mercado (la usan el jugador y los bots)
+  if (cand.taken !== undefined) return 'Ese gladiador ya fue fichado';
+  const city = colCapital(g, p); if (!city) return 'No tienes escuela';
+  if (g.units.filter(u => u.o === p.id && !isAux(u)).length >= S.COL.maxUnits) return `Máximo ${S.COL.maxUnits} gladiadores`;
+  if (!canAfford(city.st.m, cand.cost)) return 'Faltan materiales en el almacén de tu capital: ' + fmtMats(cand.cost);
+  const spot = dgSpot(g, city.x, city.y + 2, 'gfhd', 5); if (!spot) return 'No hay espacio libre junto a tu escuela';
+  spend(city.st.m, cand.cost);
+  const u = citMkUnit(g, p, spot, cand);
+  if (cand.rar >= 3) u.inv.it.push(rareItem(g, { w: cand.rar === 4 ? [5, 20, 35, 30, 10] : [20, 35, 30, 12, 3] }));
+  cand.taken = p.id; touch(g); return u;
 }
 function colRun(g) {
   const C = g.col, n = ++C.n;
   const ent = g.players.filter(p => p.alive).map(p => ({ p, team: colTeam(g, p), pts: 0, w: 0, d: 0, l: 0, hp: 0 })).filter(x => x.team.length);
   if (ent.length < 2) { ev(g, `🏟️ Torneo ${n}: no hay suficientes participantes y se aplaza.`, null, 'season'); }
   else {
-    const fights = [];
+    for (const x of ent) if (x.p.bot && !C.bets[x.p.id] && rng(g) < 0.4) { // los bots apuestan un poco por el equipo más fuerte
+      const city = colCapital(g, x.p), have = city && city.st ? city.st.m.acero || 0 : 0, amt = Math.min(have, ri(g, 2, 6));
+      if (amt > 0) { const top = ent.slice().sort((a, b) => b.team.reduce((s, u) => s + colPower(g, u), 0) - a.team.reduce((s, u) => s + colPower(g, u), 0))[0]; city.st.m.acero -= amt; if (city.st.m.acero <= 0) delete city.st.m.acero; C.bets[x.p.id] = { on: top.p.id, amt }; }
+    }
+    const fights = [], rp = [], dmg = new Map();
     for (let i = 0; i < ent.length; i++) for (let j = i + 1; j < ent.length; j++) {
-      const r = colFight(g, ent[i].team, ent[j].team), A = ent[i], B = ent[j];
+      const A = ent[i], B = ent[j], human = !A.p.bot || !B.p.bot, r = colFight(g, A.team, B.team, human);
       A.hp += r.a; B.hp += r.b;
+      A.team.forEach((u, k) => dmg.set(u.id, (dmg.get(u.id) || 0) + r.dm[0][k])); B.team.forEach((u, k) => dmg.set(u.id, (dmg.get(u.id) || 0) + r.dm[1][k]));
       if (r.w === 0) { A.pts += 3; A.w++; B.l++; } else if (r.w === 1) { B.pts += 3; B.w++; A.l++; } else { A.pts++; B.pts++; A.d++; B.d++; }
       fights.push([A.p.id, B.p.id, r.w]);
+      if (human) rp.push({ a: A.p.id, b: B.p.id, w: r.w, ta: A.team.map(u => colLook(g, u)), tb: B.team.map(u => colLook(g, u)), r: r.rounds });
     }
     ent.sort((x, y) => y.pts - x.pts || y.w - x.w || y.hp - x.hp);
     const rank = [];
     ent.forEach((x, i) => {
       const gl = S.COL.glory[i] !== undefined ? S.COL.glory[i] : 1, mult = [2, 1.5, 1.2][i] || 1;
       C.glory[x.p.id] = (C.glory[x.p.id] || 0) + gl;
-      const city = g.cities.find(c => c.owner === x.p.id && c.cap) || g.cities.find(c => c.owner === x.p.id);
+      const city = colCapital(g, x.p);
       if (city && city.st) {
         const m = { hierro: 4 + 2 * n, acero: Math.floor(1.5 * n) + 1, alma: Math.floor(n / 2), hueso: 6 + 3 * n, cuero: 6 + 3 * n };
         for (const k in m) if (m[k] > 0) city.st.m[k] = (city.st.m[k] || 0) + Math.round(m[k] * mult);
@@ -4204,17 +4253,50 @@ function colRun(g) {
       for (const u of x.team) { gainXp(g, u, xp); u.hp = eff(g, u).maxHp; }
       rank.push({ p: x.p.id, name: x.p.name, pts: x.pts, w: x.w, d: x.d, l: x.l, gl });
     });
-    C.last = { n, rank, fights };
+    let mvp = null; for (const [id, d] of dmg) if (!mvp || d > mvp.d) mvp = { id, d: Math.round(d) };
+    if (mvp) { const u = g.units.find(q => q.id === mvp.id); if (u) { gainXp(g, u, 20 + 8 * n); mvp.name = u.name; mvp.o = u.o; mvp.on = g.players[u.o].name; ev(g, `⭐ MVP del torneo ${n}: ${u.name} de ${g.players[u.o].name} (${mvp.d} de daño). Gana experiencia extra.`, null, 'season'); } }
+    C.last = { n, rank, fights, mvp: mvp && mvp.name ? { name: mvp.name, o: mvp.o, on: mvp.on, d: mvp.d } : null }; C.rp = rp;
     C.hist.push({ n, win: rank[0].p });
     ev(g, `🏟️ ¡Torneo ${n} de ${C.total} del Coliseo! 🥇 ${rank[0].name} (${rank[0].w} victorias)${rank[1] ? ' · 🥈 ' + rank[1].name : ''}${rank[2] ? ' · 🥉 ' + rank[2].name : ''}. Los gladiadores ganan experiencia y se curan; la escuela campeona recibe un objeto raro.`, null, 'story');
+    colBetResolve(g, rank[0].p);
     for (const b of g.players.filter(x => x.bot && x.alive)) if (rng(g) < 0.3) botTalk(g, b, b.id === rank[0].p ? 'win' : 'lose', {}, true);
   }
+  // mercado nuevo para todos; los bots fichan lo que puedan pagar (como mucho 2)
+  for (const p of g.players) colMarket(g, p);
+  for (const b of g.players.filter(x => x.bot && x.alive)) { let k = 0; for (const c of (g.col.mk[b.id] || []).slice().sort((x, y) => y.lv - x.lv)) { if (k >= 2) break; const r = colBuyFor(g, b, c); if (typeof r !== 'string') k++; } }
   touch(g);
   if (n >= C.total) {
     const order = g.players.slice().sort((a, b) => (C.glory[b.id] || 0) - (C.glory[a.id] || 0) || score(g, b) - score(g, a));
+    order.slice(0, 3).forEach((p, i) => { const city = colCapital(g, p); if (city && city.st) for (let k = 0; k < (i === 0 ? 2 : 1); k++) city.st.it.push(rareItem(g, { w: [0, 10, 30, 40, 20] })); });
     g.status = 'over'; g.winner = order[0].id; g.winners = null;
-    ev(g, `🏁 ¡Fin del Coliseo! El campeón es ${order[0].name} con ${C.glory[order[0].id] || 0} puntos de gloria.`, null, 'sys');
+    ev(g, `🏁 ¡Fin del Coliseo! El campeón es ${order[0].name} (${colTitle(C.glory[order[0].id] || 0)}) con ${C.glory[order[0].id] || 0} puntos de gloria. Los tres primeros reciben objetos épicos.`, null, 'sys');
   }
+}
+function doColTrain(g, p, m) { // entrenar: gasta materiales del almacén de la ciudad para dar experiencia a un gladiador
+  const u = g.units.find(x => x.id === (m.u | 0) && x.o === p.id && !isAux(x)); if (!u) return 'Unidad no encontrada';
+  const city = g.cities.find(c => c.owner === p.id && cheb(c, u) <= 2); if (!city) return 'El gladiador debe estar junto a una de tus ciudades';
+  if (u.lv >= MAX_LEVEL) return 'Ya está al nivel máximo';
+  if ((u.ctr || 0) > g.turn) return `${u.name} descansa: podrá entrenar en ${u.ctr - g.turn} turno(s)`;
+  const cost = { hueso: 4 + u.lv, cuero: 4 + u.lv, hierro: 1 + Math.floor(u.lv / 2) };
+  if (!canAfford(city.st.m, cost)) return 'Faltan materiales en el almacén: ' + fmtMats(cost);
+  spend(city.st.m, cost); const lv0 = u.lv; gainXp(g, u, Math.ceil(xpNeed(u.lv) * 0.6)); u.ctr = g.turn + 2; touch(g);
+  return { msg: `${u.name} entrena${u.lv > lv0 ? ' y sube a nivel ' + u.lv : ' (+60 % de un nivel)'}` };
+}
+function doColBuy(g, p, m) {
+  const cand = ((g.col && g.col.mk[p.id]) || []).find(x => x.id === (m.id | 0)); if (!cand) return 'Ese gladiador ya no está a la venta';
+  const r = colBuyFor(g, p, cand); if (typeof r === 'string') return r;
+  ev(g, `🏟️ ${p.name} ficha a ${r.name} (${S.BAR.rar[cand.rar][0]}, nivel ${r.lv}) en el mercado de gladiadores.`, [p.id], 'site');
+  return { msg: `${r.name} (${S.BAR.rar[cand.rar][0]}) se une a tu escuela` };
+}
+function doColBet(g, p, m) {
+  const C = g.col, on = m.on | 0, amt = Math.max(0, Math.min(S.COL.betMax, m.amt | 0)), city = colCapital(g, p);
+  if (!city || !city.st) return 'No tienes ciudad';
+  if (!g.players[on] || !g.players[on].alive) return 'Jugador no válido';
+  const old = C.bets[p.id]; if (old) { city.st.m.acero = (city.st.m.acero || 0) + old.amt; delete C.bets[p.id]; }
+  if (!amt) { touch(g); return { msg: 'Apuesta retirada: recuperas el acero' }; }
+  if ((city.st.m.acero || 0) < amt) { if (old) { city.st.m.acero -= old.amt; C.bets[p.id] = old; } return 'Te falta acero en el almacén de tu capital'; }
+  city.st.m.acero -= amt; if (city.st.m.acero <= 0) delete city.st.m.acero; C.bets[p.id] = { on, amt }; touch(g);
+  return { msg: `Apuestas ${amt} de acero por ${g.players[on].name}` };
 }
 function colTick(g) {
   const C = g.col; if (g.cfg.mode !== 'coliseo' || !C || g.status !== 'playing') return;
@@ -4222,10 +4304,13 @@ function colTick(g) {
 }
 function colInfo(g, pid) {
   const C = g.col; if (!C) return null;
-  const me = g.players[pid];
-  return { n: C.n, total: C.total, next: Math.max(0, C.next - g.turn), every: colEvery(g), team: S.COL.team, last: C.last ? { n: C.last.n, rank: C.last.rank } : null, hist: C.hist.slice(-30),
-    glory: g.players.map(p => ({ id: p.id, name: p.name, color: p.color, pts: C.glory[p.id] || 0 })).sort((a, b) => b.pts - a.pts),
-    mine: me && g.status !== 'lobby' ? colTeam(g, me).map(u => u.id) : [] };
+  const me = g.players[pid], mine = me && g.status !== 'lobby' ? colTeam(g, me).map(u => u.id) : [];
+  const fl = me ? (C.rp || []).map((f, i) => ({ i, a: f.a, b: f.b, w: f.w })).filter(f => f.a === pid || f.b === pid) : [];
+  const bets = Object.values(C.bets), pot = bets.reduce((a, x) => a + x.amt, 0);
+  return { n: C.n, total: C.total, next: Math.max(0, C.next - g.turn), every: colEvery(g), team: S.COL.team, last: C.last, hist: C.hist.slice(-30),
+    glory: g.players.map(p => ({ id: p.id, name: p.name, color: p.color, pts: C.glory[p.id] || 0, title: colTitle(C.glory[p.id] || 0) })).sort((a, b) => b.pts - a.pts),
+    mine, mk: (C.mk[pid] || []).filter(c => c.taken === undefined).map(c => ({ id: c.id, rar: c.rar, name: c.name, lv: c.lv, cost: c.cost, cls: c.cls || null, vamp: !!c.vamp, sx: c.sx })),
+    bet: C.bets[pid] || null, pot, nbets: bets.length, fl, rp: me && me.cw !== undefined && me.cw !== null && fl.find(f => f.i === me.cw) ? C.rp[me.cw] : null };
 }
 /* ---------- Ciudadela (v1.61): viajeros del mundo exterior, taberna, mercado y torneo de la arena ---------- */
 const NPC_NAMES = ['Alden', 'Brisa', 'Cato', 'Dunia', 'Eloy', 'Faro', 'Gaia', 'Hugo', 'Inés', 'Jairo', 'Kora', 'Lauro', 'Mira', 'Nilo', 'Olga', 'Pelayo', 'Quira', 'Rolo', 'Sabina', 'Tadeo', 'Urko', 'Valen', 'Wanda', 'Yago', 'Zoe'];

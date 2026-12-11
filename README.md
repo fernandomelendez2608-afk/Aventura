@@ -1088,3 +1088,9 @@ Ampliación del modo Coliseo (v1.83.0). El botón del modo ahora tiene tres pest
 - **Protecciones básicas** (`globalchat.js`, archivo nuevo en la raíz que hay que subir junto con `server.js`): máx. 200 caracteres, un mensaje cada 1,2 s y 14 por minuto (40 por minuto por conexión de red), silencio de 1 minuto a quien insiste, y los enlaces se sustituyen por «[enlace]». No hay todavía moderación (reportar, expulsar, filtro de palabras): si el juego se publica de verdad conviene añadirla.
 - El chat necesita conexión con el servidor (no funciona en el modo sin conexión).
 
+## v1.88.1 — Detectar archivos viejos
+
+- Cada archivo del cliente (`public/index.html`, `public/duelo.html`, `public/duelo.js`) lleva su versión (`ADA_BUILD:x.y.z`). Abre **`/api/version`** en el navegador: además de la versión del servidor muestra la de cada uno de esos archivos; si alguno no coincide, no se subió bien (recuerda que van **dentro de la carpeta `public`**).
+- Si el servidor tiene todo nuevo pero el celular guardó la copia vieja de la app, se **actualiza sola una vez** (borra la copia guardada y recarga). Si aun así no coincide, la pantalla de inicio avisa qué archivos están viejos en el servidor, o muestra el botón «Actualizar ahora».
+- El service worker renueva su copia guardada (`ada-app-v2`).
+

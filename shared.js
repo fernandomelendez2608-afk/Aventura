@@ -465,7 +465,7 @@ const GAR = { air: 1.75, n: 4, free: 2, cap: 6, perPlayer: 3, step: 0.15, near: 
     cost: [{ cuero: 8 }, { cuero: 12, hierro: 4 }, { hierro: 10, acero: 2 }, { acero: 8, alma: 3 }, { acero: 16, alma: 8, escama: 2 }] };
   const NPC = { cap: 9, every: 4, stay: 28, first: 8, kinds: { recluta: { e: '🧑', n: 'Viajero', w: 70 }, sanador: { e: '✚', n: 'Curandero', w: 16 }, maestro: { e: '📖', n: 'Maestro de armas', w: 14 } }, teach: { hierro: 6, alma: 1 } };
   const ARENA = { every: 12, first: 8, len: 3, rounds: 5 };
-  const COL = { first: 10, every: 10, seasons: 8, team: 12, rounds: 14, glory: [10, 6, 4, 2] }; // v1.83: Coliseo
+  const COL = { first: 10, every: 10, seasons: 8, team: 12, rounds: 14, glory: [10, 6, 4, 2], market: 4, maxUnits: 40, betMax: 50, ranks: [[0, 'Novato'], [10, 'Gladiador'], [30, 'Campeón'], [60, 'Leyenda']] }; // v1.83: Coliseo
   const PRESETS = [
     { id: 'clasica',  e: '🏛️', n: 'Clásica',  d: 'La partida de siempre: turnos de 4 horas y sin límite de turnos.', cfg: { turnHours: 4, maxTurns: 0 } },
     { id: 'rapida',   e: '⚡', n: 'Rápida',   d: 'Para jugar en una tarde: mapa pequeño, 8 unidades de nivel 3, crías a los 3 turnos, turnos de 15 minutos y 30 turnos como máximo.', cfg: { turnHours: 0.25, maxTurns: 30, mapSize: 'pequeno', startUnits: '8', startLevel: '3', breed: 'tres' } },

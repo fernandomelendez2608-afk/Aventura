@@ -28,6 +28,13 @@ html,body{margin:0;height:100%;background:#0f1118;color:#ece7d8;font:16px/1.35 s
 .go{background:#e6b450;color:#1a1306;border:0;border-radius:10px;padding:12px 22px;font:700 17px system-ui;cursor:pointer}
 a{color:#e6b450}
 .hint{color:#b9b4a4;font-size:14px;max-width:420px}
+.in{background:#1a1d27;border:1px solid #3a3f55;border-radius:10px;color:#ece7d8;padding:11px 12px;font:16px system-ui;width:200px;text-align:center;box-sizing:border-box}
+.row{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+.pc{width:104px;background:#1a1d27;border:1px solid #3a3f55;border-radius:12px;padding:8px 6px;font-size:13px}
+.pc img{width:48px;height:72px;image-rendering:pixelated;display:block;margin:0 auto 4px}
+.pc.off{opacity:.45}
+.gb2{background:#2a2f40;color:#ece7d8}
+table.res{border-collapse:collapse;font-size:14px;margin:4px auto}table.res td,table.res th{padding:3px 10px;border-bottom:1px solid #3a3f55}
 </style>
 </head>
 <body>
@@ -39,10 +46,29 @@ a{color:#e6b450}
 <div class="btn" id="bA">⚔️</div>
 <div class="ov" id="ovStart" style="display:flex"><h1>⚔️ Duelo</h1>
   <p class="hint">Prototipo en tiempo real. Controlas a tu héroe: <b>arrastra</b> en la mitad izquierda de la pantalla para moverte, mantén <b>⚔️</b> para atacar (apunta solo al enemigo más cercano), <b>💨</b> para esquivar (eres invulnerable un instante) y <b>🌀</b> para el torbellino. Con teclado: WASD/flechas, J, K y L.</p>
-  <p class="hint" id="best"></p>
-  <button class="go" id="goBtn">Empezar</button><p class="hint"><a href="/">← Volver al juego</a></p></div>
-<div class="ov" id="ovUp"><h1>¡Oleada superada!</h1><p class="hint">Elige una mejora:</p><div class="cards" id="cards"></div></div>
-<div class="ov" id="ovEnd"><h1>Has caído</h1><p id="endTxt" class="hint"></p><button class="go" id="againBtn">Otra vez</button><p class="hint"><a href="/">← Volver al juego</a></p></div>
+  <div class="cards" id="diffs"></div>
+  <p class="hint" id="best"></p><p class="hint" id="whoami"></p>
+  <button class="go" id="goBtn">Empezar</button><button class="go gb2" id="coopBtn">👥 Cooperativo (2–4 jugadores)</button><p class="hint"><a href="/">← Volver al juego</a></p></div>
+<div class="ov" id="ovCoop"><h1>👥 Cooperativo</h1>
+  <div id="coopMenu" class="row" style="flex-direction:column">
+    <p class="hint">Crea una sala y pásales el código a tus amigos (hasta 4 jugadores), o entra con el código que te den. Cada uno juega desde su celular con su protagonista.</p>
+    <input class="in" id="cName" maxlength="14" placeholder="Tu nombre">
+    <button class="go" id="cCreate">Crear sala</button>
+    <div class="row"><input class="in" id="cCode" maxlength="4" placeholder="CÓDIGO" style="width:110px;text-transform:uppercase"><button class="go" id="cJoin">Entrar</button></div>
+  </div>
+  <div id="coopLobby" class="row" style="flex-direction:column;display:none">
+    <div class="hint">Código de la sala: <b id="lCode" style="font-size:22px;color:#e6b450;letter-spacing:3px"></b></div>
+    <button class="go gb2" id="lCopy" style="padding:7px 14px;font-size:14px">Copiar enlace</button>
+    <div class="cards" id="lPls"></div>
+    <div class="cards" id="lDiff"></div>
+    <button class="go" id="lStart">Empezar</button><p class="hint" id="lWait"></p>
+    <button class="go gb2" id="lLeave" style="padding:8px 16px;font-size:14px">Salir de la sala</button>
+  </div>
+  <p class="hint" id="coopMsg"></p>
+  <p class="hint"><a href="#" id="coopBack">← Volver</a></p></div>
+<div class="ov" id="ovUp"><h1 id="upH">¡Oleada superada!</h1><p class="hint" id="upP">Elige una mejora:</p><div class="cards" id="cards"></div></div>
+<div class="ov" id="ovEnd"><h1>Has caído</h1><p id="endTxt" class="hint"></p><button class="go" id="againBtn">Otra vez</button><button class="go" id="menuBtn" style="background:#2a2f40;color:#ece7d8">Cambiar dificultad</button><p class="hint"><a href="/">← Volver al juego</a></p></div>
+<script src="/sprites.js"></script>
 <script src="/duelo.js"></script>
 <script>
 (() => {
@@ -51,7 +77,8 @@ a{color:#e6b450}
   let s = null, run = false, last = 0, dpr = 1, T = 40, ox = 0, oy = 0;
   const inp = { mx: 0, my: 0, atk: false, dash: false, spin: false }, keys = {};
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
-  const best = () => +store.get('ada-duelo-best') || 0;
+  let diff = store.get('ada-duelo-diff') || 'normal'; if (!D.DIFFS[diff]) diff = 'normal';
+  const best = () => +store.get('ada-duelo-best-' + diff) || 0;
   function resize() {
     dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
     const AW = s ? s.W : D.W, AH = s ? s.H : D.H, port = innerHeight > innerWidth * 1.1;
@@ -76,9 +103,15 @@ a{color:#e6b450}
     inp.atk = atkTouch || !!(k.KeyJ || k.Space);
   }
   // --- ciclo
-  function start() { s = D.create(undefined, innerHeight > innerWidth * 1.1); resize(); run = true; last = performance.now(); ['ovStart', 'ovEnd', 'ovUp'].forEach(i => $(i).style.display = 'none'); requestAnimationFrame(loop); }
-  $('goBtn').onclick = start; $('againBtn').onclick = start;
-  $('best').textContent = best() ? '🏆 Mejor marca: oleada ' + best() : '';
+  window.ADA_DUELO = () => s; // para pruebas
+  function start() { coopOn = false; $('againBtn').style.display = ''; $('againBtn').textContent = 'Otra vez'; $('menuBtn').textContent = 'Cambiar dificultad'; $('ovEnd').querySelector('h1').textContent = 'Has caído'; s = D.create(undefined, innerHeight > innerWidth * 1.1, diff); resize(); run = true; last = performance.now(); ['ovStart', 'ovEnd', 'ovUp'].forEach(i => $(i).style.display = 'none'); requestAnimationFrame(loop); }
+  $('goBtn').onclick = start; $('againBtn').onclick = () => { if (coopOn) nsend({ a: 'again' }); else start(); }; $('menuBtn').onclick = () => { if (coopOn) { coopLeave(); return; } $('ovEnd').style.display = 'none'; diffUi(); $('ovStart').style.display = 'flex'; };
+  function diffUi() {
+    $('diffs').innerHTML = Object.keys(D.DIFFS).map(k => `<button class="go" data-k="${k}" style="padding:8px 12px;font-size:14px;${k === diff ? '' : 'background:#2a2f40;color:#ece7d8'}">${D.DIFFS[k].n}</button>`).join('');
+    $('best').textContent = best() ? '🏆 Mejor marca en ' + D.DIFFS[diff].n + ': oleada ' + best() : 'Dificultad: ' + D.DIFFS[diff].n;
+  }
+  $('diffs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; diff = b.dataset.k; store.set('ada-duelo-diff', diff); diffUi(); });
+  diffUi();
   function loop(now) {
     if (!run) return;
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
@@ -94,9 +127,9 @@ a{color:#e6b450}
     $('cards').innerHTML = s.opts.map((o, i) => `<div class="card" data-i="${i}"><div class="e">${o.e}</div><b>${o.n}</b><span>${o.d}</span></div>`).join('');
     $('ovUp').style.display = 'flex'; atkTouch = false; inp.mx = inp.my = 0;
   }
-  $('cards').addEventListener('click', e => { const c = e.target.closest('.card'); if (!c) return; if (D.pick(s, +c.dataset.i)) { $('ovUp').style.display = 'none'; last = performance.now(); } });
+  $('cards').addEventListener('click', e => { const c = e.target.closest('.card'); if (!c) return; if (coopOn) { nsend({ a: 'pick', i: +c.dataset.i }); $('cards').innerHTML = ''; net.upKey = '-'; $('upP').textContent = 'Esperando a tus aliados…'; return; } if (D.pick(s, +c.dataset.i)) { $('ovUp').style.display = 'none'; last = performance.now(); } });
   function end() {
-    run = false; const w = s.wave; if (w > best()) store.set('ada-duelo-best', String(w));
+    run = false; const w = s.wave; if (w > best()) store.set('ada-duelo-best-' + diff, String(w));
     $('endTxt').textContent = `Llegaste a la oleada ${w} y derrotaste a ${s.kills} enemigos.` + (w >= best() ? ' ¡Nueva mejor marca!' : ' Mejor marca: oleada ' + best() + '.');
     $('ovEnd').style.display = 'flex';
   }
@@ -107,6 +140,177 @@ a{color:#e6b450}
   // --- dibujo
   const sx_ = x => ox + x * T, sy_ = y => oy + y * T;
   function emoji(e, x, y, size, alpha) { ctx.globalAlpha = alpha === undefined ? 1 : alpha; ctx.font = Math.floor(size) + 'px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(e, x, y); ctx.globalAlpha = 1; }
+  // sprites reales del juego (16×16, escalados por múltiplos enteros para que los píxeles se vean nítidos)
+  const SP = window.ADA_SPR, imgs = new Map();
+  const dark = (hex, f) => { const n = parseInt(hex.slice(1), 16); return 'rgb(' + Math.round((n >> 16) * f) + ',' + Math.round((n >> 8 & 255) * f) + ',' + Math.round((n & 255) * f) + ')'; };
+  function spImg(layers, dyn) {
+    const key = layers.join('+') + '|' + (dyn ? JSON.stringify(dyn) : ''); let c = imgs.get(key); if (c) return c;
+    c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d');
+    for (const nm of layers) { const rows = SP.SPR[nm]; if (!rows) continue; rows.forEach((r, y) => { for (let i = 0; i < 16; i++) { const ch = r[i]; if (!ch || ch === '.') continue; const col = (dyn && dyn[ch]) || SP.SPR_PAL[ch]; if (!col) continue; x.fillStyle = col; x.fillRect(i, y, 1, 1); } }); }
+    imgs.set(key, c); return c;
+  }
+  function sprite(layers, cx, cy, size, dyn, flip, alpha) {
+    if (!SP || !SP.SPR[layers[0]]) return false;
+    const img = spImg(layers, dyn), sz = size >= 24 ? Math.max(1, Math.round(size / 16)) * 16 : size, sm = ctx.imageSmoothingEnabled;
+    ctx.imageSmoothingEnabled = false; ctx.globalAlpha = alpha === undefined ? 1 : alpha;
+    if (flip) { ctx.save(); ctx.translate(cx, 0); ctx.scale(-1, 1); ctx.drawImage(img, -sz / 2, cy - sz / 2, sz, sz); ctx.restore(); } else ctx.drawImage(img, cx - sz / 2, cy - sz / 2, sz, sz);
+    ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = sm; return true;
+  }
+  // tu protagonista: el juego guarda su retrato (diseño y equipo) en el navegador; si no hay, se usa el soldado de siempre
+  let HERO_LOOK = null, heroImg = null, heroImg0 = null;
+  try { const j = JSON.parse(localStorage.getItem('ada-hero-look') || 'null'); if (j && j.img && String(j.img).indexOf('data:image/png') === 0) { HERO_LOOK = j; heroImg = new Image(); heroImg.src = j.img; } } catch (e) {}
+  function heroDraw(p, alpha, img) {
+    heroImg0 = img === undefined ? heroImg : img; if (!heroImg0 || !heroImg0.complete || !heroImg0.naturalWidth) return false;
+    const k = T * 1.9 / 48, sc = k >= 1 ? Math.floor(k) : k, w = 32 * sc, h = 48 * sc, sm = ctx.imageSmoothingEnabled, cx = sx_(p.x), top = sy_(p.y) + T * .38 - h;
+    ctx.imageSmoothingEnabled = false; ctx.globalAlpha = alpha;
+    if (p.fx < -0.2) { ctx.save(); ctx.translate(cx, 0); ctx.scale(-1, 1); ctx.drawImage(heroImg0, -w / 2, top, w, h); ctx.restore(); } else ctx.drawImage(heroImg0, cx - w / 2, top, w, h);
+    ctx.globalAlpha = 1; ctx.imageSmoothingEnabled = sm; return true;
+  }
+  $('whoami').textContent = HERO_LOOK ? 'Juegas como ' + String(HERO_LOOK.name || 'tu protagonista').slice(0, 20) + ' (tu protagonista del juego).' : 'Entra una vez al juego principal para jugar con tu protagonista; mientras tanto usas un soldado.';
+  const HERO_DYN = { T: '#3b5fc0', t: dark('#3b5fc0', .6), H: '#9aa0ac', h: '#5d6270', C: '#9aa0ac', D: '#5d6270' };
+  // --- héroes (uno en solitario; hasta 4 en cooperativo)
+  const PL_COL = ['#3b5fc0', '#b8382f', '#2f8f4e', '#c98a1e'];
+  function drawPl(p) {
+    const a = p.down ? .4 : (p.inv > 0 && Math.floor(s.t * 20) % 2 ? .45 : 1), mine = p === s.pl, img = net && !mine ? (net.imgs[p.id] || null) : heroImg;
+    ctx.fillStyle = '#0006'; ctx.beginPath(); ctx.ellipse(sx_(p.x), sy_(p.y) + T * .3, T * .3, T * .1, 0, 0, 7); ctx.fill();
+    const dyn = { T: PL_COL[p.id % 4], t: dark(PL_COL[p.id % 4], .6), H: '#9aa0ac', h: '#5d6270', C: '#9aa0ac', D: '#5d6270' };
+    if (!heroDraw(p, a, img) && !sprite(['unit', 'w_espada'], sx_(p.x), sy_(p.y) - T * .08, T * 1.25, dyn, p.fx < -0.2, a)) emoji('🛡️', sx_(p.x), sy_(p.y), T * .95, a);
+    if (!p.down) { ctx.fillStyle = '#e6b450'; ctx.beginPath(); ctx.arc(sx_(p.x + p.fx * .55), sy_(p.y + p.fy * .55), T * .07, 0, 7); ctx.fill(); }
+    if (s.n > 1) { // nombre, marca de «tú» y anillo de reanimación
+      const nm = net && net.room && net.room.pls[p.id] ? net.room.pls[p.id].name : '';
+      ctx.font = 'bold ' + Math.max(10, Math.floor(T * .34)) + 'px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.fillStyle = mine ? '#e6b450' : '#ece7d8';
+      const ty = sy_(p.y) - T * 1.05; ctx.strokeText((mine ? '▼ ' : '') + nm, sx_(p.x), ty); ctx.fillText((mine ? '▼ ' : '') + nm, sx_(p.x), ty);
+      if (p.down) { ctx.lineWidth = 5; ctx.strokeStyle = '#000a'; ctx.beginPath(); ctx.arc(sx_(p.x), sy_(p.y), T * .7, 0, 7); ctx.stroke(); ctx.strokeStyle = '#5ad17a'; ctx.beginPath(); ctx.arc(sx_(p.x), sy_(p.y), T * .7, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, p.rev / D.REV)); ctx.stroke(); emoji('🆘', sx_(p.x), sy_(p.y) - T * .9, T * .5); }
+    }
+  }
+  function chips() { // vida de todo el equipo
+    if (s.n < 2) return;
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    s.pls.forEach((p, i) => { const x = ox + 6, y = oy + 8 + i * 17, nm = net && net.room && net.room.pls[p.id] ? net.room.pls[p.id].name : ''; ctx.globalAlpha = .9; ctx.fillStyle = '#000a'; ctx.fillRect(x - 3, y - 7, 118, 15); ctx.fillStyle = PL_COL[p.id % 4]; ctx.fillRect(x, y - 5, 4, 11); ctx.fillStyle = p.down ? '#888' : '#ece7d8'; ctx.font = '10px system-ui'; ctx.fillText((p.down ? '🆘 ' : '') + nm.slice(0, 8), x + 8, y); ctx.fillStyle = '#2a2230'; ctx.fillRect(x + 62, y - 3, 50, 7); ctx.fillStyle = p.down ? '#666' : '#e5484d'; ctx.fillRect(x + 62, y - 3, 50 * Math.max(0, p.hp / p.mhp), 7); ctx.globalAlpha = 1; });
+  }
+  // --- cooperativo (v1.87): el servidor corre la partida; aquí solo se manda lo que tocas y se dibuja lo que llega
+  let net = null, coopOn = false;
+  const coopMsg = t => { $('coopMsg').textContent = t || ''; };
+  const showOnly = id => { ['ovStart', 'ovCoop', 'ovUp', 'ovEnd'].forEach(k => $(k).style.display = k === id ? 'flex' : 'none'); };
+  function nsend(o) { if (net && net.ws && net.ws.readyState === 1) net.ws.send(JSON.stringify(Object.assign({ t: 'dl' }, o))); }
+  function netOpen(cb) {
+    if (net && net.ws && net.ws.readyState === 1) { if (cb) cb(); return; }
+    net = net || { imgs: {}, snaps: [], fd: {}, fh: {}, fl: {}, fx: [], room: null, mp: null, ls: 0, lk: '' };
+    const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host); net.ws = ws;
+    ws.onopen = () => { if (cb) cb(); else if (net.code && net.tok) nsend({ a: 'rejoin', code: net.code, tok: net.tok }); };
+    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m.t === 'dl') onNet(m); };
+    ws.onclose = () => { if (net && net.ws === ws && coopOn && net.code && net.tok) { coopMsg('Conexión perdida; reconectando…'); setTimeout(() => { if (coopOn && net && net.ws === ws) netOpen(); }, 1500); } };
+  }
+  const saveRoom = () => store.set('ada-duelo-room', net && net.code && net.tok ? JSON.stringify({ code: net.code, tok: net.tok }) : '');
+  function coopOpen() { coopOn = true; showOnly('ovCoop'); $('coopMenu').style.display = net && net.code ? 'none' : 'flex'; $('coopLobby').style.display = net && net.code ? 'flex' : 'none'; }
+  function coopLeave() { nsend({ a: 'leave' }); if (net) { net.code = net.tok = null; net.room = null; } saveRoom(); coopOn = false; run = false; showOnly('ovStart'); }
+  function onNet(m) {
+    if (m.a === 'err') { coopMsg(m.m); return; }
+    if (m.a === 'joined') { net.code = m.code; net.tok = m.tok; net.pid = m.pid; saveRoom(); coopMsg(''); return; }
+    if (m.a === 'gone' || m.a === 'left') { net.code = net.tok = null; net.room = null; saveRoom(); if (m.a === 'gone') { coopOpen(); coopMsg('Esa sala ya no existe.'); } return; }
+    if (m.a === 'room') {
+      net.room = m; net.pid = m.pid;
+      for (const q of m.pls) if (q.img && (!net.imgs[q.id] || net.imgs[q.id].src !== q.img)) { const im = new Image(); im.src = q.img; net.imgs[q.id] = im; } else if (!q.img) delete net.imgs[q.id];
+      if (m.phase === 'lobby') { run = false; coopOn = true; showOnly('ovCoop'); lobbyUi(); }
+      else if (m.phase === 'over' && m.res) { run = false; coopEnd(m); }
+      return;
+    }
+    if (m.a === 'init') {
+      coopOn = true; net.me = m.me; net.snaps = []; net.fd = {}; net.fh = {}; net.fl = {}; net.fx = []; net.mp = null; net.lk = ''; net.upKey = '';
+      for (const f of m.nf) net.fd[f.id] = f;
+      s = { W: m.W, H: m.H, n: m.n, t: 0, phase: 'wave', wave: 0, kills: 0, over: false, pls: [], foes: [], shots: [], tele: [], fx: [], pend: 0, pl: { id: m.me, x: m.W / 2, y: m.H / 2, hp: 1, mhp: 1, fx: 1, fy: 0, hurt: 0, reach: 1.7, dashCd: 0, spinCd: 0, inv: 0, down: false, rev: 0 } };
+      showOnly(null); resize(); if (!run) { run = true; last = performance.now(); requestAnimationFrame(loopNet); } else last = performance.now();
+      return;
+    }
+    if (m.a === 's' && s && net.snaps) onSnap(m);
+  }
+  function lobbyUi() {
+    const r = net.room, host = r.host === r.pid; $('coopMenu').style.display = 'none'; $('coopLobby').style.display = 'flex';
+    $('lCode').textContent = r.code;
+    $('lPls').innerHTML = r.pls.map(q => `<div class="pc ${q.on ? '' : 'off'}">${q.img ? `<img src="${q.img}" alt="">` : '<div style="font-size:40px;height:76px;line-height:76px">🛡️</div>'}<b>${q.host ? '👑 ' : ''}${q.name.replace(/[<>&]/g, '')}</b></div>`).join('');
+    $('lDiff').innerHTML = Object.keys(D.DIFFS).map(k => `<button class="go ${k === r.diff ? '' : 'gb2'}" data-k="${k}" style="padding:7px 11px;font-size:14px" ${host ? '' : 'disabled'}>${D.DIFFS[k].n}</button>`).join('');
+    $('lStart').style.display = host ? '' : 'none'; $('lStart').disabled = false;
+    $('lWait').textContent = host ? (r.pls.length < 2 ? 'Puedes empezar solo, pero lo bueno es esperar a tus amigos.' : r.pls.length + ' jugadores listos. Los enemigos son más y algo más duros según cuántos sean.') : 'Esperando a que el anfitrión empiece…';
+  }
+  function coopEnd(m) {
+    const r = m.res, host = m.host === m.pid, mv = r.pls.slice().sort((a, b) => b.dealt - a.dealt)[0];
+    $('endTxt').innerHTML = `Llegaron a la <b>oleada ${r.wave}</b> en ${D.DIFFS[r.diff] ? D.DIFFS[r.diff].n : ''} y derrotaron a ${r.kills} enemigos.<table class="res"><tr><th></th><th>💀</th><th>⚔️ daño</th></tr>${r.pls.map(q => `<tr><td>${q === mv ? '⭐ ' : ''}${q.name.replace(/[<>&]/g, '')}</td><td>${q.kills}</td><td>${q.dealt}</td></tr>`).join('')}</table>` + (host ? '' : '<br>Esperando al anfitrión para otra partida…');
+    $('againBtn').style.display = host ? '' : 'none'; $('againBtn').textContent = 'Otra partida'; $('menuBtn').textContent = 'Salir de la sala'; showOnly('ovEnd'); $('ovEnd').querySelector('h1').textContent = 'Fin de la partida';
+    const k = 'ada-duelo-coop-best'; if (r.wave > (+store.get(k) || 0)) store.set(k, String(r.wave));
+  }
+  function onSnap(m) {
+    m.rt = performance.now(); const sn = net.snaps; sn.push(m); if (sn.length > 8) sn.shift();
+    for (const f of m.nf) net.fd[f.id] = f;
+    for (const e of m.ev) net.fx.push(e);
+    const live = {}; for (const r of m.f) { live[r[0]] = 1; const h = net.fh[r[0]]; if (h !== undefined && r[3] < h) net.fl[r[0]] = m.rt + 120; net.fh[r[0]] = r[3]; }
+    for (const id in net.fh) if (!live[id]) { delete net.fh[id]; delete net.fd[id]; delete net.fl[id]; }
+    if (!net.mp) { const me = m.p.find(r => r[0] === net.me); if (me) net.mp = { x: me[1], y: me[2], dashT: 0, dx: 1, dy: 0, ld: 0 }; }
+    if (m.ph === 'upgrade') {
+      $('ovUp').style.display = 'flex'; $('upP').textContent = m.up ? 'Elige una mejora (' + m.ut + ' s):' : 'Esperando a tus aliados (' + m.ut + ' s)…'; $('upH').textContent = '¡Oleada superada!';
+      const key = m.up ? m.up.join() : '';
+      if (key !== net.upKey) { net.upKey = key; $('cards').innerHTML = m.up ? m.up.map((id, i) => { const o = D.UPS.find(u => u.id === id) || { e: '?', n: id, d: '' }; return `<div class="card" data-i="${i}"><div class="e">${o.e}</div><b>${o.n}</b><span>${o.d}</span></div>`; }).join('') : ''; atkTouch = false; inp.mx = inp.my = 0; }
+    } else if ($('ovUp').style.display === 'flex') { $('ovUp').style.display = 'none'; net.upKey = ''; }
+  }
+  function sendInput(now) {
+    const mx = Math.round(inp.mx * 20) / 20, my = Math.round(inp.my * 20) / 20, atk = inp.atk ? 1 : 0, d = inp.dash ? 1 : 0, sp = inp.spin ? 1 : 0, key = mx + ',' + my + ',' + atk;
+    if (d || sp || (key !== net.lk && now - net.ls > 45) || now - net.ls > 250) { nsend({ a: 'in', mx, my, atk, d, sp }); net.lk = key; net.ls = now; }
+  }
+  function predict(dt) { // tu héroe se mueve al instante en tu pantalla; el servidor decide lo demás
+    const mp = net.mp, sn = net.snaps[net.snaps.length - 1]; if (!mp || !sn) return;
+    const row = sn.p.find(r => r[0] === net.me); if (!row) return;
+    if (row[8]) { mp.x = row[1]; mp.y = row[2]; mp.dashT = 0; return; }
+    let mx = inp.mx, my = inp.my; const ml = Math.hypot(mx, my); if (ml > 1) { mx /= ml; my /= ml; }
+    const now = performance.now();
+    if (inp.dash && mp.dashT <= 0 && row[10] <= 0.05 && now - mp.ld > 600) { mp.dashT = 0.18; mp.ld = now; mp.dx = ml > .15 ? mx / ml : row[5]; mp.dy = ml > .15 ? my / ml : row[6]; }
+    if (mp.dashT > 0) { mp.dashT -= dt; mp.x += mp.dx * 14 * dt; mp.y += mp.dy * 14 * dt; } else { mp.x += mx * row[14] * dt; mp.y += my * row[14] * dt; }
+    mp.x = Math.max(.4, Math.min(s.W - .4, mp.x)); mp.y = Math.max(.4, Math.min(s.H - .4, mp.y));
+    const ex = row[1] - mp.x, ey = row[2] - mp.y, e = Math.hypot(ex, ey);
+    if (e > 2.5) { mp.x = row[1]; mp.y = row[2]; } else if (ml < .15 && mp.dashT <= 0) { const g = Math.min(1, dt * 6); mp.x += ex * g; mp.y += ey * g; }
+  }
+  function buildView(now, dt) { // mezcla las dos últimas fotos del servidor (≈110 ms de retraso) para que todo se vea fluido
+    const sn = net.snaps; if (!sn.length) return;
+    const rt = now - 110; let a = sn[0], b = sn[sn.length - 1];
+    for (let i = sn.length - 1; i > 0; i--) if (sn[i - 1].rt <= rt) { a = sn[i - 1]; b = sn[i]; break; }
+    const k = b.rt > a.rt ? Math.max(0, Math.min(1, (rt - a.rt) / (b.rt - a.rt))) : 1, lp = (u, v) => u + (v - u) * k;
+    const pa = {}; for (const r of a.p) pa[r[0]] = r; const fa = {}; for (const r of a.f) fa[r[0]] = r;
+    s.pls = b.p.map(r => { const o = pa[r[0]] || r, mine = r[0] === net.me && net.mp; return { id: r[0], x: mine ? net.mp.x : lp(o[1], r[1]), y: mine ? net.mp.y : lp(o[2], r[2]), hp: r[3], mhp: r[4], fx: r[5], fy: r[6], inv: r[7], down: !!r[8], rev: r[9], dashCd: r[10], spinCd: r[11], hurt: r[12] ? 0.2 : 0, reach: r[13], spd: r[14], kills: r[15] }; });
+    s.pl = s.pls.find(p => p.id === net.me) || s.pl;
+    s.foes = []; for (const r of b.f) { const d = net.fd[r[0]]; if (!d) continue; const o = fa[r[0]] || r; s.foes.push({ id: r[0], k: d.k, sp: d.sp, nm: d.nm, w: d.w, tun: d.tun, r: d.r, boss: !!d.boss, mhp: d.mhp, hp: r[3], x: lp(o[1], r[1]), y: lp(o[2], r[2]), flash: (net.fl[r[0]] || 0) > now ? 1 : 0 }); }
+    s.shots = b.sh.map(q => ({ x: q[0], y: q[1] })); s.tele = b.te.map(q => ({ x: q[0], y: q[1], r: q[2], t: q[3] }));
+    for (const e of net.fx) e.t -= dt; net.fx = net.fx.filter(e => e.t > 0); s.fx = net.fx;
+    s.t = now / 1000; s.wave = b.w; s.kills = b.k; s.phase = b.ph;
+  }
+  function loopNet(now) {
+    if (!run || !coopOn) return;
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    kbd(); sendInput(now); predict(dt); buildView(now, dt); draw(); hud();
+    inp.dash = false; inp.spin = false;
+    requestAnimationFrame(loopNet);
+  }
+  $('coopBtn').onclick = () => { $('cName').value = store.get('ada-duelo-name') || (HERO_LOOK && HERO_LOOK.name) || ''; coopOpen(); coopMsg(''); };
+  $('coopBack').onclick = e => { e.preventDefault(); if (net && net.code) coopLeave(); coopOn = false; showOnly('ovStart'); };
+  const myName = () => { const n = $('cName').value.trim().slice(0, 14); if (n) store.set('ada-duelo-name', n); return n; };
+  const myImg = () => (HERO_LOOK && HERO_LOOK.img) || null;
+  $('cCreate').onclick = () => { const n = myName(); if (!n) return coopMsg('Escribe tu nombre'); coopMsg('Creando sala…'); netOpen(() => nsend({ a: 'create', name: n, img: myImg(), diff })); };
+  $('cJoin').onclick = () => { const n = myName(), c = $('cCode').value.trim().toUpperCase(); if (!n) return coopMsg('Escribe tu nombre'); if (c.length < 4) return coopMsg('Escribe el código de 4 letras'); coopMsg('Entrando…'); netOpen(() => nsend({ a: 'join', name: n, code: c, img: myImg() })); };
+  $('lStart').onclick = () => { $('lStart').disabled = true; nsend({ a: 'start', portrait: innerHeight > innerWidth * 1.1 }); };
+  $('lLeave').onclick = coopLeave;
+  $('lDiff').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) nsend({ a: 'cfg', diff: b.dataset.k }); });
+  $('lCopy').onclick = () => { const u = location.origin + '/duelo#' + (net && net.code || ''); try { navigator.clipboard.writeText(u); $('lCopy').textContent = '¡Copiado!'; } catch (e) { $('lCopy').textContent = u; } setTimeout(() => { $('lCopy').textContent = 'Copiar enlace'; }, 2000); };
+  $('cCode').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
+  const DUELO_VER = '1.88.1'; // ADA_BUILD:1.88.1
+  fetch('/api/version').then(r => r.json()).then(v => { // si esta copia es vieja, se actualiza sola una vez
+    if (v.version === DUELO_VER) { try { sessionStorage.removeItem('ada-purged'); } catch (e) {} return; }
+    let tried = false; try { tried = !!sessionStorage.getItem('ada-purged'); } catch (e) {}
+    if (!tried) { try { sessionStorage.setItem('ada-purged', '1'); } catch (e) {} (async () => { try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); } catch (e) {} location.replace('/duelo?r=' + Date.now()); })(); }
+    else $('whoami').textContent = 'Versión vieja guardada (v' + DUELO_VER + ', el servidor es v' + v.version + '). Revisa que public/duelo.html esté subido en la carpeta public.';
+  }).catch(() => {});
+  (function autoRejoin() { // si el celular se durmió o recargaste la página, vuelves a tu sala
+    let sv = null; try { sv = JSON.parse(store.get('ada-duelo-room') || 'null'); } catch (e) {}
+    const h = (location.hash || '').replace('#', '').toUpperCase();
+    if (sv && sv.code && sv.tok) { net = { imgs: {}, snaps: [], fd: {}, fh: {}, fl: {}, fx: [], room: null, mp: null, ls: 0, lk: '', code: sv.code, tok: sv.tok }; coopOpen(); coopMsg('Volviendo a tu sala…'); netOpen(); }
+    else if (/^[A-Z0-9]{4}$/.test(h)) { $('cName').value = store.get('ada-duelo-name') || (HERO_LOOK && HERO_LOOK.name) || ''; $('cCode').value = h; coopOpen(); }
+  })();
   function bar(x, y, w, f, col) { ctx.fillStyle = '#000a'; ctx.fillRect(x - w / 2, y, w, 5); ctx.fillStyle = col; ctx.fillRect(x - w / 2, y, w * Math.max(0, f), 5); }
   function draw() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, innerWidth, innerHeight);
@@ -114,20 +318,20 @@ a{color:#e6b450}
     for (let y = 0; y < s.H; y++) for (let x = 0; x < s.W; x++) { ctx.fillStyle = (x + y) % 2 ? '#3b3345' : '#352e3e'; ctx.fillRect(ox + x * T, oy + y * T, T + 1, T + 1); }
     ctx.strokeStyle = '#e6b450'; ctx.lineWidth = 3; ctx.strokeRect(ox, oy, T * s.W, T * s.H);
     for (const t of s.tele) { ctx.fillStyle = 'rgba(229,72,77,' + (0.2 + 0.3 * (1 - t.t / 0.9)) + ')'; ctx.beginPath(); ctx.arc(sx_(t.x), sy_(t.y), t.r * T, 0, 7); ctx.fill(); ctx.strokeStyle = '#e5484d'; ctx.lineWidth = 2; ctx.stroke(); }
-    const list = s.foes.map(f => ({ y: f.y, f })).concat([{ y: s.pl.y, p: 1 }]).sort((a, b) => a.y - b.y);
+    const list = s.foes.map(f => ({ y: f.y, f })).concat(s.pls.map(p => ({ y: p.y, p }))).sort((a, b) => a.y - b.y);
     for (const it of list) {
-      if (it.p) { const p = s.pl; ctx.fillStyle = '#0006'; ctx.beginPath(); ctx.ellipse(sx_(p.x), sy_(p.y) + T * .3, T * .3, T * .1, 0, 0, 7); ctx.fill();
-        emoji('🛡️', sx_(p.x), sy_(p.y), T * .95, p.inv > 0 && Math.floor(s.t * 20) % 2 ? .45 : 1); ctx.fillStyle = '#e6b450'; ctx.beginPath(); ctx.arc(sx_(p.x + p.fx * .55), sy_(p.y + p.fy * .55), T * .07, 0, 7); ctx.fill(); }
+      if (it.p) drawPl(it.p);
       else { const f = it.f, d = D.FOES[f.k]; ctx.fillStyle = '#0006'; ctx.beginPath(); ctx.ellipse(sx_(f.x), sy_(f.y) + f.r * T * .8, f.r * T, f.r * T * .3, 0, 0, 7); ctx.fill();
-        emoji(d.e, sx_(f.x), sy_(f.y), T * (f.boss ? 2.2 : f.r * 3.2), f.flash > 0 ? .5 : 1); bar(sx_(f.x), sy_(f.y) - f.r * T - 10, f.r * T * 2, f.hp / f.mhp, f.boss ? '#e6b450' : '#e5484d'); }
+        { const sz = T * (f.boss ? 2.6 : f.r * 3.4), dyn = f.tun ? { T: f.tun, t: dark(f.tun, .6) } : null; if (!sprite(f.w ? [f.sp, f.w] : [f.sp], sx_(f.x), sy_(f.y) - sz * .1, sz, dyn, f.x > s.pl.x, f.flash > 0 ? .5 : 1)) emoji(d.e, sx_(f.x), sy_(f.y), sz, f.flash > 0 ? .5 : 1); } bar(sx_(f.x), sy_(f.y) - (f.boss ? T * 1.45 : f.r * T * 1.7 + 4), f.boss ? T * 1.6 : Math.max(T * .7, f.r * T * 2), f.hp / f.mhp, f.boss ? '#e6b450' : '#e5484d'); }
     }
     ctx.fillStyle = '#ffb84d'; for (const q of s.shots) { ctx.beginPath(); ctx.arc(sx_(q.x), sy_(q.y), T * .13, 0, 7); ctx.fill(); }
     for (const e of s.fx) {
-      if (e.k === 'slash') { ctx.strokeStyle = 'rgba(255,255,255,' + e.t / 0.14 + ')'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(sx_(e.x), sy_(e.y), s.pl.reach * T * .85, e.a - 1.2, e.a + 1.2); ctx.stroke(); }
+      if (e.k === 'slash') { ctx.strokeStyle = 'rgba(255,255,255,' + e.t / 0.14 + ')'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(sx_(e.x), sy_(e.y), (e.r || s.pl.reach) * T * .85, e.a - 1.2, e.a + 1.2); ctx.stroke(); }
       else if (e.k === 'spin') { ctx.strokeStyle = 'rgba(230,180,80,' + e.t / 0.3 + ')'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(sx_(e.x), sy_(e.y), 2.4 * T * (1.2 - e.t), 0, 7); ctx.stroke(); }
       else if (e.k === 'boom') { ctx.fillStyle = 'rgba(255,200,120,' + e.t * 2 + ')'; ctx.beginPath(); ctx.arc(sx_(e.x), sy_(e.y), T * (e.big ? 1.6 : .6) * (1.3 - e.t), 0, 7); ctx.fill(); }
       else if (e.k === 'num') { ctx.font = 'bold ' + Math.floor(T * .5) + 'px system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = e.red ? '#ff6b6b' : '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 3; const y = sy_(e.y) - (0.7 - e.t) * T; ctx.strokeText(e.v, sx_(e.x), y); ctx.fillText(e.v, sx_(e.x), y); }
     }
+    chips();
     if (s.pl.hurt > 0) { ctx.fillStyle = 'rgba(229,72,77,' + s.pl.hurt * 1.2 + ')'; ctx.fillRect(0, 0, innerWidth, innerHeight); }
     if (s.phase === 'wave' && s.wave > 0 && s.t < 1e9 && !s.foes.length && !s.pend) { ctx.font = 'bold 26px Georgia'; ctx.fillStyle = '#e6b450'; ctx.textAlign = 'center'; ctx.fillText('¡Prepárate!', innerWidth / 2, oy + T * s.H / 2); }
   }
