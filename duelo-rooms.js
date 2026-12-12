@@ -25,13 +25,13 @@ function pushRoom(room) { // lista de jugadores y ajustes (sala de espera y fina
 }
 function desc(f) { return { id: f.id, k: f.k, sp: f.sp, nm: f.nm, w: f.w, tun: f.tun, r: f.r, mhp: f.mhp, boss: f.boss ? 1 : 0 }; }
 function initMsg(room, p) {
-  const s = room.s;
+  const s = room.s; p.sent = new Set(s.foes.map(f => f.id)); // el mensaje de inicio lleva a todos los enemigos actuales
   return { t: 'dl', a: 'init', W: s.W, H: s.H, n: s.n, me: p.id, diff: s.diff, pls: roster(room), nf: s.foes.map(desc) };
 }
 function snapshot(room, p, full) {
-  const s = room.s, nf = [];
-  for (const f of s.foes) if (full || !room.sent.has(f.id)) { nf.push(desc(f)); room.sent.add(f.id); }
-  if (room.sent.size > 400) { const live = new Set(s.foes.map(f => f.id)); for (const id of [...room.sent]) if (!live.has(id)) room.sent.delete(id); }
+  const s = room.s, nf = [], sent = p.sent || (p.sent = new Set()); // cada jugador lleva su propia cuenta de qué enemigos ya conoce
+  for (const f of s.foes) if (full || !sent.has(f.id)) { nf.push(desc(f)); sent.add(f.id); }
+  if (sent.size > 400) { const live = new Set(s.foes.map(f => f.id)); for (const id of [...sent]) if (!live.has(id)) sent.delete(id); }
   const me = s.pls[p.id];
   return {
     t: 'dl', a: 's', tm: r2(s.t), w: s.wave, ph: s.phase, k: s.kills, ut: Math.ceil(s.upT > 0 ? s.upT : 0),
@@ -47,7 +47,7 @@ function broadcastSnap(room) {
 }
 function startRoom(room, portrait) {
   const n = room.pls.length;
-  room.s = D.create(undefined, !!portrait, room.diff, n); room.ev = []; room.s.ev = room.ev; room.sent = new Set(); room.phase = 'play'; room.res = null; room.acc = 0; room.last = Date.now(); room.tickN = 0;
+  room.s = D.create(undefined, !!portrait, room.diff, n); room.ev = []; room.s.ev = room.ev; room.phase = 'play'; room.res = null; room.acc = 0; room.last = Date.now(); room.tickN = 0;
   room.pls.forEach((p, i) => { p.id = i; p.inp = { mx: 0, my: 0, atk: false, dash: false, spin: false }; });
   for (const p of room.pls) if (p.c) send(p.c, initMsg(room, p));
   pushRoom(room);
@@ -94,7 +94,7 @@ function handle(c, m) {
       let r;
       if (a === 'create') {
         if (rooms.size >= MAX_ROOMS) return send(c, { t: 'dl', a: 'err', m: 'Hay demasiadas salas abiertas ahora mismo' }), true;
-        r = { code: newCode(), pls: [], host: 0, phase: 'lobby', diff: D.DIFFS[m.diff] ? m.diff : 'normal', s: null, ev: [], sent: new Set(), res: null, created: Date.now() };
+        r = { code: newCode(), pls: [], host: 0, phase: 'lobby', diff: D.DIFFS[m.diff] ? m.diff : 'normal', s: null, ev: [], res: null, created: Date.now() };
         rooms.set(r.code, r);
       } else {
         r = rooms.get(clean(m.code, 8).toUpperCase());

@@ -29,6 +29,10 @@ Sin dependencias: solo Node.js 18+ (`npm start`). El cliente es una página web 
 - Niebla de guerra: solo ves lo que tus unidades y ciudades alcanzan a ver.
 - Ganas siendo el último en pie, o por puntos si pusiste límite de turnos.
 
+## v1.89.1 — Duelo cooperativo: el segundo jugador veía pocos enemigos
+
+El servidor enviaba la ficha de cada enemigo nuevo solo al primer jugador de la sala; los demás recibían su posición pero no su aspecto, y el cliente no dibujaba esos enemigos (aunque sí podían golpearlos y recibir daño). Ahora cada jugador lleva su propia cuenta de enemigos conocidos. `test/features64.js` comprueba que A, B y C reciben los datos de todos los enemigos que ven. Archivos: `duelo-rooms.js` (raíz) y los de `public` (solo cambia la versión).
+
 ## Varias partidas y menú principal
 
 - Puedes tener **varias partidas a la vez** (cada una con su código). En el menú, *Tus partidas* muestra el estado de cada una: en sala, turno actual, si **te toca jugar**, si ya terminaste, si un bot juega por ti, cuánto falta para que cierre el turno, o si terminó.
@@ -1093,4 +1097,12 @@ Ampliación del modo Coliseo (v1.83.0). El botón del modo ahora tiene tres pest
 - Cada archivo del cliente (`public/index.html`, `public/duelo.html`, `public/duelo.js`) lleva su versión (`ADA_BUILD:x.y.z`). Abre **`/api/version`** en el navegador: además de la versión del servidor muestra la de cada uno de esos archivos; si alguno no coincide, no se subió bien (recuerda que van **dentro de la carpeta `public`**).
 - Si el servidor tiene todo nuevo pero el celular guardó la copia vieja de la app, se **actualiza sola una vez** (borra la copia guardada y recarga). Si aun así no coincide, la pantalla de inicio avisa qué archivos están viejos en el servidor, o muestra el botón «Actualizar ahora».
 - El service worker renueva su copia guardada (`ada-app-v2`).
+
+## v1.89.0 — Preparando mundos enormes (servidor y dibujo)
+
+Primer paso para usar un mapa grande (por ejemplo uno de Azgaar) en el Mundo abierto. Todavía no cambia el tamaño de los mundos de la partida: prepara el motor y el cliente.
+
+- **Turnos mucho más rápidos en mapas grandes.** El índice de posiciones (quién está en cada casilla) se rehacía entero tras cada movimiento de cada criatura; ahora se actualiza en el mismo paso. Medido con un mundo de 3 jugadores: **800×400 casillas: 749 ms → 37 ms por turno** (y crearlo 1,2 s → 0,5 s); 500×250: 103 ms → 13 ms; 220×220: 22 ms → 6 ms. Se comprobó que **la partida resultante es idéntica** (mismo estado tras 60 turnos con la misma semilla, antes y después) y `test/features67.js` compara el índice con uno rehecho desde cero en el mundo abierto, el clásico y la Ciudadela.
+- **Dibujo del terreno por trozos.** Los mapas con más de ~14 millones de píxeles de caché (más de ~220×220) ya no usan un lienzo único (que sobrepasa el límite de los móviles): el suelo se guarda en trozos de 32×32 casillas que solo se dibujan si se ven (máx. 48 en memoria) y la niebla se pinta en vivo agrupando casillas seguidas. Con un mapa de 500×250 de prueba, cada cuadro pasó de ~17,6 ms a ~1,8 ms en el zoom más alejado. Los mapas pequeños siguen igual que siempre.
+- Pendiente para el mundo enorme: enviar el mapa en formato corto (hoy se manda entero en cada actualización) y el importador del JSON de Azgaar.
 

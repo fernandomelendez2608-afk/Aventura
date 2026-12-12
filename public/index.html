@@ -2292,8 +2292,36 @@ function tcFog() {
   for (let y = 0; y < hh; y++) for (let x = 0; x < w; x++) { const k = y * w + x; if (S.terr[k] !== '?' && S.vis[k] === '0') cx.fillRect(x * cz, y * cz, cz, cz); }
   return c;
 }
-function tcGet(fr) { // devuelve {c, fog} o null si el mapa es demasiado grande para cachear
-  const w = S.w, hh = S.h0 || S.h; if (w * hh * TCZ * TCZ > 14e6) return null;
+/* Mapas grandes (mundo abierto de v1.89): en vez de un lienzo único (que pasaría del límite de los móviles) el suelo se guarda en trozos de 32×32 casillas
+   que se dibujan solo cuando se ven, con un máximo de lienzos en memoria. La niebla se pinta en vivo, agrupando casillas seguidas. */
+const TCH = 32, TCH_MAX = 48, TCK = { terr: null, sig: '', m: new Map() };
+function tcChunk(cx, cy, fr) {
+  const key = cx + ',' + cy + ',' + fr, hit = TCK.m.get(key); if (hit) { TCK.m.delete(key); TCK.m.set(key, hit); return hit; } // el último usado queda al final
+  const w = S.w, hh = S.h0 || S.h, x0 = cx * TCH, y0 = cy * TCH, x1 = Math.min(w, x0 + TCH), y1 = Math.min(hh, y0 + TCH), cz = TCZ;
+  const c = document.createElement('canvas'); c.width = (x1 - x0) * cz; c.height = (y1 - y0) * cz; const g2 = c.getContext('2d'), save = ctx; ctx = g2;
+  try {
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      const t = S.terr[y * w + x], px = (x - x0) * cz, py = (y - y0) * cz;
+      if ('gfhmdw'.includes(t)) { g2.imageSmoothingEnabled = false; g2.drawImage(tileImg(t, (tileVar(x, y) >> 4) % 3, (fr + x + y) & 1), px, py, cz + .5, cz + .5); }
+      else { g2.fillStyle = TCOL[t] || TCOL['?']; g2.fillRect(px, py, cz + .5, cz + .5); }
+    }
+  } finally { ctx = save; }
+  TCK.m.set(key, c); while (TCK.m.size > TCH_MAX) TCK.m.delete(TCK.m.keys().next().value);
+  return c;
+}
+function tcChunksSync() { // si cambió el terreno, solo se tiran los trozos donde algo cambió (p. ej. casillas recién exploradas)
+  const sig = tcSig(); if (TCK.terr === S.terr && TCK.sig === sig) return;
+  const old = TCK.terr, w = S.w, hh = S.h0 || S.h;
+  if (TCK.sig !== sig || !old || old.length !== S.terr.length) TCK.m.clear();
+  else for (const key of [...TCK.m.keys()]) {
+    const [cx, cy] = key.split(','), x0 = cx * TCH, y0 = cy * TCH, n = Math.min(w, x0 + TCH) - x0, y1 = Math.min(hh, y0 + TCH);
+    for (let y = y0; y < y1; y++) if (old.substr(y * w + x0, n) !== S.terr.substr(y * w + x0, n)) { TCK.m.delete(key); break; }
+  }
+  TCK.terr = S.terr; TCK.sig = sig;
+}
+function tcGetChunked() { if (S.ct) return null; tcChunksSync(); return { chunked: true }; } // la Ciudadela usa su propio dibujo y su mapa es pequeño
+function tcGet(fr) { // devuelve {c, fog} (un solo lienzo), {chunked} (por trozos) o null
+  const w = S.w, hh = S.h0 || S.h; if (w * hh * TCZ * TCZ > 14e6) return tcGetChunked();
   const sig = tcSig();
   if (TC.terr !== S.terr || TC.sig !== sig) { TC.terr = S.terr; TC.sig = sig; TC.cv = [null, null]; TC.vis = null; }
   if (!TC.cv[fr]) TC.cv[fr] = tcBuild(fr);
@@ -2308,7 +2336,15 @@ function draw() {
   const y0 = Math.max(0, Math.floor((0 - oy) / z)), y1 = Math.min(S.h - 1, Math.floor((H - oy) / z));
   const bossTiles = y1 >= (S.h0 || S.h) ? S.cre.filter(c => c.boss && c.y >= (S.h0 || S.h)) : null;
   const hDg = S.h0 || S.h, tcc = z <= 28 ? tcGet((Date.now() / 700 | 0) & 1) : null; let yS = y0;
-  if (tcc && y0 < hDg) { // suelo del mapa: una sola copia desde la caché; solo se dibujan en vivo las puertas animadas y las mazmorras
+  if (tcc && tcc.chunked && y0 < hDg) { // mapa grande: se copian solo los trozos visibles y la niebla se pinta en vivo por tramos
+    const yy1 = Math.min(y1, hDg - 1), fr = (Date.now() / 700 | 0) & 1; ctx.imageSmoothingEnabled = false;
+    for (let cy = Math.floor(y0 / TCH); cy <= Math.floor(yy1 / TCH); cy++) for (let cx = Math.floor(x0 / TCH); cx <= Math.floor(x1 / TCH); cx++) {
+      const ch = tcChunk(cx, cy, fr); ctx.drawImage(ch, ox + cx * TCH * z, oy + cy * TCH * z, ch.width / TCZ * z + .5, ch.height / TCZ * z + .5);
+    }
+    ctx.fillStyle = 'rgba(5,7,12,.5)';
+    for (let y = y0; y <= yy1; y++) { let run = -1; for (let x = x0; x <= x1 + 1; x++) { const f = x <= x1 && S.terr[y * S.w + x] !== '?' && S.vis[y * S.w + x] === '0'; if (f && run < 0) run = x; else if (!f && run >= 0) { ctx.fillRect(ox + run * z, oy + y * z, (x - run) * z + .5, z + .5); run = -1; } } }
+    yS = Math.max(y0, hDg);
+  } else if (tcc && y0 < hDg) { // suelo del mapa: una sola copia desde la caché; solo se dibujan en vivo las puertas animadas y las mazmorras
     const yy1 = Math.min(y1, hDg - 1), sx = x0 * TCZ, sy = y0 * TCZ, sw = (x1 - x0 + 1) * TCZ, sh = (yy1 - y0 + 1) * TCZ; ctx.imageSmoothingEnabled = false;
     ctx.drawImage(tcc.c, sx, sy, sw, sh, ox + x0 * z, oy + y0 * z, (x1 - x0 + 1) * z, (yy1 - y0 + 1) * z);
     if (S.ct) for (let y = y0; y <= yy1; y++) for (let x = x0; x <= x1; x++) if (S.terr[y * S.w + x] === 'O') drawCitadelTiles('O', x, y, ox + x * z, oy + y * z, z, y * S.w + x);
@@ -2543,7 +2579,7 @@ $('nChat').onclick = () => { openSheet('chat'); chatMark(); chatBadge(); };
 $('sheet').addEventListener('keydown', e => { if (e.target && e.target.id === 'chIn' && e.key === 'Enter') { e.preventDefault(); chatSend(); } });
 $('nSnd').textContent = sndOn ? '🔊' : '🔇';
 $('nSnd').onclick = () => { sndOn = !sndOn; try { localStorage.setItem('ada_snd', sndOn ? '1' : '0'); } catch (e) {} $('nSnd').textContent = sndOn ? '🔊' : '🔇'; if (sndOn) sfx('turn'); toast(sndOn ? 'Sonido activado' : 'Sonido desactivado'); };
-const CLIENT_VER = '1.88.1'; // ADA_BUILD:1.88.1 (debe coincidir con package.json; lo comprueba npm test)
+const CLIENT_VER = '1.89.1'; // ADA_BUILD:1.89.1 (debe coincidir con package.json; lo comprueba npm test)
 async function adaPurge() { // tira la copia guardada de la app y recarga con lo último del servidor
   try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
   location.replace('/?r=' + Date.now());

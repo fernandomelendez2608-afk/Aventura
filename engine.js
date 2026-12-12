@@ -338,6 +338,16 @@ function botDiplomacy(g) {
 
 /* ---------- utilidades de estado ---------- */
 function touch(g) { g._v = (g._v || 0) + 1; }
+/* El índice de posiciones (idx) se rehacía entero tras cada cambio; en mundos grandes (miles de criaturas) eso era lo que más tardaba.
+   Estas funciones cambian el estado y dejan el índice al día en el mismo paso, sin rehacerlo (v1.89). */
+const ixOK = g => !!(g._ix && g._iv === g._v);
+function touchKeep(g) { const ok = ixOK(g); g._v = (g._v || 0) + 1; if (ok) g._iv = g._v; } // cambio que no mueve ni crea ni quita nada (vida, estados)
+function moveCreature(g, c, x, y) {
+  const ok = ixOK(g), w = g.map.w;
+  if (ok) { const o = c.y * w + c.x; if (g._ix.C.get(o) === c) g._ix.C.delete(o); }
+  c.x = x; c.y = y; g._v = (g._v || 0) + 1;
+  if (ok) { g._ix.C.set(y * w + x, c); g._iv = g._v; }
+}
 function idx(g) {
   if (g._ix && g._iv === g._v) return g._ix;
   const w = g.map.w;
@@ -698,7 +708,7 @@ function spawnCreature(g, type, x, y, lv) {
   const d = S.CREATURES[type];
   const c = { id: g.nid++, t: type, x, y, hx: x, hy: y, lv: Math.min(lv, d.max), hp: 1, prov: null, hit: false };
   c.hp = cstats(c, g).mhp;
-  g.creatures.push(c); touch(g);
+  const ok = ixOK(g); g.creatures.push(c); g._v = (g._v || 0) + 1; if (ok) { g._ix.C.set(y * g.map.w + x, c); g._iv = g._v; }
   return c;
 }
 function dirText(g, pos) {
@@ -1913,7 +1923,8 @@ function rollDrops(g, c) {
   return out;
 }
 function removeCreature(g, c) {
-  g.creatures.splice(g.creatures.indexOf(c), 1); touch(g);
+  const ok = ixOK(g); g.creatures.splice(g.creatures.indexOf(c), 1); g._v = (g._v || 0) + 1;
+  if (ok) { const k = c.y * g.map.w + c.x; if (g._ix.C.get(k) === c) g._ix.C.delete(k); g._iv = g._v; }
   for (const o of g.creatures) if (o.prov === c.id) o.prov = null;
 }
 function killCreature(g, c, u) {
@@ -2704,7 +2715,7 @@ function splitCreature(g, c, d) { // mitosis: la baba se divide en dos más pequ
     const x = c.x + dx, y = c.y + dy, k = y * g.map.w + x; if ((!dx && !dy) || !inB(g, x, y) || ix.U.has(k) || ix.C.has(k) || ix.T.has(k)) continue;
     if (c.dg ? !dgFree(g, x, y) : !'gfhd'.includes(terrAt(g, x, y))) continue;
     const m = spawnCreature(g, c.t, x, y, c.lv); const half = Math.max(1, Math.ceil(c.hp / 2)); c.hp = half; m.hp = half; m.sp = (c.sp || 0) + 1; c.sp = m.sp; if (c.dg) m.dg = c.dg; if (c.tg) { m.tg = c.tg; m.ttl = c.ttl || 100; if (g.cw && g.cw.ids.includes(c.id)) g.cw.ids.push(m.id); }
-    ix.C.set(k, m); ev(g, `🟣 ¡${d.n} se divide en dos!`, null, 'hit'); touch(g); return true;
+    ix.C.set(k, m); ev(g, `🟣 ¡${d.n} se divide en dos!`, null, 'hit'); touchKeep(g); return true;
   }
   return false;
 }
@@ -2718,7 +2729,7 @@ function creaturesTurn(g) {
     const d = S.CREATURES[c.t];
     if (d.ab === 'llamado') queenCall(g, c, d);
     if (d.tp) blink(g, c, d);
-    if (d.rg) { const mh = cstats(c, g).mhp; if (c.hp < mh) { c.hp = Math.min(mh, c.hp + Math.round(mh * d.rg)); touch(g); } }
+    if (d.rg) { const mh = cstats(c, g).mhp; if (c.hp < mh) { c.hp = Math.min(mh, c.hp + Math.round(mh * d.rg)); touchKeep(g); } }
     if (d.au) { const bd = d.au.bn ? Math.max(1, Math.round(cs0(c, g).dmg * d.au.bn)) : 0; areaStatus(g, c, d.au.r, u => { if (d.au.s) u.sl = Math.max(u.sl || 0, d.au.s); if (d.au.pn) u.pn = Math.max(u.pn || 0, d.au.pn); if (d.au.dw) u.dw = Math.max(u.dw || 0, d.au.dw); if (bd && (!u.pz || u.pz.d < bd)) u.pz = { t: 2, d: bd }; }); }
     if (d.amb && !c.aw) { // emboscada: inmóvil hasta que una presa se acerca; si nadie llega en 20 turnos, se marchita
       if (g.units.some(u => !u.cart && cheb(u, c) <= 3 && !!u.dg === !!c.dg)) c.aw = true;
@@ -2760,7 +2771,7 @@ function creaturesTurn(g) {
           const inRange = dd <= cs.rng ? 0 : 1;
           if (!best || inRange < best.ir || (inRange === best.ir && (dd < best.dd || (dd === best.dd && v.c < best.c)))) best = { x, y, dd, c: v.c, ir: inRange };
         }
-        if (best && best.dd < dist) { c.x = best.x; c.y = best.y; touch(g); dist = best.dd; }
+        if (best && best.dd < dist) { moveCreature(g, c, best.x, best.y); dist = best.dd; }
         else if (c.tg || cheb(c, target) <= Math.max(cs.agg, 4)) { if (wallBreak(g, c, cs, target.x, target.y)) continue; }
       }
       if (dist <= cs.rng) {
@@ -2807,7 +2818,7 @@ function creaturesTurn(g) {
       const x = c.x + dir[0], y = c.y + dir[1];
       if (inB(g, x, y) && 'gfhd'.includes(terrAt(g, x, y)) && cheb({ x, y }, { x: c.hx, y: c.hy }) <= 5) {
         const ix = idx(g), k = y * g.map.w + x;
-        if (!ix.U.has(k) && !ix.C.has(k) && !ix.T.has(k)) { c.x = x; c.y = y; touch(g); }
+        if (!ix.U.has(k) && !ix.C.has(k) && !ix.T.has(k)) moveCreature(g, c, x, y);
       }
     }
   }

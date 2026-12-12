@@ -64,6 +64,8 @@ ok(room.s.pls[0].x > x0 + 2 && room.s.pls[1].x === 20 / 2 + 0 * 1.5 + (1 - 1) * 
 const snaps = A.sent.filter(m => m.a === 's'); ok(snaps.length >= 30, 'el servidor manda fotos del estado (' + snaps.length + ' en 3 s)');
 const s1 = snaps[snaps.length - 1]; ok(s1.p.length === 3 && Array.isArray(s1.f) && s1.p[0][0] === 0, 'cada foto trae a los héroes y a los enemigos');
 const ids = new Set(); let dup = 0; for (const m of snaps) for (const d of m.nf) { if (ids.has(d.id)) dup++; ids.add(d.id); } ok(ids.size > 0 && dup === 0, 'los datos fijos de cada enemigo se mandan una sola vez (' + ids.size + ' enemigos)');
+// cada jugador (no solo el primero) debe conocer a todos los enemigos que aparecen en sus fotos
+for (const [who, cc] of [['A', A], ['B', B], ['C', C]]) { const known = new Set(); let miss = 0, seen = 0; for (const m of cc.sent.filter(x => x.a === 'init' || x.a === 's')) { for (const d of (m.nf || [])) known.add(d.id); for (const r of (m.f || [])) { seen++; if (!known.has(r[0])) miss++; } } ok(seen > 0 && miss === 0, 'el jugador ' + who + ' recibe los datos de todos los enemigos que ve (' + seen + ' vistos, ' + miss + ' sin datos)'); }
 ok(JSON.stringify(s1).length < 3000, 'una foto pesa poco (' + JSON.stringify(s1).length + ' bytes)');
 ok(snaps.some(m => m.ev && m.ev.length), 'los golpes y números de daño viajan como eventos');
 // mejora por jugador en la sala
