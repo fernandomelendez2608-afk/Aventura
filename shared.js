@@ -383,6 +383,8 @@
       cost: [{ hierro: 8, hueso: 6 }, { acero: 6, hierro: 8 }] },
     atalaya:  { n: 'Atalaya', e: '🔭', d: '+2 casillas de visión por nivel alrededor de la ciudad.',
       cost: [{ cuero: 6, hueso: 6, hierro: 2 }, { hierro: 5, acero: 2, hueso: 6 }] },
+    hospital: { n: 'Hospital', e: '🏥', civ: true, d: 'Solo en Civilización. Cura 15% de la vida máxima por nivel cada turno a tus unidades que estén en la ciudad (nivel 2: 30%).',
+      cost: [{ cuero: 8, hueso: 8, hierro: 3 }, { hierro: 8, cuero: 8, hueso: 8 }] },
     taller:   { n: 'Taller del constructor', e: '🏗️', max: 2, d: 'Nv1: contrata un 👷 constructor (máx. 1 por ciudad) que traza carreteras (las unidades cruzan cada casilla de carretera por solo 0,5 de movimiento). Nv2: el constructor levanta 📦 estaciones de suministros: las ciudades con una estación cerca comparten el inventario.',
       cost: [{ hierro: 5, cuero: 6, hueso: 2 }, { hierro: 8, acero: 3, cuero: 8, hueso: 4 }] },
     asedio:   { n: 'Taller de asedio', e: '🛠️', max: 2, d: 'Nv1: construye 🐏 arietes (rompen murallas pegados a la ciudad). Nv2: también ☄️ catapultas (rompen murallas desde 3 casillas). Máx. 2 máquinas por ciudad. Solo con asedios activados.',
@@ -414,6 +416,24 @@ const GAR = { air: 1.75, n: 4, free: 2, cap: 6, perPlayer: 3, step: 0.15, near: 
     minDist: 4, maxCities: 12, maxUnits: 100, maxSettlers: 3, hold: 5, need: 4, sciCity: 2, sciCap: 2, rcost: 0.03, // rcost: +3% de coste por cada unidad que ya tienes
     eras: [{ n: 'Edad de Piedra', e: '🪨' }, { n: 'Edad del Bronce', e: '🟤' }, { n: 'Edad del Hierro', e: '⛓️' }, { n: 'Edad Media', e: '🏰' }],
     wpName: ['', 'Piedra', 'Bronce', 'Hierro', 'Acero'], arName: ['Sin armadura', 'Pieles', 'Escudos de madera', 'Cota de malla', 'Placas'], armor: [0, 3, 7, 13, 20],
+    // culturas (v1.96): los puntos de cultura que ganas cada turno se gastan en desbloquearlas y subirlas (6 niveles). lv = valor acumulado por nivel
+    cult: {
+      cost: [40, 90, 160, 260, 400, 600],
+      list: {
+        marcial:      { n: 'Marcial',       e: '⚔️', d: 'Daño de todas tus unidades',               key: 'dm',  fmt: '+{}% de daño',               lv: { dm: [.04, .08, .12, .16, .20, .24] } },
+        fortaleza:    { n: 'Fortaleza',     e: '🛡️', d: 'Vida de todas tus unidades',               key: 'hp',  fmt: '+{}% de vida',               lv: { hp: [.05, .10, .15, .20, .25, .30] } },
+        nomada:       { n: 'Nómada',        e: '🏃', d: 'Movimiento de tus unidades',                key: 'mv',  fmt: '+{} de movimiento',          lv: { mv: [0, 0, 1, 1, 1, 2] }, raw: 1 },
+        agraria:      { n: 'Agraria',       e: '🌾', d: 'Materiales que producen tus ciudades',      key: 'inc', fmt: '+{}% de materiales',         lv: { inc: [.06, .12, .18, .24, .30, .36] } },
+        sabia:        { n: 'Sabia',         e: '📚', d: 'Velocidad de investigación',                key: 'scp', fmt: '+{}% de investigación',      lv: { scp: [.06, .12, .18, .24, .30, .36] } },
+        artistica:    { n: 'Artística',     e: '🎭', d: 'Cultura que generas cada turno',            key: 'cul', fmt: '+{}% de cultura',            lv: { cul: [.08, .16, .24, .32, .40, .48] } },
+        constructora: { n: 'Constructora',  e: '🏗️', d: 'Costo de edificios, mejoras y carreteras',  key: 'bc',  fmt: '−{}% de costo de obras',     lv: { bc: [.05, .10, .15, .20, .25, .30] } },
+        reclutadora:  { n: 'Reclutadora',   e: '🏕️', d: 'Costo de reclutar unidades',                key: 'rc',  fmt: '−{}% de costo de reclutar',  lv: { rc: [.04, .08, .12, .16, .20, .24] } },
+        expansionista:{ n: 'Expansionista', e: '🌍', d: 'Radio del territorio de tus ciudades',      key: 'tr',  fmt: '+{} de radio de territorio', lv: { tr: [0, 0, 1, 1, 1, 2] }, raw: 1 },
+        sanadora:     { n: 'Sanadora',      e: '⚕️', d: 'Tus unidades se curan solas cada turno',    key: 'rg',  fmt: '+{}% de vida por turno',     lv: { rg: [.02, .04, .06, .08, .10, .12] } },
+        diplomatica:  { n: 'Diplomática',   e: '🕊️', d: 'Cultura por cada aliado (máx. 5 aliados)',  key: 'al',  fmt: '+{} de cultura por aliado',  lv: { al: [1, 2, 3, 4, 5, 6] }, raw: 1 },
+        prospectora:  { n: 'Prospectora',   e: '⛏️', d: 'Lo que producen tus puntos de interés',     key: 'py',  fmt: '+{}% de recursos y ruinas',  lv: { py: [.20, .40, .60, .80, 1.0, 1.2] } },
+      },
+    },
     // territorio (v1.91): la cultura de cada ciudad crece con los técnicos de su dueño y las unidades cercanas; con ella se ensancha su territorio
     terr: { base: 2, th: [0, 25, 75, 160, 300], tech: 0.5, pop: 0.25, popR: 3, popCap: 8 },
     // puntos de interés: producen cuando caen dentro de tu territorio (y tienes la tecnología necesaria)
@@ -437,6 +457,14 @@ const GAR = { air: 1.75, n: 4, free: 2, cap: 6, perPlayer: 3, step: 0.15, near: 
       alabardero:{ n: 'Alabardero',   e: '⚒️', k: 'hachabatalla', cost: { cuero: 3, hierro: 7 }, d: 'Golpe devastador' },
       arquerolargo:{ n: 'Arquero largo', e: '🎯', k: 'arcolargo', cost: { cuero: 5, hueso: 4, hierro: 4 }, d: 'Alcance 5' },
       esgrimista:{ n: 'Esgrimista',   e: '🤺', k: 'estoque',    cost: { cuero: 3, hierro: 5 }, d: 'Dos ataques por turno' },
+      asaltante:{ n: 'Asaltante',     e: '🗡️', k: 'daga',       cost: { cuero: 2, hueso: 2 }, d: 'Daga de sílex: barato y rápido (+1 movimiento), ignora 25% de defensa' },
+      chaman:   { n: 'Chamán',        e: '✨', k: 'varita',     cost: { cuero: 3, hueso: 5 }, d: 'Varita ritual: magia a 2 casillas que ignora 20% de defensa' },
+      domador:  { n: 'Domador',       e: '🪢', k: 'latigo',     cost: { cuero: 5, hueso: 3 }, d: 'Látigo: golpea a 2 casillas y se mueve más' },
+      samurai:  { n: 'Samurái',       e: '⛩️', k: 'katana',     cost: { cuero: 3, hierro: 6 }, d: 'Katana afilada: ignora 20% de defensa' },
+      hechicero:{ n: 'Hechicero',     e: '🔮', k: 'orbe',       cost: { cuero: 2, hueso: 5, hierro: 3 }, d: 'Orbe: magia a 3 casillas que ignora defensa' },
+      segador:  { n: 'Segador',       e: '🌾', k: 'guadana',    cost: { cuero: 3, hierro: 3 }, d: 'Guadaña de guerra: +30% de daño a enemigos heridos' },
+      archimago:{ n: 'Archimago',     e: '🪄', k: 'baston',     cost: { cuero: 3, hueso: 6, hierro: 5 }, d: 'Báculo arcano: magia a 3 casillas que ignora defensa' },
+      sanador:  { n: 'Sanador',       e: '✚',  k: 'baculosan',  cost: { cuero: 4, hueso: 4, hierro: 2 }, d: 'Cura a tus aliados a 3 casillas (gasta su ataque); hace poco daño a enemigos' },
     },
     // fx: wp = nivel de arma (1 piedra… 4 acero), ar = nivel de armadura, units = unidades que se pueden reclutar, bld = edificios, sci = ciencia extra por ciudad, inc = producción extra, hp = vida extra de todas las unidades
     techs: {
@@ -461,9 +489,17 @@ const GAR = { air: 1.75, n: 4, free: 2, cap: 6, perPlayer: 3, step: 0.15, near: 
       esgrima:    { era: 3, n: 'Escuela de esgrima',     e: '🤺', cost: 650, fx: { units: ['esgrimista'] }, d: 'Permite reclutar esgrimistas' },
       placas:     { era: 3, n: 'Armadura de placas',     e: '🛡️', cost: 700, fx: { ar: 4, hp: 0.1 }, d: 'Mejor armadura y +10% de vida para todas tus unidades' },
       universidad:{ era: 3, n: 'Universidades',          e: '🎓', cost: 750, fx: { sci: 3, inc: 0.1 }, d: '+3 de ciencia por ciudad y +10% de producción' },
+      cuchillos:  { era: 0, n: 'Cuchillos de sílex', e: '🗡️', cost: 45, fx: { units: ['asaltante'] }, d: 'Permite reclutar asaltantes' },
+      chamanismo: { era: 1, n: 'Chamanismo', e: '✨', cost: 130, fx: { units: ['chaman'] }, d: 'Permite reclutar chamanes' },
+      pastoreo:   { era: 1, n: 'Domesticación', e: '🪢', cost: 128, fx: { units: ['domador'] }, d: 'Permite reclutar domadores' },
+      bushido:    { era: 2, n: 'Código del guerrero', e: '⛩️', cost: 330, fx: { units: ['samurai'] }, d: 'Permite reclutar samuráis' },
+      alquimia:   { era: 2, n: 'Alquimia', e: '🔮', cost: 340, fx: { units: ['hechicero'] }, d: 'Permite reclutar hechiceros' },
+      levas:      { era: 2, n: 'Levas campesinas', e: '🌾', cost: 310, fx: { units: ['segador'] }, d: 'Permite reclutar segadores' },
+      arcano:     { era: 3, n: 'Saber arcano', e: '🪄', cost: 620, fx: { units: ['archimago'] }, d: 'Permite reclutar archimagos' },
+      medicina:   { era: 3, n: 'Medicina y hospitales', e: '✚', cost: 580, fx: { units: ['sanador'], bld: ['hospital'] }, d: 'Permite reclutar sanadores (curan a tus aliados a distancia) y construir hospitales (curan a las unidades dentro de la ciudad)' },
     },
   };
-  const BUILD_ORDER = ['herreria', 'cuartel', 'muralla', 'atalaya', 'iglesia', 'taller', 'asedio'];
+  const BUILD_ORDER = ['herreria', 'cuartel', 'muralla', 'atalaya', 'iglesia', 'taller', 'asedio', 'hospital'];
   // mundo abierto fase 2: regiones por peligro (según la distancia al centro), jefes mundiales, protección de novato y gremios
   const WORLD = { regions: [{ n: 'Tierras seguras', e: '🌿', to: 0.22, lv: 0.3, loot: 1 }, { n: 'Tierras medias', e: '🌲', to: 0.52, lv: 0.65, loot: 1.25 }, { n: 'Tierras salvajes', e: '🔥', to: 9, lv: 1, loot: 1.6 }],
     prot: 24, wb: { first: 24, every: 48, stay: 72, hpMul: 2.5, dmgMul: 1.25, reward: { alma: 6, escama: 3, hierro: 10, acero: 4 } }, guild: { max: 8, dist: 12, def: 2 } };
@@ -475,6 +511,31 @@ const GAR = { air: 1.75, n: 4, free: 2, cap: 6, perPlayer: 3, step: 0.15, near: 
   const ORDERS = { goto: { n: 'Ir a…', e: '📍' }, home: { n: 'Volver y depositar', e: '🏠' }, guard: { n: 'Vigilar', e: '🛡️' } };
 
   // ---- ajustes del mundo que elige el anfitrión ----
+  // ---- v1.97: 41 civilizaciones fijas, cada una con dos bonificaciones (la principal y una menor) ----
+  const NAT_FX = { // valor principal / menor, y cómo se describe
+    dm: [0.10, 0.05, 'de daño'], hp: [0.12, 0.06, 'de vida'], inc: [0.12, 0.06, 'de materiales de las ciudades'], scp: [0.12, 0.06, 'de investigación'],
+    cul: [0.15, 0.08, 'de cultura por turno'], bc: [0.15, 0.08, 'menos coste de construir y mejorar'], rc: [0.12, 0.06, 'menos coste de reclutar'], py: [0.30, 0.15, 'de lo que rinden los puntos de interés'],
+    rg: [0.05, 0.025, 'de vida que se recupera por turno'], mv: [1, 1, 'de movimiento'], tr: [1, 1, 'de radio de territorio'], sci: [1, 1, 'de investigación por ciudad'], al: [1, 1, 'de cultura por turno por cada aliado'],
+  };
+  const NATIONS = [
+    ['egipcios', 'Egipcios', '🏺', 'bc', 'cul'], ['persas', 'Persas', '👑', 'mv', 'inc'], ['griegos', 'Griegos', '🏛️', 'scp', 'cul'], ['romanos', 'Romanos', '🦅', 'rc', 'dm'],
+    ['cartagineses', 'Cartagineses', '⚓', 'inc', 'tr'], ['mongoles', 'Mongoles', '🐎', 'mv', 'dm'], ['vikingos', 'Vikingos', '🛶', 'dm', 'hp'], ['aztecas', 'Aztecas', '☀️', 'dm', 'py'],
+    ['incas', 'Incas', '🏔️', 'hp', 'inc'], ['mayas', 'Mayas', '🌽', 'scp', 'inc'], ['chinos', 'Chinos', '🐉', 'scp', 'rc'], ['japoneses', 'Japoneses', '🌸', 'dm', 'rg'],
+    ['coreanos', 'Coreanos', '🐯', 'scp', 'bc'], ['indios', 'Indios', '🪔', 'inc', 'rg'], ['babilonios', 'Babilonios', '🌿', 'sci', 'bc'], ['sumerios', 'Sumerios', '📜', 'sci', 'inc'],
+    ['hititas', 'Hititas', '🛡️', 'hp', 'dm'], ['asirios', 'Asirios', '🏹', 'dm', 'rc'], ['fenicios', 'Fenicios', '⛵', 'inc', 'py'], ['celtas', 'Celtas', '🍀', 'hp', 'rg'],
+    ['germanos', 'Germanos', '🪓', 'dm', 'scp'], ['francos', 'Francos', '⚜️', 'rc', 'al'], ['iberos', 'Íberos', '🐂', 'hp', 'py'], ['etruscos', 'Etruscos', '🍷', 'cul', 'bc'],
+    ['escitas', 'Escitas', '🏇', 'mv', 'rc'], ['hunos', 'Hunos', '🔥', 'mv', 'tr'], ['arabes', 'Árabes', '🌙', 'mv', 'py'], ['otomanos', 'Otomanos', '🕌', 'rc', 'tr'],
+    ['bizantinos', 'Bizantinos', '✝️', 'hp', 'cul'], ['zulues', 'Zulúes', '🦁', 'dm', 'tr'], ['etiopes', 'Etíopes', '☕', 'hp', 'sci'], ['malies', 'Malíes', '💰', 'inc', 'cul'],
+    ['polinesios', 'Polinesios', '🌺', 'tr', 'rg'], ['maories', 'Maoríes', '🗿', 'dm', 'bc'], ['inuit', 'Inuit', '❄️', 'hp', 'bc'], ['siux', 'Siux', '🦬', 'mv', 'rg'],
+    ['iroqueses', 'Iroqueses', '🌲', 'al', 'rc'], ['apaches', 'Apaches', '🏜️', 'mv', 'hp'], ['tibetanos', 'Tibetanos', '🏯', 'rg', 'scp'], ['tailandeses', 'Tailandeses', '🐘', 'dm', 'cul'],
+    ['vietnamitas', 'Vietnamitas', '🎋', 'rc', 'hp'],
+  ].map(([id, n, e, a, b], i) => {
+    const fx = {}, txt = [];
+    for (const [k, j] of [[a, 0], [b, 1]]) { const D = NAT_FX[k], v = D[j]; fx[k] = (fx[k] || 0) + v; txt.push((Number.isInteger(v) ? '+' + v : '+' + Math.round(v * 1000) / 10 + (k === 'bc' || k === 'rc' ? '%' : '%')) + ' ' + D[2]); }
+    return { id, i, n, e, fx, txt };
+  });
+  const natOf = id => NATIONS.find(x => x.id === id) || null;
+
   const WORLD_OPTS = {
     mode:       { n: 'Modo de juego', def: 'normal', o: { normal: 'Normal', uno: 'Reto de una unidad: cada jugador (y bot) solo tiene 1 unidad y si cae queda eliminado', equipos: 'Por equipos: los jugadores se reparten al azar en equipos aliados (elige 2 o 5 equipos en el ajuste de abajo) y gana el último equipo en pie',
       mundo: 'Mundo abierto: mundo enorme y persistente para jugadores (sin bots). Se entra cuando quieras, no se recluta (solo crías), las ciudades sin tus unidades vuelven a ser neutrales y los monstruos salen de cualquier nivel',
@@ -866,7 +927,7 @@ const GAR = { air: 1.75, n: 4, free: 2, cap: 6, perPlayer: 3, step: 0.15, near: 
   return {
     CIT, DEFS, GAR, LETGO, PATROL_MAX, WALL, SKILLS, SKILL_ORDER, MATS, MAT_ORDER, TIER_NAMES, WM, AM, KINDS, WEAPON_KINDS, GEAR_KINDS, SLOTS, SLOT_NAMES, PACK,
     recipe, scrapRefund, itemValue, MAX_TIER, ENCHANT_STEPS, MAX_FX, REFORGE_COST, SET_BONUS, armorSet, itemName, tierName, RARITY, AFFIX, WEAPON_FX, ARMOR_FX, affixText, upgradeCost, ENCHANT_COST,
-    ptSeed, sexSeed, sexOf, DESIGN, cleanDesign, BAR, NPC, ARENA, COL, WORLD, WAVES, LAB, SIEGE, CART, HERO, KING, BOSS_IDS, DUNGEON, TEAM_E, STORY, CONVERT, VAMP, SUMMON, WORLD_OPTS, PRESETS, VICTORY, GEMS, GEM_IDS, GEM_LV, gemOf, gemFx, gemText, SOCKETS_BY_R, MAX_SOCKETS, SOCKET_STEPS, GEM_UP, CLASS_LV, SUB_LV, CLASSES, classMods, BUILDER, ROAD_COST, MAT_VAL, itemVal, INCOME, BUILDINGS, bMax, CHURCH, ANGEL, CITY_GUARD, BUILD_ORDER, BUILD_MAX, CIV, ORDERS,
+    ptSeed, sexSeed, sexOf, DESIGN, cleanDesign, BAR, NPC, ARENA, COL, WORLD, WAVES, LAB, SIEGE, CART, HERO, KING, BOSS_IDS, DUNGEON, TEAM_E, STORY, CONVERT, VAMP, SUMMON, WORLD_OPTS, NATIONS, natOf, PRESETS, VICTORY, GEMS, GEM_IDS, GEM_LV, gemOf, gemFx, gemText, SOCKETS_BY_R, MAX_SOCKETS, SOCKET_STEPS, GEM_UP, CLASS_LV, SUB_LV, CLASSES, classMods, BUILDER, ROAD_COST, MAT_VAL, itemVal, INCOME, BUILDINGS, bMax, CHURCH, ANGEL, CITY_GUARD, BUILD_ORDER, BUILD_MAX, CIV, ORDERS,
     SEASON_LEN, SEASONS, seasonIdx, DN, isNight, nightLeft, dayLeft, torchR, WEATHER, WEATHER_ORDER, TOURN, MERCH, ELITE_NAMES, SITES, PERS, BOT_LEVELS, PACTS, TERR, CREATURES, DIRS, cheb, reach,
   };
 });

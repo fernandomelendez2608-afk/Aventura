@@ -91,6 +91,7 @@
       if (m.t === 'push' || m.t === 'acc') return m.t === 'acc' ? [{ t: 'acc', a: m.a, err: 'Las cuentas necesitan conexión' }] : [];
       if (m.t === 'lobby') {
         if (g.status !== 'lobby') return [];
+        if (m.a === 'nat') { const er = E.civSetNation(g, bound.pid, String(m.id || '')); if (er) return [{ t: 'err', m: er }]; setLocal(g); save(g); state(); return out; }
         if (m.a === 'addbot') { if (!E.addBot(g, String(m.pers || ''))) return [{ t: 'err', m: 'No caben más jugadores' }]; }
         else if (m.a === 'remove') { const target = g.players.find(p => p.id === (m.id | 0)); if (!target || target.id === g.hostId) return []; E.removePlayer(g, target.id); }
         else if (m.a === 'cfg') {

@@ -37,7 +37,7 @@ civ.t = { bronce: 1 }; me.st.m.hierro = 0; turn(g); ok((me.st.m.hierro || 0) >= 
 // ruinas dan investigación
 const r = g.pois[0]; r.r = 'ruinas'; r.x = me.x + 3; r.y = me.y + 3; r.o = null; r.imp = 1; g.map.t = g.map.t.substring(0, r.y * g.map.w + r.x) + 'g' + g.map.t.substring(r.y * g.map.w + r.x + 1);
 civ.t = { escritura: 1 }; civ.cur = null; me.cul = 80; g._trk = null; turn(g); // primer turno: reclama
-civ.rp = 0; const sc = E.snapshot(g, 0).cv.sci; turn(g);
+g.players[0].auto = false; g.players[0].bot = false; civ.cl = {}; civ.cp = 0; civ.fx = E.civCalc(civ.t, civ.cl); civ.rp = 0; const sc = E.snapshot(g, 0).cv.sci; turn(g);
 ok(r.o === 0 && Math.round(civ.rp) === sc + 4, 'las ruinas dan +4 de investigación por turno (' + Math.round(civ.rp) + ' = ' + sc + ' + 4)');
 // territorio disputado: gana la ciudad más cercana, y a igual distancia la de más cultura
 const other = g.cities.find(c => c.owner === 1); other.x = me.x + 10; other.y = me.y; other.cul = 500; me.cul = 400;

@@ -46,6 +46,73 @@ Modo nuevo, más sencillo, tipo Civilization con las reglas de este mundo. Se el
 - **Bots**: investigan solos, reclutan lo mejor que pueden pagar, fundan ciudades y construyen.
 - Archivos: `shared.js` (`S.CIV`), `engine.js`, `public/index.html`; no hay archivos nuevos en la raíz. Prueba: `test/features68.js`.
 
+## v1.97.0 — Civilizaciones: 41 naciones fijas con bonificaciones
+
+- En el modo Civilización hay **41 civilizaciones fijas** (Egipcios, Persas, Griegos, Romanos, Mongoles, Vikingos, Aztecas, Incas, Chinos, Japoneses, Zulúes, Polinesios, Inuit…). Cada una tiene **dos bonificaciones** (una principal y una menor) que se suman a tecnologías y culturas: daño, vida, materiales, investigación, cultura, costes de construir o reclutar, movimiento, territorio, curación, puntos de interés o cultura por aliado.
+- En la sala aparece **🏛️ Tu civilización**: eliges a cuál reemplazas (o «Al azar»). Dos humanos no pueden elegir la misma. Los bots ocupan las demás, sin repetir, y se llaman como su civilización.
+- Al relevar a un bot en una partida empezada, heredas su civilización y ves sus bonos antes de ocuparlo. En la hoja 🔬 aparece tu civilización con sus bonos.
+- Pruebas: `test/features78.js`.
+
+## v1.96.2 — Sala de espera más clara
+
+- En los ajustes del anfitrión, cada opción se muestra solo en los modos donde sirve (p. ej. Civilización ya no enseña crías, protagonista ni torneos del Coliseo; el Coliseo no enseña asedios ni crías).
+- Un botón **👁️ Ver también los de otros modos** muestra todos los ajustes y otro los vuelve a ocultar; se recuerda en el celular.
+- Pruebas: `test/features77.js`.
+
+## v1.96.1 — Fronteras unidas
+
+- Las fronteras de Civilización ya no son un cuadrado por ciudad: cuando el territorio de dos ciudades del mismo país se toca o se solapa, se funden en una sola zona y solo se dibuja el borde exterior. Entre países distintos sigue marcándose la frontera (gana la ciudad más cercana).
+- Las fronteras ya crecían con la cultura de cada ciudad (v1.92) y con las culturas Expansionista/Artística (v1.96).
+- Pruebas: `test/features76.js`.
+
+## v1.96.0 — Civilización: 12 culturas de 6 niveles
+
+- La cultura que generas cada turno (1 + ½ por tecnología + ¼ por unidad cercana a cada ciudad) ahora también se acumula como **puntos de cultura** que gastas en el botón 🔬 → pestaña **🎭 Cultura**. Gastarlos no reduce el territorio de tus ciudades.
+- Cada cultura se desbloquea (nivel 1) y se sube hasta el nivel 6; cuestan 40 / 90 / 160 / 260 / 400 / 600 puntos por nivel (1 550 la cultura entera). Con el ritmo normal no llegarás a las 12 al máximo: hay que elegir.
+
+| Cultura | Beneficio (nivel 6) |
+|---|---|
+| ⚔️ Marcial | +24 % de daño |
+| 🛡️ Fortaleza | +30 % de vida |
+| 🏃 Nómada | +2 de movimiento (+1 en los niveles 3 y 6) |
+| 🌾 Agraria | +36 % de materiales de las ciudades |
+| 📚 Sabia | +36 % de investigación |
+| 🎭 Artística | +48 % de cultura por turno |
+| 🏗️ Constructora | −30 % de coste de edificios, mejoras y carreteras |
+| 🏕️ Reclutadora | −24 % de coste de reclutar |
+| 🌍 Expansionista | +2 de radio de territorio (+1 en los niveles 3 y 6) |
+| ⚕️ Sanadora | las unidades se curan 12 % de su vida por turno |
+| 🕊️ Diplomática | +6 de cultura por turno por cada aliado (máx. 5 aliados) |
+| ⛏️ Prospectora | +120 % de lo que dan los puntos de interés |
+
+- Los bots reparten sus puntos según su personalidad (militares: Marcial, Fortaleza…; científicos: Sabia, Agraria…; expansivos: Expansionista; diplomáticos: Diplomática).
+- Pruebas: `test/features75.js`.
+
+## v1.95.0 — Civilización: hospital y sanadores de bot más listos
+
+- **🏥 Hospital** (se desbloquea con «Medicina y hospitales»; solo en Civilización): cura **15 % de la vida máxima por nivel** cada turno (nivel 2: 30 %) a tus unidades que estén dentro de la ciudad. Cuesta cuero 8, hueso 8 y hierro 3 (nivel 2: hierro 8, cuero 8, hueso 8) y se ve como una casita blanca con cruz roja junto a la ciudad. Los bots también lo construyen.
+- **Sanadores de bot**: ya no pelean ni se lanzan al frente. Huyen si hay amenazas cerca, se quedan con el grupo y se acercan al aliado más herido para curarlo.
+- Pruebas: `test/features74.js`.
+
+## v1.94.0 — Civilización: 8 unidades nuevas (18 en total)
+
+Cada una se desbloquea con una tecnología nueva (29 tecnologías; todas las eras tienen al menos 6) y usa un arma que ya existía en el juego, cuyo daño sube con la investigación como el resto:
+
+| Era | Tecnología | Unidad | Arma / papel |
+|---|---|---|---|
+| Piedra | Cuchillos de sílex | 🗡️ Asaltante | daga: barato, +1 movimiento, ignora 25% de defensa |
+| Bronce | Chamanismo | ✨ Chamán | varita: magia a 2 casillas |
+| Bronce | Domesticación | 🪢 Domador | látigo: golpea a 2 casillas, +1 movimiento |
+| Hierro | Código del guerrero | ⛩️ Samurái | katana: ignora 20% de defensa |
+| Hierro | Alquimia | 🔮 Hechicero | orbe: magia a 3 casillas |
+| Hierro | Levas campesinas | 🌾 Segador | guadaña: +30% de daño a heridos |
+| Medieval | Saber arcano | 🪄 Archimago | báculo: magia a 3 casillas |
+| Medieval | Medicina y hospitales | ✚ Sanador | cura a tus aliados a 3 casillas (toca un aliado herido) |
+
+- Los bots reclutan las nuevas. El sanador (v1.94.3): los bots que investigan Medicina reclutan uno por cada 6 unidades (máx. 3) y los usan para curar a los heridos; además, cada sanador cura un poco cada turno a los aliados que tiene al lado (2 + 20 % de su curación) sin gastar su ataque.
+- **Sin nombres propios**: en Civilización las unidades se llaman por lo que son, p. ej. «Lancero · Bronce · Pieles #3» (el número distingue a las unidades del mismo tipo y no cambia); el nombre cambia solo cuando investigas armas o armaduras mejores. Ya no se pueden renombrar.
+- Pruebas: `test/features73.js`.
+
 ## v1.93.0 — Civilización: constructores
 
 - **v1.93.2: cada civilización empieza con un constructor** (los demás se reclutan tras investigar la tecnología; los constructores no cuentan para el límite de 100 unidades).

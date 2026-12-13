@@ -387,6 +387,7 @@ function onMessage(c, text, ip) {
     }
     if (m.t === 'lobby') {
       if (g.status !== 'lobby') return;
+      if (m.a === 'nat') { const er = E.civSetNation(g, pid, String(m.id || '')); if (er) send(c, { t: 'err', m: er }); else { touchGame(g, true); broadcast(g); } return; }
       if (pid !== g.hostId) return send(c, { t: 'err', m: 'Solo el anfitrión puede hacer eso' });
       if (m.a === 'addbot') { if (!E.addBot(g, String(m.pers || ''))) return send(c, { t: 'err', m: 'No caben más jugadores' }); }
       else if (m.a === 'fillbots') { let n = Math.max(1, Math.min(40, m.n | 0 || 40)), added = 0; while (n-- > 0 && E.addBot(g, '')) added++; if (!added) return send(c, { t: 'err', m: 'No caben más jugadores' }); }

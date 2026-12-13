@@ -241,6 +241,9 @@ body.sheetopen #nav{display:none} /* con una hoja abierta no tapan los botones +
       <div class="row hidden" id="lAddCiv" style="margin-top:6px;gap:6px;flex-wrap:wrap"><button class="btn sm" id="lBot10">+10 bots</button><button class="btn sm gold" id="lBotFill">Llenar con bots (hasta 41)</button><button class="btn sm" id="lBotClear">Quitar todos los bots</button></div>
       <p class="hint hidden" id="lPersHint"></p>
     </div>
+    <div class="card hidden" id="lNat"><h3>🏛️ Tu civilización</h3>
+      <p class="hint" style="margin-top:0">Hay 41 civilizaciones fijas, cada una con bonificaciones distintas. Elige a cuál reemplazas: los bots ocupan las demás.</p>
+      <select id="lNatSel" style="margin-top:6px"></select><p class="hint" id="lNatInfo" style="margin:8px 0 0"></p></div>
     <div class="card hidden" id="lCfg"><h3>Ajustes (anfitrión)</h3>
       <label class="dim">Modos rápidos</label>
       <div id="lPresets" style="margin:6px 0 2px"></div><p class="hint" id="lPresetHint" style="margin:0 0 12px">Elige un modo y se ajusta todo de una vez (reloj, mapa, criaturas…). Después puedes cambiar cada ajuste a mano.</p>
@@ -271,6 +274,7 @@ body.sheetopen #nav{display:none} /* con una hoja abierta no tapan los botones +
         <option value="0">Nunca (su ejército se queda quieto)</option>
       </select>
       <h3 style="margin-top:18px">🌍 Ajustes del mundo</h3>
+      <p class="hint" id="lOptHint" style="margin:0 0 4px"></p><button class="btn sm" id="lOptTog" type="button">👁️</button>
       <div id="lWorld"></div>
       <p class="hint">El turno termina cuando todos los humanos pulsan «Listo» o se acaba el tiempo. Todos juegan a la vez.</p>
       <button class="btn gold block" id="lStart">Empezar partida</button>
@@ -497,7 +501,7 @@ $('hLocal').onclick = () => { const n = $('hName').value.trim(); if (!n) return 
 $('hJoin').onclick = () => { const n = $('hName').value.trim(), c = $('hCode').value.trim().toUpperCase(); if (!n) return ($('hErr').textContent = 'Escribe tu nombre'); if (c.length < 4) return ($('hErr').textContent = 'Escribe el código'); $('hErr').textContent = ''; pendingJoin = { code: c, name: n }; send({ t: 'join', code: c, name: n }); };
 
 function showSlots(slots, code) {
-  $('hSlotList').innerHTML = slots.map(sl => `<div class="line"><span class="sw" style="background:${sl.color}"></span><div class="g"><b>${esc(sl.name)}</b><div class="hint" style="margin:0">${sl.units} ${sl.units === 1 ? 'unidad' : 'unidades'} · ${sl.cities} ${sl.cities === 1 ? 'ciudad' : 'ciudades'} · ${sl.score} pts</div></div><button class="btn sm gold fix" data-slot="${sl.id}">Ocupar</button></div>`).join('');
+  $('hSlotList').innerHTML = slots.map(sl => `<div class="line"><span class="sw" style="background:${sl.color}"></span><div class="g"><b>${esc(sl.name)}</b><div class="hint" style="margin:0">${sl.units} ${sl.units === 1 ? 'unidad' : 'unidades'} · ${sl.cities} ${sl.cities === 1 ? 'ciudad' : 'ciudades'} · ${sl.score} pts</div>${SH.natOf(sl.nat) ? `<div class="hint" style="margin:2px 0 0">🏛️ ${natTxt(SH.natOf(sl.nat))}</div>` : ''}</div><button class="btn sm gold fix" data-slot="${sl.id}">Ocupar</button></div>`).join('');
   $('hSlots').classList.remove('hidden'); $('hErr').textContent = '';
   if (pendingJoin) pendingJoin.code = code;
 }
@@ -506,13 +510,23 @@ $('hSlotCancel').onclick = () => { $('hSlots').classList.add('hidden'); pendingJ
 
 /* ---------- sala ---------- */
 const botTag = p => p.bot ? `<span class="tag">bot${p.pers && SH.PERS[p.pers] ? ' ' + SH.PERS[p.pers].e + ' ' + SH.PERS[p.pers].n : ''}</span>` : '';
+const natTxt = N => N.txt.join(' · ');
+function renderNat() {
+  const civ = S.cfg.mode === 'civ'; $('lNat').classList.toggle('hidden', !civ); if (!civ) return;
+  const me = S.players.find(p => p.id === S.you), mine = me && me.nat || '', sel = $('lNatSel');
+  const takenBy = id => S.players.find(p => !p.bot && p.id !== S.you && p.nat === id);
+  const sig = SH.NATIONS.map(N => N.id + (takenBy(N.id) ? 1 : 0)).join() + '|' + mine;
+  if (sel.dataset.sig !== sig) { sel.innerHTML = '<option value="">🎲 Al azar</option>' + SH.NATIONS.map(N => { const t = takenBy(N.id); return `<option value="${N.id}" ${t ? 'disabled' : ''}>${N.e} ${N.n}${t ? ' (de ' + esc(t.name) + ')' : ''}</option>`; }).join(''); sel.value = mine; sel.dataset.sig = sig; }
+  const N = SH.natOf(mine); $('lNatInfo').innerHTML = N ? `<b>${N.e} ${N.n}</b>: ${natTxt(N)}` : 'Se te asignará una civilización al azar al empezar.';
+}
+$('lNatSel').onchange = () => send({ t: 'lobby', a: 'nat', id: $('lNatSel').value });
 function renderLobby() {
-  const host = S.you === S.hostId;
+  const host = S.you === S.hostId; renderNat();
   $('lCode').textContent = S.code; $('lCount').textContent = S.players.length; $('lMaxP').textContent = S.maxPlayers || (S.cfg.mode === 'civ' ? 41 : S.cfg.mode === 'mundo' ? 24 : 10);
   { const loc = !!S.cfg.local; for (const el of [$('lCode'), $('lCopy').parentNode, $('lTurn'), $('lTurn').previousElementSibling, $('lIdle'), $('lIdle').previousElementSibling]) el.classList.toggle('hidden', loc); document.querySelector('#lobby .sub').textContent = loc ? '📴 Partida sin conexión: tú contra bots, guardada en este celular' : 'Comparte este código con tus amigos'; }
   $('lPlayers').innerHTML = S.players.map(p => `<div class="it"><span class="sw" style="background:${p.color}"></span><b>${esc(p.name)}</b>${p.id === S.hostId ? '<span class="tag">anfitrión</span>' : ''}${botTag(p)}${p.id === S.you ? '<span class="tag">tú</span>' : ''}<span style="flex:1"></span>${host && p.id !== S.hostId ? `<button class="btn sm red fix" data-ui="rm:${p.id}">Quitar</button>` : ''}</div>`).join('');
   $('lAdd').classList.toggle('hidden', !host || S.cfg.mode === 'mundo'); $('lAddCiv').classList.toggle('hidden', !host || S.cfg.mode !== 'civ'); if (host) renderPresets(); $('lCfg').classList.toggle('hidden', !host); $('lWait').classList.toggle('hidden', host);
-  if (host) { $('lTurn').value = String(S.cfg.turnHours); if ($('lTurn').value !== String(S.cfg.turnHours)) $('lTurn').value = '4'; $('lMax').value = String(S.cfg.maxTurns); $('lIdle').value = String(S.cfg.idleTurns === undefined ? 2 : S.cfg.idleTurns); $('lLevel').value = S.cfg.botLevel || 'normal'; for (const k in SH.WORLD_OPTS) $('w_' + k).value = String(S.cfg[k] !== undefined ? S.cfg[k] : SH.WORLD_OPTS[k].def); }
+  if (host) { $('lTurn').value = String(S.cfg.turnHours); if ($('lTurn').value !== String(S.cfg.turnHours)) $('lTurn').value = '4'; $('lMax').value = String(S.cfg.maxTurns); $('lIdle').value = String(S.cfg.idleTurns === undefined ? 2 : S.cfg.idleTurns); $('lLevel').value = S.cfg.botLevel || 'normal'; for (const k in SH.WORLD_OPTS) $('w_' + k).value = String(S.cfg[k] !== undefined ? S.cfg[k] : SH.WORLD_OPTS[k].def); } applyOptFilter();
 }
 $('lPlayers').addEventListener('click', e => { const b = e.target.closest('[data-ui]'); if (b) send({ t: 'lobby', a: 'remove', id: +b.dataset.ui.split(':')[1] }); });
 for (const [k, v] of Object.entries(SH.PERS)) { const o = document.createElement('option'); o.value = k; o.textContent = v.e + ' ' + v.n; $('lPers').appendChild(o); }
@@ -521,7 +535,22 @@ $('lBot10').onclick = () => send({ t: 'lobby', a: 'fillbots', n: 10 });
 $('lBotFill').onclick = () => send({ t: 'lobby', a: 'fillbots', n: 40 });
 $('lBotClear').onclick = () => send({ t: 'lobby', a: 'clearbots' });
 $('lPers').onchange = () => { const d = SH.PERS[$('lPers').value]; $('lPersHint').textContent = d ? d.d : 'Cada bot recibe una personalidad distinta al azar (hay ' + Object.keys(SH.PERS).length + ').'; $('lPersHint').classList.remove('hidden'); };
-$('lWorld').innerHTML = Object.keys(SH.WORLD_OPTS).map(k => { const o = SH.WORLD_OPTS[k]; return `<label class="dim" style="display:block;margin-top:10px">${o.n}</label><select id="w_${k}" data-w="${k}" style="margin-top:6px">${Object.keys(o.o).map(v => `<option value="${v}">${o.o[v]}</option>`).join('')}</select>`; }).join('');
+$('lWorld').innerHTML = Object.keys(SH.WORLD_OPTS).map(k => { const o = SH.WORLD_OPTS[k]; return `<div data-wk="${k}"><label class="dim" style="display:block;margin-top:10px">${o.n}</label><select id="w_${k}" data-w="${k}" style="margin-top:6px">${Object.keys(o.o).map(v => `<option value="${v}">${o.o[v]}</option>`).join('')}</select></div>`; }).join('');
+// qué ajustes tienen sentido en cada modo: OPT_ONLY = solo en esos modos; OPT_NOT = se ocultan en esos modos
+const OPT_ONLY = { colEvery: ['coliseo'], colSeasons: ['coliseo'], citRoam: ['ciudadela'], citDiff: ['ciudadela'], waveGap: ['ciudadela'], victory: ['normal', 'uno'], floors: ['laberinto'], teams: ['equipos'], worldSize: ['mundo'], decay: ['mundo'] };
+const OPT_NOT = { civ: ['siege', 'income', 'fauna', 'bossRegen', 'hero', 'gender', 'breed', 'startUnits', 'startLevel', 'startArmor', 'dn', 'events'], coliseo: ['siege', 'income', 'events', 'fauna', 'bossRegen', 'breed', 'gender', 'dn'], ciudadela: ['breed', 'gender', 'dn', 'cities', 'biome'], laberinto: ['siege', 'income', 'events', 'breed', 'gender', 'dn', 'cities'], oleadas: ['siege', 'income', 'breed', 'gender', 'cities'] };
+let optAll = false; try { optAll = localStorage.getItem('ada_optall') === '1'; } catch (e) {}
+const optShown = (k, mode) => (!OPT_ONLY[k] || OPT_ONLY[k].includes(mode)) && !((OPT_NOT[mode] || []).includes(k));
+function applyOptFilter() {
+  const mode = (S && S.cfg && S.cfg.mode) || 'normal'; let hid = 0;
+  for (const d of $('lWorld').querySelectorAll('[data-wk]')) { const sh = optAll || optShown(d.dataset.wk, mode); d.classList.toggle('hidden', !sh); }
+  for (const k in SH.WORLD_OPTS) if (!optShown(k, mode)) hid++;
+  const mn = String(SH.WORLD_OPTS.mode.o[mode] || mode).split(':')[0], b = $('lOptTog');
+  b.classList.toggle('hidden', !hid); b.textContent = optAll ? '🙈 Ocultar los ajustes que no son de este modo' : '👁️ Ver también los de otros modos (' + hid + ' ocultos)';
+  $('lOptHint').textContent = optAll ? 'Mostrando todos los ajustes; los que no aplican a «' + mn + '» no tienen efecto.' : 'Solo se muestran los ajustes de «' + mn + '».';
+}
+$('lOptTog').onclick = () => { optAll = !optAll; try { localStorage.setItem('ada_optall', optAll ? '1' : '0'); } catch (e) {} applyOptFilter(); };
+
 { const wm = $('w_mode'); if (wm) wm.addEventListener('change', () => { if (wm.value === 'mundo' && $('lTurn').value === '4') $('lTurn').value = '1'; }); } // el mundo abierto funciona mejor con turnos de 1 hora
 const sendCfg = () => { const m = { t: 'lobby', a: 'cfg', turnHours: +$('lTurn').value, maxTurns: +$('lMax').value, idleTurns: +$('lIdle').value, botLevel: $('lLevel').value }; for (const k in SH.WORLD_OPTS) m[k] = $('w_' + k).value; send(m); };
 for (const id of ['lTurn', 'lMax', 'lIdle', 'lLevel']) $(id).onchange = sendCfg;
@@ -1152,7 +1181,7 @@ function insCard(u) {
 function unitSheet(u) {
   if (u.sm) sheet.tab = 'state';
   const e = u.e, tabs = u.sm ? [['state', 'Estado']] : u.bs ? [['state', 'Estado'], ['skills', 'Habilidades' + (u.pts ? ' ⭐' + u.pts : '')], ['bag', 'Mochila']] : u.bld || u.sg || u.gr ? [['state', 'Estado']] : u.cart ? [['state', 'Estado'], ['bag', 'Carga']] : (S.cfg.mode === 'civ' ? [['state', 'Estado'], ['skills', 'Habilidades' + (u.pts ? ' ⭐' + u.pts : '')]] : [['state', 'Estado'], ['skills', 'Habilidades' + (u.pts ? ' ⭐' + u.pts : '')], ['class', 'Clase' + (classAvail(u) ? ' ⭐' : '')], ['gear', 'Equipo'], ['bag', 'Mochila']]);
-  let h = `<div class="hd"><span class="sw" style="background:${S.players[S.you].color}"></span><b>${esc(u.name)} ${sxTag(u.sx)} <span class="dim">niv. ${u.lv}</span> ${clsTag(u)}${u.kl ? ` <span class="dim" title="Enemigos eliminados">☠️${u.kl}</span>` : ''}</b><button class="btn sm fix" data-ui="rename" title="Cambiar nombre" style="margin-left:auto">✏️</button><button class="x" data-ui="close">✕</button></div>`;
+  let h = `<div class="hd"><span class="sw" style="background:${S.players[S.you].color}"></span><b>${esc(u.name)} ${sxTag(u.sx)} <span class="dim">niv. ${u.lv}</span> ${clsTag(u)}${u.kl ? ` <span class="dim" title="Enemigos eliminados">☠️${u.kl}</span>` : ''}</b>${S.cfg.mode === 'civ' ? '<span style="margin-left:auto"></span>' : `<button class="btn sm fix" data-ui="rename" title="Cambiar nombre" style="margin-left:auto">✏️</button>`}<button class="x" data-ui="close">✕</button></div>`;
   h += `<div class="tabs">${tabs.map(t => `<button class="tab ${sheet.tab === t[0] ? 'on' : ''}" data-ui="tab:${t[0]}">${t[1]}</button>`).join('')}</div>`;
   if (sheet.tab === 'state') {
     const w = u.eq.arma;
@@ -1261,7 +1290,21 @@ function classTab(u) {
 function civSheet() {
   const cv = S.cv; if (!cv) return hd('Investigación') + '<p class="dim">La investigación solo existe en el modo Civilización.</p>';
   const C = SH.CIV, era = C.eras[cv.era], cur = cv.cur ? C.techs[cv.cur] : null;
-  let h = hd('🔬 Investigación');
+  if (!['tech', 'cult'].includes(sheet.tab)) sheet.tab = 'tech';
+  let h = hd('🔬 Investigación y cultura') + `<div class="tabs">${[['tech', '🔬 Investigar'], ['cult', '🎭 Cultura' + (cv.cp >= 40 ? ' •' : '')]].map(t => `<button class="tab ${sheet.tab === t[0] ? 'on' : ''}" data-ui="tab:${t[0]}">${t[1]}</button>`).join('')}</div>`;
+  { const N = SH.natOf(cv.nat); if (N) h += `<div class="card" style="padding:8px 12px"><b>🏛️ ${N.e} ${N.n}</b> <span class="dim">${natTxt(N)}</span></div>`; }
+  if (sheet.tab === 'cult') {
+    const K = C.cult, cl = cv.cl || {};
+    h += `<div class="card"><b>🎭 ${cv.cp} puntos de cultura</b> <span class="dim">(+${cv.cg} por turno)</span><div class="hint" style="margin:4px 0 0">Cada turno tus ciudades generan cultura: 1 + ½ por cada tecnología investigada + ¼ por unidad cercana (máx. 8) y se acumula en estos puntos. Gástalos en desbloquear culturas y subirlas hasta el nivel 6. Gastarlos no reduce el territorio de tus ciudades.</div></div>`;
+    h += Object.keys(K.list).map(id => {
+      const D = K.list[id], lv = cl[id] || 0, cost = lv < 6 ? K.cost[lv] : 0, can = lv < 6 && cv.cp >= cost, key = Object.keys(D.lv)[0], vals = D.lv[key];
+      const fmt = i => D.fmt.replace('{}', D.raw ? vals[i] : Math.round(vals[i] * 100));
+      const pips = [0, 1, 2, 3, 4, 5].map(i => `<span style="display:inline-block;width:14px;height:8px;margin-right:3px;border-radius:2px;background:${i < lv ? '#e0b040' : '#ffffff22'}"></span>`).join('');
+      const nxt = lv < 6 ? `<div class="hint" style="margin:2px 0 0">Siguiente: ${fmt(lv)}</div>` : '<div class="hint ok" style="margin:2px 0 0">Nivel máximo</div>';
+      return `<div class="line" style="flex-wrap:wrap"><div class="g"><b>${D.e} ${D.n}</b> <span class="dim">nivel ${lv}/6</span><div style="margin:3px 0">${pips}</div><div class="hint" style="margin:0">${D.d}${lv ? ' · ahora: ' + fmt(lv - 1) : ''}</div>${nxt}</div><div>${lv < 6 ? `<button class="btn sm ${can ? 'gold' : ''}" ${can ? '' : 'disabled'} data-c='${jattr({ a: 'cultura', k: id })}'>${lv ? 'Subir' : 'Desbloquear'} · ${cost} 🎭</button>` : '<span class="chip ok">✅</span>'}</div></div>`;
+    }).join('');
+    return h;
+  }
   h += `<div class="card"><b>${era.e} ${era.n}</b><div class="hint" style="margin:4px 0 0">⚔️ Armas de ${C.wpName[cv.wp]} · 🛡️ ${C.arName[cv.ar]} · 🔬 ${cv.sci} de ciencia por turno</div>` + (cv.era < 3 ? `<div class="hint" style="margin:2px 0 0">Con ${C.need} tecnologías de esta era pasas a la siguiente.</div>` : '') + '</div>';
   if (cur) { const left = Math.max(0, cur.cost - cv.rp), eta = cv.sci > 0 ? Math.ceil(left / cv.sci) : '∞'; h += `<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><span>${cur.e} <b>${cur.n}</b></span><span>${cv.rp}/${cur.cost} · ~${eta} turnos</span></div>${bar('xp', cv.rp, cur.cost)}</div>`; }
   else if (cv.avail.length) h += `<p class="hint lack">⚠️ No estás investigando nada. Elige una tecnología${cv.rp ? ` (tienes ${cv.rp} de ciencia guardada)` : ''}.</p>`;
@@ -1338,7 +1381,7 @@ function citySheet() {
     h += '<p class="hint">Los objetos forjados quedan en el almacén. Una unidad junto a la ciudad puede tomarlos y equiparlos.</p>';
   } else if (sheet.tab === 'build') {
     h += `<p class="hint">Una construcción por ciudad y turno. Los edificios se ven en el mapa y <b>no se pierden</b> si te conquistan la ciudad: pasan al nuevo dueño.</p><p class="hint">🛡️ Estar en la ciudad: +${SH.CITY_GUARD.pvp[0]} de defensa contra jugadores (+${SH.CITY_GUARD.pvp[1]} pegado a ella). Contra hordas que la asaltan: +${SH.CITY_GUARD.hordeDef[0]} de defensa y +${Math.round(SH.CITY_GUARD.hordeAtk[0] * 100)}% de ataque (+${SH.CITY_GUARD.hordeDef[1]} y +${Math.round(SH.CITY_GUARD.hordeAtk[1] * 100)}% pegado a ella).</p>`;
-    h += SH.BUILD_ORDER.filter(k => k !== 'asedio' || S.cfg.siege === 'si').map(k => {
+    h += SH.BUILD_ORDER.filter(k => (k !== 'asedio' || S.cfg.siege === 'si') && !SH.BUILDINGS[k].civ).map(k => {
       const B = SH.BUILDINGS[k], lv = (c.b && c.b[k]) || 0, cost = lv < SH.bMax(k) ? B.cost[lv] : null;
       const ok = cost && SH.MAT_ORDER.every(m => !cost[m] || (c.st.m[m] || 0) >= cost[m]) && !c.built;
       return `<div class="line" style="flex-wrap:wrap"><div class="g" style="flex-basis:100%"><b>${B.e} ${B.n}</b> <span class="pips">${'●'.repeat(lv)}${'○'.repeat(SH.bMax(k) - lv)}</span><div class="hint" style="margin:2px 0 0">${B.d}</div></div>` +
@@ -2272,7 +2315,7 @@ function drawCity(c, ox, oy, z) {
   const col = c.o === null ? '#9aa0aa' : S.players[c.o].color, b = c.b || {}, own = c.o !== null;
   const X = ox + (c.x - 1) * z, Y = oy + (c.y - 1) * z, cx = ox + (c.x + .5) * z, cy = oy + (c.y + .5) * z;
   const dark = own && S.king != null && S.king === c.o; // fortaleza del Rey Demonio
-  const tot = (b.herreria || 0) + (b.cuartel || 0) + (b.muralla || 0) + (b.atalaya || 0) + (b.iglesia ? 1 : 0) + (b.taller ? 1 : 0) + (c.cart ? 1 : 0), det = z >= 20;
+  const tot = (b.herreria || 0) + (b.cuartel || 0) + (b.muralla || 0) + (b.atalaya || 0) + (b.iglesia ? 1 : 0) + (b.taller ? 1 : 0) + (b.hospital ? 1 : 0) + (c.cart ? 1 : 0), det = z >= 20;
   // suelo del solar
   if (dark) { ctx.fillStyle = '#1a0f1f'; ctx.fillRect(X, Y, 3 * z, 3 * z); ctx.fillStyle = 'rgba(160,20,30,.28)'; ctx.fillRect(X, Y, 3 * z, 3 * z); }
   else { ctx.fillStyle = own ? 'rgba(160,190,120,.55)' : 'rgba(190,175,140,.35)'; ctx.fillRect(X, Y, 3 * z, 3 * z);
@@ -2319,6 +2362,7 @@ function drawCity(c, ox, oy, z) {
     }
     if (b.iglesia) drawChurch(X + z * .5, Y + 2.35 * z, z, b.iglesia);
     if (b.taller) drawWorkshop(X + 2.5 * z, Y + 2.3 * z, z, b.taller);
+    if (b.hospital) { const hx = X + 2.35 * z, hy = Y + .35 * z, w = z * .5; ctx.fillStyle = '#eee8dc'; ctx.fillRect(hx, hy, w, w * .8); ctx.strokeStyle = '#4a3a2a'; ctx.lineWidth = 1; ctx.strokeRect(hx, hy, w, w * .8); ctx.fillStyle = '#c0392b'; ctx.fillRect(hx + w * .42, hy + w * .12, w * .16, w * .56); ctx.fillRect(hx + w * .22, hy + w * .32, w * .56, w * .16); if (b.hospital > 1) { ctx.fillStyle = '#c0392b'; ctx.fillRect(hx, hy - z * .06, w, z * .06); } }
     if (b.asedio) { const k = z * .036; drawPx('siegeshop', X + .5 * z, Y + 1.2 * z, k, Object.assign(b.asedio > 1 ? dynRoof('#4a4f5c', '#30333c') : dynRoof('#6b4a2a', '#4a3018'), dynWall('#a8865a', '#826440'))); }
     if (b.atalaya) { drawTower(X + 3 * z - z * .12, Y + z * .12, z, b.atalaya); if (b.atalaya > 1) drawTower(X + z * .12, Y + 3 * z - z * .12, z, b.atalaya); }
   }
@@ -2443,10 +2487,28 @@ function draw() {
   }
   // Civilización: territorio de cada ciudad (relleno suave + borde) y puntos de interés
   if (S.cfg.mode === 'civ') {
-    for (const c of S.cities) {
-      if (c.o === null || !c.rad || c.x < x0 - c.rad - 1 || c.x > x1 + c.rad + 1 || c.y < y0 - c.rad - 1 || c.y > y1 + c.rad + 1) continue;
-      const col = S.players[c.o].color, X = ox + (c.x - c.rad) * z, Y = oy + (c.y - c.rad) * z, W = (2 * c.rad + 1) * z;
-      ctx.fillStyle = col + '24'; ctx.fillRect(X, Y, W, W); ctx.strokeStyle = col + (c.o === S.you ? 'cc' : '88'); ctx.lineWidth = c.o === S.you ? 2 : 1.5; ctx.setLineDash([z * .25, z * .15]); ctx.strokeRect(X + 1, Y + 1, W - 2, W - 2); ctx.setLineDash([]);
+    { // las fronteras de un mismo país se funden en una sola; solo se dibuja el borde exterior y el que toca a otro país
+      const vx0 = x0 - 1, vy0 = y0 - 1, vw = x1 - x0 + 3, vh = y1 - y0 + 3, own = new Int16Array(vw * vh).fill(-1), dst = new Int8Array(vw * vh).fill(99), cu = new Float32Array(vw * vh);
+      for (const c of S.cities) {
+        if (c.o === null || !c.rad || c.x < vx0 - c.rad || c.x > vx0 + vw + c.rad || c.y < vy0 - c.rad || c.y > vy0 + vh + c.rad) continue;
+        for (let yy = Math.max(vy0, c.y - c.rad); yy <= Math.min(vy0 + vh - 1, c.y + c.rad); yy++) for (let xx = Math.max(vx0, c.x - c.rad); xx <= Math.min(vx0 + vw - 1, c.x + c.rad); xx++) {
+          const k = (yy - vy0) * vw + (xx - vx0), dc = Math.max(Math.abs(xx - c.x), Math.abs(yy - c.y)), d = dc <= 1 ? -1 : dc;
+          if (d < dst[k] || (d === dst[k] && (c.cul || 0) > cu[k])) { dst[k] = d; own[k] = c.o; cu[k] = c.cul || 0; }
+        }
+      }
+      const at = (xx, yy) => (xx < vx0 || yy < vy0 || xx >= vx0 + vw || yy >= vy0 + vh) ? -2 : own[(yy - vy0) * vw + (xx - vx0)];
+      ctx.lineCap = 'butt';
+      for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) {
+        const o = at(xx, yy); if (o < 0) continue;
+        const col = S.players[o].color, X = ox + xx * z, Y = oy + yy * z;
+        ctx.fillStyle = col + '24'; ctx.fillRect(X, Y, z + .5, z + .5);
+        ctx.strokeStyle = col + (o === S.you ? 'cc' : '99'); ctx.lineWidth = o === S.you ? 2 : 1.5; ctx.beginPath();
+        if (at(xx, yy - 1) !== o) { ctx.moveTo(X, Y + 1); ctx.lineTo(X + z, Y + 1); }
+        if (at(xx, yy + 1) !== o) { ctx.moveTo(X, Y + z - 1); ctx.lineTo(X + z, Y + z - 1); }
+        if (at(xx - 1, yy) !== o) { ctx.moveTo(X + 1, Y); ctx.lineTo(X + 1, Y + z); }
+        if (at(xx + 1, yy) !== o) { ctx.moveTo(X + z - 1, Y); ctx.lineTo(X + z - 1, Y + z); }
+        ctx.stroke();
+      }
     }
     for (const q of S.pois || []) {
       if (q.x < x0 - 1 || q.x > x1 + 1 || q.y < y0 - 1 || q.y > y1 + 1) continue;
@@ -2666,7 +2728,7 @@ $('nChat').onclick = () => { openSheet('chat'); chatMark(); chatBadge(); };
 $('sheet').addEventListener('keydown', e => { if (e.target && e.target.id === 'chIn' && e.key === 'Enter') { e.preventDefault(); chatSend(); } });
 $('nSnd').textContent = sndOn ? '🔊' : '🔇';
 $('nSnd').onclick = () => { sndOn = !sndOn; try { localStorage.setItem('ada_snd', sndOn ? '1' : '0'); } catch (e) {} $('nSnd').textContent = sndOn ? '🔊' : '🔇'; if (sndOn) sfx('turn'); toast(sndOn ? 'Sonido activado' : 'Sonido desactivado'); };
-const CLIENT_VER = '1.93.2'; // ADA_BUILD:1.93.2 (debe coincidir con package.json; lo comprueba npm test)
+const CLIENT_VER = '1.97.0'; // ADA_BUILD:1.97.0 (debe coincidir con package.json; lo comprueba npm test)
 async function adaPurge() { // tira la copia guardada de la app y recarga con lo último del servidor
   try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
   location.replace('/?r=' + Date.now());
