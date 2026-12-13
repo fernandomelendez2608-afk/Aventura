@@ -407,8 +407,8 @@ console.log('Chat de la partida');
 
 { // ===== 9 personalidades =====
   console.log('· 9 personalidades de bots');
-  ok(Object.keys(S.PERS).length === 9 && Object.values(S.PERS).every(p => p.n && p.e && p.d && p.b && p.b.order.length >= 4 && p.b.paz >= 0), '9 personalidades con parámetros');
-  ok(new Set(Object.values(S.PERS).map(p => p.e)).size === 9, 'cada una con emoji propio');
+  ok(Object.keys(S.PERS).length === 40 && Object.values(S.PERS).every(p => p.n && p.e && p.d && p.b && p.b.order.length >= 4 && p.b.paz >= 0), '40 personalidades con parámetros');
+  ok(new Set(Object.values(S.PERS).map(p => p.e)).size === 40, 'cada una con emoji propio');
   const g = E.createGame('P9', 'H', 't');
   for (let i = 0; i < 9; i++) E.addBot(g, 'azar');
   ok(g.players.length === 10 && new Set(g.players.filter(p => p.bot).map(p => p.pers)).size === 9, 'al azar: 9 bots = 9 personalidades distintas');

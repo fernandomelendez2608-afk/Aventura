@@ -118,7 +118,8 @@ input:focus,select:focus{outline:2px solid var(--gold);outline-offset:0}
 #nav{position:absolute;right:8px;top:120px;z-index:4;display:flex;flex-direction:column;gap:6px}
 #nav button{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:#181c27ee;font-size:20px;position:relative}
 #sheet .chm{padding:5px 8px;margin:4px 0;border-radius:10px;background:#ffffff0d}#sheet .chm.me{background:#e6b45a22}#sheet .chm div{word-break:break-word}
-#nav button:not(#nHome):not(#nNext):not(#nSel){display:none}
+#nav button:not(#nHome):not(#nNext):not(#nSel):not(#nCiv){display:none}
+#nav #nCiv{border-color:var(--gold);box-shadow:0 0 10px #d9b45a66}#nav #nCiv.hidden{display:none}
 #nav #nSel.hidden{display:none}#nav #nSel.on{background:var(--gold);color:#000;box-shadow:0 0 12px var(--gold)}
 #msel{position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 54px);z-index:24;background:#1d2236f2;border:1px solid var(--gold);border-radius:14px;padding:7px 10px;display:flex;align-items:center;gap:8px;max-width:460px;margin:0 auto;font-size:13px}
 #msel .t{flex:1;min-width:0}#msel .btn{padding:4px 9px;font-size:12px} /* el resto de botones viven en el panel «Más» */
@@ -187,7 +188,7 @@ body.sheetopen #nav{display:none} /* con una hoja abierta no tapan los botones +
 <section id="home" class="screen hidden">
   <div class="wrap">
     <h1 style="margin-top:22px">Aventura de almas</h1>
-    <p class="sub">Estrategia por turnos · hasta 10 jugadores <span id="hVer" class="dim" style="opacity:.7"></span></p>
+    <p class="sub">Estrategia por turnos · hasta 10 jugadores (41 en Civilización) <span id="hVer" class="dim" style="opacity:.7"></span></p>
     <div class="card hidden" id="hStale"></div>
     <div class="card" id="hAcc"></div>
     <div class="card">
@@ -235,8 +236,9 @@ body.sheetopen #nav{display:none} /* con una hoja abierta no tapan los botones +
     <p class="sub">Comparte este código con tus amigos</p>
     <div class="code" id="lCode">-----</div>
     <div class="row" style="margin-bottom:6px"><button class="btn sm" id="lCopy">Copiar código</button><button class="btn sm" id="lShare">Compartir</button><button class="btn sm" id="lGc">📣 Chat global</button></div>
-    <div class="card"><h3>Jugadores (<span id="lCount">0</span>/10)</h3><div class="plist" id="lPlayers"></div>
+    <div class="card"><h3>Jugadores (<span id="lCount">0</span>/<span id="lMaxP">10</span>)</h3><div class="plist" id="lPlayers"></div>
       <div class="row hidden" id="lAdd" style="margin-top:10px"><select id="lPers" style="min-height:38px;padding:4px 8px"><option value="azar">🎲 Personalidad al azar</option></select><button class="btn sm fix" id="lBot">+ Agregar bot</button></div>
+      <div class="row hidden" id="lAddCiv" style="margin-top:6px;gap:6px;flex-wrap:wrap"><button class="btn sm" id="lBot10">+10 bots</button><button class="btn sm gold" id="lBotFill">Llenar con bots (hasta 41)</button><button class="btn sm" id="lBotClear">Quitar todos los bots</button></div>
       <p class="hint hidden" id="lPersHint"></p>
     </div>
     <div class="card hidden" id="lCfg"><h3>Ajustes (anfitrión)</h3>
@@ -281,7 +283,7 @@ body.sheetopen #nav{display:none} /* con una hoja abierta no tapan los botones +
 
 <section id="game" class="screen hidden">
   <div id="top"><span><button class="menub" id="gMenu" title="Menú principal">☰</button><span class="conn" id="gConn"></span><b id="gTurn">Turno 1</b></span><span class="mid" id="gTimer">--:--:--</span><span id="gReady" class="dim">0/0</span></div>
-  <div id="cvwrap"><canvas id="cv"></canvas><canvas id="mm" width="104" height="104"></canvas><div id="nav"><button id="nHome" title="Ir a mi ciudad">🏠</button><button id="nSel" class="hidden" title="Seleccionar varias unidades arrastrando">🔲</button><button id="nStory" class="hidden" title="Historia">📖</button><button id="nWorld" class="hidden" title="Mundo: gremio, ranking y jefe mundial">🌍<small id="wCnt" class="hidden">0</small></button><button id="nHist" class="hidden" title="Historial por turnos">📈</button><button id="nSum" class="hidden" title="Resumen de la partida">📊</button><button id="nSnd" title="Sonido">🔊</button><button id="nHelp" title="Cómo se juega">❓</button><button id="nMan" title="Manual y avisos">📚</button><button id="nChat" title="Chat">💬<small id="chCnt" class="hidden">0</small></button><button id="nNext" title="Siguiente unidad con acciones">🛡️<small id="nCnt">0</small></button></div><div id="toast"></div><div id="pushBar" class="hidden"></div></div>
+  <div id="cvwrap"><canvas id="cv"></canvas><canvas id="mm" width="104" height="104"></canvas><div id="nav"><button id="nCiv" class="hidden" title="Investigar">🔬<small id="cvCnt" class="hidden">!</small></button><button id="nHome" title="Ir a mi ciudad">🏠</button><button id="nSel" class="hidden" title="Seleccionar varias unidades arrastrando">🔲</button><button id="nStory" class="hidden" title="Historia">📖</button><button id="nWorld" class="hidden" title="Mundo: gremio, ranking y jefe mundial">🌍<small id="wCnt" class="hidden">0</small></button><button id="nHist" class="hidden" title="Historial por turnos">📈</button><button id="nSum" class="hidden" title="Resumen de la partida">📊</button><button id="nSnd" title="Sonido">🔊</button><button id="nHelp" title="Cómo se juega">❓</button><button id="nMan" title="Manual y avisos">📚</button><button id="nChat" title="Chat">💬<small id="chCnt" class="hidden">0</small></button><button id="nNext" title="Siguiente unidad con acciones">🛡️<small id="nCnt">0</small></button></div><div id="toast"></div><div id="pushBar" class="hidden"></div></div>
   <div id="tut" class="hidden"></div>
   <div id="quest" class="hidden"></div>
   <div id="msel" class="hidden"></div>
@@ -506,16 +508,19 @@ $('hSlotCancel').onclick = () => { $('hSlots').classList.add('hidden'); pendingJ
 const botTag = p => p.bot ? `<span class="tag">bot${p.pers && SH.PERS[p.pers] ? ' ' + SH.PERS[p.pers].e + ' ' + SH.PERS[p.pers].n : ''}</span>` : '';
 function renderLobby() {
   const host = S.you === S.hostId;
-  $('lCode').textContent = S.code; $('lCount').textContent = S.players.length;
+  $('lCode').textContent = S.code; $('lCount').textContent = S.players.length; $('lMaxP').textContent = S.maxPlayers || (S.cfg.mode === 'civ' ? 41 : S.cfg.mode === 'mundo' ? 24 : 10);
   { const loc = !!S.cfg.local; for (const el of [$('lCode'), $('lCopy').parentNode, $('lTurn'), $('lTurn').previousElementSibling, $('lIdle'), $('lIdle').previousElementSibling]) el.classList.toggle('hidden', loc); document.querySelector('#lobby .sub').textContent = loc ? '📴 Partida sin conexión: tú contra bots, guardada en este celular' : 'Comparte este código con tus amigos'; }
   $('lPlayers').innerHTML = S.players.map(p => `<div class="it"><span class="sw" style="background:${p.color}"></span><b>${esc(p.name)}</b>${p.id === S.hostId ? '<span class="tag">anfitrión</span>' : ''}${botTag(p)}${p.id === S.you ? '<span class="tag">tú</span>' : ''}<span style="flex:1"></span>${host && p.id !== S.hostId ? `<button class="btn sm red fix" data-ui="rm:${p.id}">Quitar</button>` : ''}</div>`).join('');
-  $('lAdd').classList.toggle('hidden', !host || S.cfg.mode === 'mundo'); if (host) renderPresets(); $('lCfg').classList.toggle('hidden', !host); $('lWait').classList.toggle('hidden', host);
+  $('lAdd').classList.toggle('hidden', !host || S.cfg.mode === 'mundo'); $('lAddCiv').classList.toggle('hidden', !host || S.cfg.mode !== 'civ'); if (host) renderPresets(); $('lCfg').classList.toggle('hidden', !host); $('lWait').classList.toggle('hidden', host);
   if (host) { $('lTurn').value = String(S.cfg.turnHours); if ($('lTurn').value !== String(S.cfg.turnHours)) $('lTurn').value = '4'; $('lMax').value = String(S.cfg.maxTurns); $('lIdle').value = String(S.cfg.idleTurns === undefined ? 2 : S.cfg.idleTurns); $('lLevel').value = S.cfg.botLevel || 'normal'; for (const k in SH.WORLD_OPTS) $('w_' + k).value = String(S.cfg[k] !== undefined ? S.cfg[k] : SH.WORLD_OPTS[k].def); }
 }
 $('lPlayers').addEventListener('click', e => { const b = e.target.closest('[data-ui]'); if (b) send({ t: 'lobby', a: 'remove', id: +b.dataset.ui.split(':')[1] }); });
 for (const [k, v] of Object.entries(SH.PERS)) { const o = document.createElement('option'); o.value = k; o.textContent = v.e + ' ' + v.n; $('lPers').appendChild(o); }
 $('lBot').onclick = () => send({ t: 'lobby', a: 'addbot', pers: $('lPers').value });
-$('lPers').onchange = () => { const d = SH.PERS[$('lPers').value]; $('lPersHint').textContent = d ? d.d : 'Cada bot recibe una personalidad distinta al azar (hay 9).'; $('lPersHint').classList.remove('hidden'); };
+$('lBot10').onclick = () => send({ t: 'lobby', a: 'fillbots', n: 10 });
+$('lBotFill').onclick = () => send({ t: 'lobby', a: 'fillbots', n: 40 });
+$('lBotClear').onclick = () => send({ t: 'lobby', a: 'clearbots' });
+$('lPers').onchange = () => { const d = SH.PERS[$('lPers').value]; $('lPersHint').textContent = d ? d.d : 'Cada bot recibe una personalidad distinta al azar (hay ' + Object.keys(SH.PERS).length + ').'; $('lPersHint').classList.remove('hidden'); };
 $('lWorld').innerHTML = Object.keys(SH.WORLD_OPTS).map(k => { const o = SH.WORLD_OPTS[k]; return `<label class="dim" style="display:block;margin-top:10px">${o.n}</label><select id="w_${k}" data-w="${k}" style="margin-top:6px">${Object.keys(o.o).map(v => `<option value="${v}">${o.o[v]}</option>`).join('')}</select>`; }).join('');
 { const wm = $('w_mode'); if (wm) wm.addEventListener('change', () => { if (wm.value === 'mundo' && $('lTurn').value === '4') $('lTurn').value = '1'; }); } // el mundo abierto funciona mejor con turnos de 1 hora
 const sendCfg = () => { const m = { t: 'lobby', a: 'cfg', turnHours: +$('lTurn').value, maxTurns: +$('lMax').value, idleTurns: +$('lIdle').value, botLevel: $('lLevel').value }; for (const k in SH.WORLD_OPTS) m[k] = $('w_' + k).value; send(m); };
@@ -618,6 +623,7 @@ function onState() {
   { const dm = {}; for (const u of S.mine) dm[u.id] = u.dg || 0; const pv = window._dgMap || {}; for (const id in dm) if (id in pv && pv[id] !== dm[id]) { const u = S.mine.find(x => x.id == id); if (u) { selId = u.id; centerOn(u.x, u.y); } } window._dgMap = dm; }
   $('nStory').classList.toggle('hidden', !(S.story || S.wv || S.lab || S.ct || S.col));
   $('nHist').classList.toggle('hidden', !(S.hist && S.status !== 'lobby'));
+  { const cvOn = !!(S.cv && S.status === 'playing'); $('nCiv').classList.toggle('hidden', !cvOn); $('cvCnt').classList.toggle('hidden', !(cvOn && !S.cv.cur && S.cv.avail.length)); }
   { const wd = S.cfg && S.cfg.mode === 'mundo' && S.status === 'playing'; $('nWorld').classList.toggle('hidden', !wd); const wc = $('wCnt'); if (wd) { const n = (S.ginv ? S.ginv.length : 0) + (S.wb && S.wb.id ? 1 : 0); wc.textContent = S.prot ? '🛡️' : n; wc.classList.toggle('hidden', !(S.prot || n)); } }
   $('nSum').classList.toggle('hidden', !(S.status === 'over' && S.sum));
   if (S.status === 'over' && S.sum && window._sumShown !== S.code) { window._sumShown = S.code; openSheet('summary'); }
@@ -730,9 +736,9 @@ const bar = (cls, a, b) => `<div class="bar ${cls}"><i style="width:${pct(a, b)}
 function moreItems() { // entradas del panel «Más»: se leen de los botones ocultos para no duplicar su lógica
   const out = [{ id: 'players', e: '🏆', t: 'Jugadores', b: window._offers || 0, ui: 'players' }];
   if (S && S.status === 'playing' && S.mine.some(u => !u.sm && !u.cart && !u.bld && !u.sg && !u.gr && !u.bs)) { const n = S.mine.filter(u => u.au).length; out.push({ id: 'auto', e: '🤖', t: 'Automatizar', b: n, ui: 'auto' }); }
-  for (const id of ['nStory', 'nWorld', 'nHist', 'nSum', 'nSnd', 'nHelp', 'nMan', 'nChat']) {
+  for (const id of ['nCiv', 'nStory', 'nWorld', 'nHist', 'nSum', 'nSnd', 'nHelp', 'nMan', 'nChat']) {
     const b = $(id); if (!b || b.classList.contains('hidden')) continue;
-    const sm = b.querySelector('small'); const t = { nStory: S.ct ? 'Ciudadela' : S.col ? 'Coliseo' : 'Historia', nWorld: 'Mundo', nHist: 'Historial', nSum: 'Resumen', nSnd: sndOn ? 'Sonido: sí' : 'Sonido: no', nHelp: 'Cómo se juega', nMan: 'Manual y avisos', nChat: 'Chat' }[id];
+    const sm = b.querySelector('small'); const t = { nCiv: 'Investigar', nStory: S.ct ? 'Ciudadela' : S.col ? 'Coliseo' : 'Historia', nWorld: 'Mundo', nHist: 'Historial', nSum: 'Resumen', nSnd: sndOn ? 'Sonido: sí' : 'Sonido: no', nHelp: 'Cómo se juega', nMan: 'Manual y avisos', nChat: 'Chat' }[id];
     out.push({ id, e: b.firstChild ? b.firstChild.textContent : '•', t, b: sm && !sm.classList.contains('hidden') ? (+sm.textContent || 0) : 0, ui: 'mo:' + id });
   } return out;
 }
@@ -1098,6 +1104,7 @@ function renderSheet() {
     case 'auto': html += autoSheet(); break;
     case 'hist': html += histSheet(); break;
     case 'world': html += worldSheet(); break;
+    case 'civ': html += civSheet(); break;
     case 'trade': html += sheet.tr ? tradeSheet() : ''; break;
     case 'info': html += infoSheet(); break;
   }
@@ -1144,7 +1151,7 @@ function insCard(u) {
 }
 function unitSheet(u) {
   if (u.sm) sheet.tab = 'state';
-  const e = u.e, tabs = u.sm ? [['state', 'Estado']] : u.bs ? [['state', 'Estado'], ['skills', 'Habilidades' + (u.pts ? ' ⭐' + u.pts : '')], ['bag', 'Mochila']] : u.bld || u.sg || u.gr ? [['state', 'Estado']] : u.cart ? [['state', 'Estado'], ['bag', 'Carga']] : [['state', 'Estado'], ['skills', 'Habilidades' + (u.pts ? ' ⭐' + u.pts : '')], ['class', 'Clase' + (classAvail(u) ? ' ⭐' : '')], ['gear', 'Equipo'], ['bag', 'Mochila']];
+  const e = u.e, tabs = u.sm ? [['state', 'Estado']] : u.bs ? [['state', 'Estado'], ['skills', 'Habilidades' + (u.pts ? ' ⭐' + u.pts : '')], ['bag', 'Mochila']] : u.bld || u.sg || u.gr ? [['state', 'Estado']] : u.cart ? [['state', 'Estado'], ['bag', 'Carga']] : (S.cfg.mode === 'civ' ? [['state', 'Estado'], ['skills', 'Habilidades' + (u.pts ? ' ⭐' + u.pts : '')]] : [['state', 'Estado'], ['skills', 'Habilidades' + (u.pts ? ' ⭐' + u.pts : '')], ['class', 'Clase' + (classAvail(u) ? ' ⭐' : '')], ['gear', 'Equipo'], ['bag', 'Mochila']]);
   let h = `<div class="hd"><span class="sw" style="background:${S.players[S.you].color}"></span><b>${esc(u.name)} ${sxTag(u.sx)} <span class="dim">niv. ${u.lv}</span> ${clsTag(u)}${u.kl ? ` <span class="dim" title="Enemigos eliminados">☠️${u.kl}</span>` : ''}</b><button class="btn sm fix" data-ui="rename" title="Cambiar nombre" style="margin-left:auto">✏️</button><button class="x" data-ui="close">✕</button></div>`;
   h += `<div class="tabs">${tabs.map(t => `<button class="tab ${sheet.tab === t[0] ? 'on' : ''}" data-ui="tab:${t[0]}">${t[1]}</button>`).join('')}</div>`;
   if (sheet.tab === 'state') {
@@ -1158,7 +1165,10 @@ function unitSheet(u) {
     h += `<div class="grid" style="margin-top:10px">
       <div class="stat"><small>Daño</small>${e.dmg}${e.attacks > 1 ? ' ×' + e.attacks : ''}</div><div class="stat"><small>Defensa</small>${e.def}</div>
       <div class="stat"><small>Alcance</small>${e.min === e.range ? e.range : e.min + '–' + e.range}</div><div class="stat"><small>Movimiento</small>${Math.round(u.mp * 10) / 10}/${e.mov}</div>
-      <div class="stat"><small>Ataques</small>${u.at}/${e.attacks}</div><div class="stat"><small>Arma</small>${w ? SH.KINDS[w.k].e + ' ' + SH.itemName(w) : u.bs ? '🐾 Garras' : '✊ Puños'}</div></div>`;
+      <div class="stat"><small>Ataques</small>${u.at}/${e.attacks}</div><div class="stat"><small>Arma</small>${S.cv && u.ck && SH.CIV.units[u.ck] ? SH.KINDS[SH.CIV.units[u.ck].k].e + ' ' + SH.KINDS[SH.CIV.units[u.ck].k].n + ' de ' + SH.CIV.wpName[S.cv.wp] : w ? SH.KINDS[w.k].e + ' ' + SH.itemName(w) : u.bs ? '🐾 Garras' : '✊ Puños'}</div></div>`;
+    if (u.bld && S.cfg.mode === 'civ') { const pq = (S.pois || []).find(q => q.x === u.x && q.y === u.y), R = pq && SH.CIV.res[pq.r];
+      h += `<button class="btn gold block" style="margin:8px 0" data-c='${jattr({ a: 'cbuild', u: u.id })}'>${pq ? (pq.imp ? '✅ Ya mejorado' : '🔨 Levantar ' + R.imp) : '🛤️ Trazar carretera aquí'}</button><p class="hint">El constructor trabaja solo dentro de tu territorio: sobre un punto de interés lo mejora (sin mejora no se extrae el recurso: ${Object.keys(SH.CIV.impCost).map(m => SH.MATS[m].e + SH.CIV.impCost[m]).join(' ')}); en cualquier otra casilla traza una carretera (${Object.keys(SH.CIV.roadCost).map(m => SH.MATS[m].e + SH.CIV.roadCost[m]).join(' ')}) que acelera el paso. Una acción por turno; el material sale de la ciudad que controla esa casilla.</p>`; }
+    if (u.col) h += `<button class="btn gold block" style="margin:8px 0" data-c='${jattr({ a: 'found', u: u.id })}'>🏛️ Fundar una ciudad aquí</button><p class="hint">Lleva al colono a un terreno libre (pradera, bosque o colinas) a ${SH.CIV.minDist} casillas o más de cualquier ciudad y pulsa el botón: el colono se convierte en una ciudad nueva que produce, investiga y recluta.</p>`;
     if (!u.sm && !u.cart && !u.bld && !u.sg && !u.gr && !u.gr) h += `<p class="hint" style="margin:6px 0">☠️ <b>${u.kl || 0}</b> ${u.kl === 1 ? 'enemigo eliminado' : 'enemigos eliminados'}</p>`;
     if (!u.sm && (u.hr || (S.cfg && S.cfg.mode === 'uno'))) h += `<div class="row" style="margin:4px 0"><button class="btn sm" data-ui="design:${u.id}">🎨 ${!u.hd ? 'Diseñar a ' + (u.hr ? 'mi protagonista' : 'mi personaje') : S.turn <= SH.HERO.pickTurn ? 'Cambiar diseño' : 'Rediseñar (5 almas)'}</button></div>`;
     if (e.heal) h += `<p class="hint ok">✚ <b>Cura ${e.heal}</b> de salud a un aliado a distancia ${e.range} (gasta un ataque). Con este báculo equipado, toca a un aliado herido para curarlo.</p>`;
@@ -1191,7 +1201,7 @@ function unitSheet(u) {
     if (u.cart) h += `<p class="hint ok">🛒 Carreta: almacén móvil (${u.cap} de capacidad, movilidad ${u.e.mov}). No ataca ni sube de nivel. Es una <b>estación de suministros andante</b>: las unidades pegadas a ella pueden dejar y tomar botín, cambiar de equipo, ganan +${SH.CART.aura} de defensa y se curan un ${Math.round(SH.CART.heal * 100)}% por turno. Llévala a una ciudad para cargar o descargar; si la matan, el enemigo se queda con parte de la carga.</p>`;
     if (u.sm) h += `<p class="hint ok">🔮 Invocación (${SH.CREATURES[u.sm].n}): su fuerza sube con el nivel de su invocador y desaparece si él cae.</p><button class="btn sm red" data-c='${jattr({ a: 'dismiss', u: u.id })}'>Despedir</button>`;
     if (u.sc) h += `<h3 class="hint" style="margin-top:12px">🔮 Invocar (${u.sc.n}/${u.sc.max} por esta unidad)</h3>` + (u.sc.near ? '' : '<p class="hint lack">Acércate a 2 casillas o menos de una ciudad tuya.</p>') + `<div class="row" style="flex-wrap:wrap;gap:6px">${u.sc.opts.map(o => `<button class="btn sm gold" ${u.sc.near && u.sc.n < u.sc.max && u.sc.bones >= o.cost.hueso ? '' : 'disabled'} data-c='${jattr({ a: 'summon', u: u.id, k: o.k })}'>${SH.CREATURES[o.k].e} ${SH.CREATURES[o.k].n} · ${SH.MATS.hueso.e}${o.cost.hueso}</button>`).join('')}</div><p class="hint">Huesos en el almacén cercano: ${u.sc.bones}.</p>`;
-    if (!u.sm && !u.cart && !u.gr && !u.bld && !u.sg && !u.hero) h += `<h3 class="hint" style="margin-top:12px">🕊️ Dejar ir</h3><p class="hint">Dentro de tu ciudad puedes despedir a esta unidad: recuperas <b>${Math.max(1, Math.floor(u.lv / SH.LETGO.alma))} 👻 alma</b> y <b>${Math.max(1, Math.floor(u.lv * SH.LETGO.acero))} acero</b>, y su equipo y mochila vuelven al almacén.</p><button class="btn sm red" data-lg="${u.id}">🕊️ Dejar ir</button>`;
+    if (!u.sm && !u.cart && !u.gr && !u.bld && !u.sg && !u.hero && S.cfg.mode !== 'civ') h += `<h3 class="hint" style="margin-top:12px">🕊️ Dejar ir</h3><p class="hint">Dentro de tu ciudad puedes despedir a esta unidad: recuperas <b>${Math.max(1, Math.floor(u.lv / SH.LETGO.alma))} 👻 alma</b> y <b>${Math.max(1, Math.floor(u.lv * SH.LETGO.acero))} acero</b>, y su equipo y mochila vuelven al almacén.</p><button class="btn sm red" data-lg="${u.id}">🕊️ Dejar ir</button>`;
     if (u.bn) h += `<p class="hint ok">👶 Cría${u.gen ? ' de la generación ' + u.gen : ''}: +${u.bn.hp} salud y +${u.bn.dmg} daño de nacimiento.</p>`;
     if (u.pr) h += u.pr.w ? `<p class="hint ok">💞 Junto a <b>${esc(u.pr.w)}</b> cerca de la ciudad: ${u.pr.n}/${u.pr.need} turnos.</p>` : `<p class="hint">💞 ${u.pr.cd > 0 ? 'Podrá tener otra cría en ' + u.pr.cd + ' turnos.' : 'Para tener una cría: quédate 1 casilla de ' + (u.pr.gd ? 'una unidad tuya del otro género (' + (u.sx === 'F' ? '♂' : '♀') + ')' : 'otra unidad tuya') + ', a 2 casillas de una ciudad tuya, durante ' + u.pr.need + ' turnos.'}</p>`;
     if (e.aura) h += `<p class="hint">Aura de aliado cercano: +${Math.round(e.aura * 100)}% salud y defensa.</p>`;
@@ -1246,8 +1256,67 @@ function classTab(u) {
   h += Object.keys(cd.sub).map(k => { const sd = cd.sub[k]; return `<div class="clcard sub ${u.lv >= SH.SUB_LV ? '' : 'lock'}"><div class="cico">${sd.e}</div><div class="cbd"><div class="cnm">${sd.n}</div><div class="cds">${sd.d}</div></div><button class="btn sm gold fix" ${u.lv >= SH.SUB_LV ? '' : 'disabled'} data-c='${jattr({ a: 'sub', u: u.id, k })}'>Elegir</button></div>`; }).join('');
   return h;
 }
+
+/* ---------- modo Civilización (v1.90) ---------- */
+function civSheet() {
+  const cv = S.cv; if (!cv) return hd('Investigación') + '<p class="dim">La investigación solo existe en el modo Civilización.</p>';
+  const C = SH.CIV, era = C.eras[cv.era], cur = cv.cur ? C.techs[cv.cur] : null;
+  let h = hd('🔬 Investigación');
+  h += `<div class="card"><b>${era.e} ${era.n}</b><div class="hint" style="margin:4px 0 0">⚔️ Armas de ${C.wpName[cv.wp]} · 🛡️ ${C.arName[cv.ar]} · 🔬 ${cv.sci} de ciencia por turno</div>` + (cv.era < 3 ? `<div class="hint" style="margin:2px 0 0">Con ${C.need} tecnologías de esta era pasas a la siguiente.</div>` : '') + '</div>';
+  if (cur) { const left = Math.max(0, cur.cost - cv.rp), eta = cv.sci > 0 ? Math.ceil(left / cv.sci) : '∞'; h += `<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><span>${cur.e} <b>${cur.n}</b></span><span>${cv.rp}/${cur.cost} · ~${eta} turnos</span></div>${bar('xp', cv.rp, cur.cost)}</div>`; }
+  else if (cv.avail.length) h += `<p class="hint lack">⚠️ No estás investigando nada. Elige una tecnología${cv.rp ? ` (tienes ${cv.rp} de ciencia guardada)` : ''}.</p>`;
+  else h += '<p class="hint ok">🎉 Has investigado todo.</p>';
+  h += `<p class="hint">🕊️ <b>Diplomacia:</b> si todas las civilizaciones vivas están aliadas ${cv.hold} turnos seguidos, ganan juntas${cv.al ? ` (llevan ${cv.al}/${cv.hold})` : ''}. ⚔️ <b>Dominación total:</b> gana quien quede solo en pie.</p>`;
+  for (let e = 0; e < C.eras.length; e++) {
+    const ids = Object.keys(C.techs).filter(id => C.techs[id].era === e), open = e <= cv.era;
+    h += `<h3 class="hint" style="margin-top:12px">${C.eras[e].e} ${C.eras[e].n}${open ? '' : ' 🔒'}</h3>`;
+    h += ids.map(id => {
+      const T = C.techs[id], done = cv.t.includes(id), now = cv.cur === id, can = cv.avail.includes(id);
+      const b = done ? '<span class="chip ok">✅</span>' : now ? '<span class="chip on">▶ en curso</span>' : can ? `<button class="btn sm gold" data-c='${jattr({ a: 'research', k: id })}'>Investigar</button>` : `<span class="dim">🔒</span>`;
+      return `<div class="line" style="flex-wrap:wrap${open ? '' : ';opacity:.6'}"><div class="g"><b>${T.e} ${T.n}</b> <span class="dim">${T.cost} 🔬</span><div class="hint" style="margin:2px 0 0">${T.d}</div></div><div>${b}</div></div>`;
+    }).join('');
+  }
+  if (cv.others && cv.others.length) h += `<h3 class="hint" style="margin-top:12px">🌐 Otras civilizaciones</h3>` + cv.others.map(o => `<div class="line"><div class="g"><b>${esc(S.players[o.id].name)}</b></div><span class="dim">${C.eras[o.era].e} ${C.eras[o.era].n} · ${o.n} tecnologías</span></div>`).join('');
+  return h;
+}
+function civCitySheet(c) {
+  const cv = S.cv || { bld: [], units: ['garrote'], inc: 0 }, C = SH.CIV;
+  const tabs = [['state', 'Ciudad'], ['build', 'Construir'], ['recruit', 'Reclutar']];
+  if (!tabs.some(t => t[0] === sheet.tab)) sheet.tab = 'state';
+  let h = `<div class="hd"><b>🏛️ ${esc(c.name)}</b><button class="x" data-ui="close">✕</button></div><div class="tabs">${tabs.map(t => `<button class="tab ${sheet.tab === t[0] ? 'on' : ''}" data-ui="tab:${t[0]}">${t[1]}</button>`).join('')}</div>`;
+  const aff = cost => SH.MAT_ORDER.every(m => !cost[m] || (c.st.m[m] || 0) >= cost[m]);
+  const costHtml = cost => SH.MAT_ORDER.filter(m => cost[m]).map(m => `<span class="chip ${(c.st.m[m] || 0) >= cost[m] ? 'ok' : 'lack'}">${SH.MATS[m].e} ${c.st.m[m] || 0}/${cost[m]}</span>`).join('');
+  if (sheet.tab === 'state') {
+    h += `<div>${bldHtml(c.b)}</div><div>${matsHtml(c.st.m)}</div>${c.inc && Object.keys(c.inc).length ? `<p class="hint">🏭 Produce por turno: ${Object.keys(c.inc).map(m => `${SH.MATS[m].e} ${c.inc[m]}`).join(' · ')}</p>` : ''}`;
+    if (c.rad) h += `<p class="hint">🌍 <b>Cultura ${c.cul || 0}</b>${c.nx ? ' / ' + c.nx : ' (máximo)'} · territorio de radio ${c.rad}. La cultura crece cada turno con tus tecnologías investigadas y las unidades cerca de la ciudad; con ella el territorio se ensancha y alcanza más recursos (${(S.pois || []).filter(q => q.o === S.you).length} puntos de interés tuyos).</p>`;
+    h += `<p class="hint">🔬 Cada ciudad aporta ciencia a tu investigación (${S.cv ? S.cv.sci : 0} por turno en total). Tus unidades no llevan equipo ni mochila: el arma y la armadura mejoran con la investigación.</p>`;
+    h += `<button class="btn block" data-ui="mo:nCiv" style="margin-top:8px">🔬 Abrir investigación</button>`;
+  } else if (sheet.tab === 'build') {
+    const ks = SH.BUILD_ORDER.filter(k => cv.bld.includes(k));
+    h += `<p class="hint">Una construcción por ciudad y turno. Se desbloquean investigando.</p>`;
+    if (!ks.length) h += '<p class="dim">Todavía no has investigado ninguna construcción (Murallas y torres en la Edad del Bronce; Cuarteles y herrerías en la del Hierro).</p>';
+    h += ks.map(k => {
+      const B = SH.BUILDINGS[k], lv = (c.b && c.b[k]) || 0, cost = lv < SH.bMax(k) ? B.cost[lv] : null, ok = cost && aff(cost) && !c.built;
+      return `<div class="line" style="flex-wrap:wrap"><div class="g" style="flex-basis:100%"><b>${B.e} ${B.n}</b> <span class="pips">${'●'.repeat(lv)}${'○'.repeat(SH.bMax(k) - lv)}</span><div class="hint" style="margin:2px 0 0">${B.d}</div></div>` + (cost ? `<div>${costHtml(cost)}</div><button class="btn sm ${ok ? 'gold' : ''}" ${ok ? '' : 'disabled'} data-c='${jattr({ a: 'build', c: c.id, k })}'>Construir</button>` : '<span class="dim">Al máximo</span>') + '</div>';
+    }).join('');
+  } else {
+    const n = S.mine.length, full = n >= S.maxUnits, ns = S.mine.filter(x => x.col).length;
+    h += `<p>Unidades: <b>${n}/${S.maxUnits}</b> <span class="dim">· cada unidad que tienes encarece un poco las nuevas</span></p>`;
+    h += cv.units.map(k => {
+      const T = C.units[k], K = SH.KINDS[T.k], cost = (c.rck && c.rck[k]) || {}, ok = aff(cost) && !full;
+      return `<div class="line" style="flex-wrap:wrap"><div class="g" style="flex-basis:100%"><b>${T.e} ${T.n}</b> <span class="dim">${K.e} ${K.n} de ${C.wpName[cv.wp]}</span><div class="hint" style="margin:2px 0 0">${T.d}</div></div><div>${costHtml(cost)}</div><button class="btn sm ${ok ? 'gold' : ''}" ${ok ? '' : 'disabled'} data-c='${jattr({ a: 'recruit', c: c.id, k })}'>Reclutar</button></div>`;
+    }).join('');
+    { const cost = (c.rck && c.rck.colono) || C.settler.cost, ok = aff(cost) && !full && ns < C.maxSettlers && S.cities.filter(x => x.o === S.you).length < C.maxCities;
+      h += `<h3 class="hint" style="margin-top:12px">🏛️ Expansión</h3><div class="line" style="flex-wrap:wrap"><div class="g" style="flex-basis:100%"><b>${C.settler.e} Colono</b> <span class="dim">${ns}/${C.maxSettlers} activos</span><div class="hint" style="margin:2px 0 0">Funda una ciudad nueva (a ${C.minDist}+ casillas de otra). Cada ciudad produce materiales y ciencia. Máx. ${C.maxCities} ciudades.</div></div><div>${costHtml(cost)}</div><button class="btn sm ${ok ? 'gold' : ''}" ${ok ? '' : 'disabled'} data-c='${jattr({ a: 'recruit', c: c.id, k: 'colono' })}'>Reclutar colono</button></div>`; }
+    { const nb = S.mine.filter(x => x.bld).length, cost = (c.rck && c.rck.constructor) || C.builder.cost, has = cv.t.includes(C.builder.need), ok = has && aff(cost) && !full && nb < C.builder.max;
+      h += `<h3 class="hint" style="margin-top:12px">👷 Obras</h3><div class="line" style="flex-wrap:wrap"><div class="g" style="flex-basis:100%"><b>${C.builder.e} Constructor</b> <span class="dim">${nb}/${C.builder.max} activos · no cuenta para el límite de unidades</span><div class="hint" style="margin:2px 0 0">${C.builder.d}.${has ? '' : ' 🔒 Investiga «' + C.builder.needTxt + '» (🔬).'}</div></div><div>${costHtml(cost)}</div><button class="btn sm ${ok ? 'gold' : ''}" ${ok ? '' : 'disabled'} data-c='${jattr({ a: 'recruit', c: c.id, k: 'constructor' })}'>Reclutar constructor</button></div>`; }
+    h += '<p class="hint">La unidad nueva descansa el turno en que llega.</p>';
+  }
+  return h;
+}
 function citySheet() {
   const c = myCity(sheet.cityId); if (!c) return hd('Ciudad') + '<p class="dim">Ya no controlas esta ciudad.</p>';
+  if (S.cfg.mode === 'civ') return civCitySheet(c);
   const tabs = c.vela ? [['state', 'Almacén'], ['forge', 'Forjar'], ['up', 'Mejorar'], ['recruit', 'Revivir']] : [['state', 'Almacén'], ['forge', 'Forjar'], ['up', 'Mejorar'], ['build', 'Construir'], ['recruit', 'Reclutar']];
   let h = `<div class="hd"><b>${c.vela ? '🕯️' : '🏰'} ${esc(c.name)}</b><button class="x" data-ui="close">✕</button></div><div class="tabs">${tabs.map(t => `<button class="tab ${sheet.tab === t[0] ? 'on' : ''}" data-ui="tab:${t[0]}">${t[1]}</button>`).join('')}</div>`;
   if (sheet.tab === 'state') {
@@ -1777,7 +1846,7 @@ function diplomacyHtml() {
     const sent = props.filter(q => q.from === me && q.to === p.id);
     let b = '';
     if (pk === 'guerra') b = sent.some(q => q.k === 'paz') ? '<span class="dim">Propuesta enviada…</span>' : `<button class="btn sm" data-c='${jattr({ a: 'dip', d: 'offer', to: p.id, k: 'paz' })}'>🕊️ Proponer paz</button>`;
-    else if (pk === 'paz') b = (sent.some(q => q.k === 'alianza') ? '<span class="dim">Alianza propuesta…</span>' : `<button class="btn sm" data-c='${jattr({ a: 'dip', d: 'offer', to: p.id, k: 'alianza' })}'>🤝 Proponer alianza</button>`) + (brk !== undefined ? '' : ` <button class="btn sm red" data-ui="brk:${p.id}">Romper</button>`);
+    else if (pk === 'paz') b = (sent.some(q => q.k === 'alianza') ? '<span class="dim">Alianza propuesta…</span>' : `<button class="btn sm" data-c='${jattr({ a: 'dip', d: 'offer', to: p.id, k: 'alianza' })}'>🤝 Proponer alianza</button>`) + (brk !== undefined ? '' : ` <button class="btn sm red" data-ui="brk:${p.id}">${S.cfg.mode === 'civ' ? '⚔️ Declarar guerra' : 'Romper'}</button>`);
     else b = `<button class="btn sm red" data-ui="brk:${p.id}">Romper alianza</button>`;
     if (pk && S.cfg.mode !== 'uno') b += ` <button class="btn sm" data-ui="tr:${p.id}">🛒 Comerciar</button>`;
     return `<div class="line"><span class="sw" style="background:${p.color}"></span><div class="g"><b>${esc(p.name)}</b><span class="pact ${pk}">${SH.PACTS[pk].e} ${SH.PACTS[pk].n}</span>${brk !== undefined ? `<div class="hint lack" style="margin:2px 0 0">La guerra empieza en ${Math.max(0, brk - S.turn)} turno(s)</div>` : ''}</div><div style="text-align:right">${b}</div></div>`;
@@ -1827,6 +1896,8 @@ function infoSheet() {
       return `<div class="line" style="flex-wrap:wrap"><div class="g"><b>${esc(o.txt)}</b><div>${SH.MAT_ORDER.filter(k => o.cost[k]).map(k => `<span class="chip ${u0 && (u0.inv.m[k] || 0) >= o.cost[k] ? 'ok' : 'lack'}">${SH.MATS[k].e} ${u0 ? (u0.inv.m[k] || 0) : 0}/${o.cost[k]}</span>`).join('')}</div></div>${o.sold ? '<span class="dim">Vendido</span>' : `<button class="btn sm ${ok ? 'gold' : ''}" ${ok ? '' : 'disabled'} data-ui="mb:${m.id},${n},${u0 ? u0.id : 0}">Comprar</button>`}</div>`; }).join('');
     return h;
   }
+  if (i.t === 'poi') { const q = (S.pois || []).find(x => x.id === i.id); if (!q) return hd('Recurso') + '<p class="dim">Ya no está.</p>'; const R = SH.CIV.res[q.r], own = q.o === null ? null : S.players[q.o], has = !R.need || ((S.cv && S.cv.t) || []).includes(R.need);
+    return hd(R.e + ' ' + R.n) + `<p>${R.d}.</p><div class="line"><div class="g"><b>Territorio</b><br><span class="dim">${own ? (q.o === S.you ? 'Es tuyo' : 'Controlado por ' + esc(own.name)) : 'Nadie lo controla: haz crecer el territorio de una ciudad cercana o funda una ciudad junto a él'}</span></div></div>` + (R.need ? `<div class="line"><div class="g"><b>Necesita</b><br><span class="dim">${R.needTxt} ${has ? '✅' : '(aún no investigada)'}</span></div></div>` : '') + (q.imp ? `<p>🔨 Mejorado: ${R.imp}.</p>` : `<p>🚧 Sin mejorar: un constructor tuyo debe levantar «${R.imp}» sobre este punto (dentro de tu territorio) para extraerlo.</p>`) + (q.ok ? '<p>✅ Lo estás aprovechando.</p>' : ''); }
   if (i.t === 's') { const q = (S.sites || []).find(x => x.id === i.id); if (!q) return hd('Sitio') + '<p class="dim">Ya no está.</p>'; const d = SH.SITES[q.k]; return hd(d.e + ' ' + d.n) + `<p>${q.k === 'tumba' ? 'La tumba de ' + esc(q.nm || 'una unidad') + ': guarda su equipo y su mochila. ' + (q.mine ? 'Es tuya: recógela con otra unidad.' : 'Se puede saquear.') : q.k === 'cofre' ? 'Un cofre con materiales y, a veces, un objeto raro.' : 'Ruinas antiguas: guardan un objeto raro y almas, pero suelen estar vigiladas.'} Mueve una unidad encima para abrirlo (necesita espacio en la mochila).</p>`; }
   const c = S.cities.find(x => x.id === i.id); if (!c) return '';
   const owner = c.o === null ? null : S.players[c.o];
@@ -1895,7 +1966,7 @@ $('sheet').addEventListener('click', e => {
   else if (k === 'ft') { forge.tr = +v; renderSheet(); }
   else if (k === 'invite') { navigator.clipboard && navigator.clipboard.writeText(S.code).then(() => toast('Código copiado')).catch(() => {}); }
   else if (k === 'force') { if (confirm('¿Terminar el turno ahora para todos?')) send({ t: 'cmd', a: 'force' }); }
-  else if (k === 'brk') { const pp = S.players[+v]; if (confirm('¿Romper el pacto con ' + pp.name + '?')) act({ a: 'dip', d: 'break', to: +v }); }
+  else if (k === 'brk') { const pp = S.players[+v]; if (confirm(S.cfg.mode === 'civ' && (S.dip || {})[+v] === 'paz' ? '¿Declarar la guerra a ' + pp.name + '?' : '¿Romper el pacto con ' + pp.name + '?')) act({ a: 'dip', d: 'break', to: +v }); }
   else if (k === 'lgf') { logF = v; renderSheet(); }
   else if (k === 'mtab') { sheet.tab = v; renderSheet(); }
   else if (k === 'pushon') { enablePush(); }
@@ -2041,6 +2112,7 @@ function tapTile(x, y) {
   { const dg = (S.dungeons || []).find(d => (d.x === x && d.y === y) || (d.inside && d.exit.x === x && d.exit.y === y)); if (dg) return openSheet('info', { info: { t: 'dg', id: dg.id } }); }
   const mer = (S.merch || []).find(q => q.x === x && q.y === y); if (mer) return openSheet('info', { info: { t: 'm', id: mer.id } });
   if (S.tourn && S.tourn.x === x && S.tourn.y === y) return openSheet('info', { info: { t: 't' } });
+  { const poi = (S.pois || []).find(q => q.x === x && q.y === y); if (poi && !city) return openSheet('info', { info: { t: 'poi', id: poi.id } }); }
   const site = (S.sites || []).find(q => q.x === x && q.y === y);
   if (site && !city) return openSheet('info', { info: { t: 's', id: site.id } });
   if (S.ct) {
@@ -2369,6 +2441,20 @@ function draw() {
   if (reachMap && u) {
     for (const [k, v] of reachMap) { if (!v.end) continue; const x = k % S.w, y = Math.floor(k / S.w); if (x < x0 - 1 || x > x1 + 1 || y < y0 - 1 || y > y1 + 1) continue; ctx.fillStyle = 'rgba(75,141,255,.38)'; ctx.fillRect(ox + x * z + 1, oy + y * z + 1, z - 2, z - 2); }
   }
+  // Civilización: territorio de cada ciudad (relleno suave + borde) y puntos de interés
+  if (S.cfg.mode === 'civ') {
+    for (const c of S.cities) {
+      if (c.o === null || !c.rad || c.x < x0 - c.rad - 1 || c.x > x1 + c.rad + 1 || c.y < y0 - c.rad - 1 || c.y > y1 + c.rad + 1) continue;
+      const col = S.players[c.o].color, X = ox + (c.x - c.rad) * z, Y = oy + (c.y - c.rad) * z, W = (2 * c.rad + 1) * z;
+      ctx.fillStyle = col + '24'; ctx.fillRect(X, Y, W, W); ctx.strokeStyle = col + (c.o === S.you ? 'cc' : '88'); ctx.lineWidth = c.o === S.you ? 2 : 1.5; ctx.setLineDash([z * .25, z * .15]); ctx.strokeRect(X + 1, Y + 1, W - 2, W - 2); ctx.setLineDash([]);
+    }
+    for (const q of S.pois || []) {
+      if (q.x < x0 - 1 || q.x > x1 + 1 || q.y < y0 - 1 || q.y > y1 + 1) continue;
+      const R = SH.CIV.res[q.r], cx = ox + (q.x + .5) * z, cy = oy + (q.y + .5) * z, oc = q.o === null ? '#e6e0c8' : S.players[q.o].color;
+      ctx.fillStyle = '#00000055'; ctx.beginPath(); ctx.arc(cx, cy, z * .36, 0, 7); ctx.fill(); ctx.strokeStyle = oc; ctx.lineWidth = q.ok ? 3 : 2; ctx.stroke();
+      ctx.globalAlpha = q.imp ? 1 : .6; emoji(R.e, cx, cy, z * .5); ctx.globalAlpha = 1; if (!q.imp && q.o === S.you) emoji('🚧', cx - z * .28, cy - z * .28, z * .26); if (q.ok) { ctx.fillStyle = '#3fbf7f'; ctx.beginPath(); ctx.arc(cx + z * .3, cy - z * .3, z * .1, 0, 7); ctx.fill(); }
+    }
+  }
   // ciudades (solar de 3×3 con sus edificios)
   for (const c of S.cities) {
     if (c.cit && S.ct) { const r = S.ct.r, A = S.ct.arena; if (x1 < r.x0 - 4 || x0 > A.x + 5 || y1 < Math.min(r.y0, A.y - 4) - 4 || y0 > r.y1 + 14) continue; }
@@ -2448,7 +2534,7 @@ function draw() {
   const drawUnit = (m, own) => {
     if (m.x < x0 - 1 || m.x > x1 + 1 || m.y < y0 - 1 || m.y > y1 + 1) return;
     const cx = ox + (m.x + .5) * z, cy = oy + (m.y + .5) * z, col = S.players[m.o].color;
-    const hc = z >= 20 && cityOfTile(m.x, m.y);
+    const hc = z >= 20 && !(S.cfg.mode === 'civ' && !m.col) && cityOfTile(m.x, m.y);
     if (hc) { // dentro de una ciudad: ficha pequeña en la esquina de su casilla, y un solo contador en el borde del solar
       const tx = cx + z * .2, ty = cy + z * .22, sel = own && u && u.id === m.id, w2 = own ? (m.eq.arma && m.eq.arma.k) : m.w;
       ctx.fillStyle = col; ctx.beginPath(); ctx.arc(tx, ty, z * .17, 0, 7); ctx.fill(); ctx.strokeStyle = sel ? '#fff' : '#000a'; ctx.lineWidth = sel ? 2.5 : 1.5; ctx.stroke();
@@ -2572,6 +2658,7 @@ function chatOnState(prev) {
   chatFirst = false; chatBadge();
 }
 $('nStory').onclick = () => { openSheet('story'); };
+$('nCiv').onclick = () => { openSheet('civ'); };
 $('nHist').onclick = () => { openSheet('hist', { metric: 0, ht: S.turn }); };
 $('nWorld').onclick = () => { openSheet('world', { tab: 'guild' }); };
 $('nSum').onclick = () => { openSheet('summary'); };
@@ -2579,7 +2666,7 @@ $('nChat').onclick = () => { openSheet('chat'); chatMark(); chatBadge(); };
 $('sheet').addEventListener('keydown', e => { if (e.target && e.target.id === 'chIn' && e.key === 'Enter') { e.preventDefault(); chatSend(); } });
 $('nSnd').textContent = sndOn ? '🔊' : '🔇';
 $('nSnd').onclick = () => { sndOn = !sndOn; try { localStorage.setItem('ada_snd', sndOn ? '1' : '0'); } catch (e) {} $('nSnd').textContent = sndOn ? '🔊' : '🔇'; if (sndOn) sfx('turn'); toast(sndOn ? 'Sonido activado' : 'Sonido desactivado'); };
-const CLIENT_VER = '1.89.1'; // ADA_BUILD:1.89.1 (debe coincidir con package.json; lo comprueba npm test)
+const CLIENT_VER = '1.93.2'; // ADA_BUILD:1.93.2 (debe coincidir con package.json; lo comprueba npm test)
 async function adaPurge() { // tira la copia guardada de la app y recarga con lo último del servidor
   try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
   location.replace('/?r=' + Date.now());
@@ -3849,11 +3936,22 @@ function unitPortrait(m, own) { // imagen del retrato (cacheada en la unidad); n
   }
   return m._pi && m._pi.complete && m._pi.naturalWidth ? m._pi : null;
 }
+/* Civilización: cada regimiento se dibuja como un escudo (color = material de su armadura, centro = su arma) */
+const CIV_SHIELD = ['#9b9484', '#8a5a2e', '#c9a063', '#a3acb8', '#e6eef7']; // sin armadura, pieles, madera, malla, placas
+function drawShield(cx, cy, size, fill, rim, icon) {
+  const w = size * .74, h = size * .86, t = cy - h * .5, b = cy + h * .5, l = cx - w / 2, r = cx + w / 2;
+  ctx.save(); ctx.beginPath(); ctx.moveTo(l, t + h * .06); ctx.quadraticCurveTo(cx, t - h * .07, r, t + h * .06); ctx.lineTo(r, t + h * .46); ctx.quadraticCurveTo(r - w * .04, b - h * .2, cx, b); ctx.quadraticCurveTo(l + w * .04, b - h * .2, l, t + h * .46); ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill(); ctx.lineWidth = Math.max(2, size * .09); ctx.strokeStyle = rim; ctx.stroke(); ctx.lineWidth = 1; ctx.strokeStyle = '#000b'; ctx.stroke();
+  ctx.clip(); ctx.fillStyle = '#ffffff22'; ctx.fillRect(l, t, w * .5, h); ctx.fillStyle = '#00000022'; ctx.fillRect(cx, t, w * .5, h); // brillo y sombra
+  ctx.restore();
+  if (icon) emoji(icon, cx, cy - h * .02, size * .5);
+}
 function drawUnitSpr(m, own, cx, cy, size, col) {
+  if (S && S.cfg && S.cfg.mode === 'civ' && !m.col && !m.cl && !m.cart && !m.ct && !m.bld && !m.bl) { const tier = own ? (m.eq && m.eq.pechera ? m.eq.pechera.t : 0) : (m.ac || 0), T = m.ck && SH.CIV.units[m.ck]; return drawShield(cx, cy, size * .68, CIV_SHIELD[Math.min(4, tier)], col, T ? T.e : '⚔️'); }
   if (m.gr) { const n = m.gr, GT = SH.GAR.types[m.gt || 'esp'], wk = { esp: 'espada', lan: 'lanza', arq: 'arco', mag: 'varita' }[m.gt || 'esp'], sp = SPR['w_' + wk] ? ['unit', 'w_' + wk] : ['unit'], d = unitDyn(GT.c, m.gt === 'esp' || !m.gt ? 2 : 0, 2), o = [[-.2, -.18], [.2, -.18], [-.2, .2], [.2, .2]]; for (let i = 0; i < n; i++) drawSpr(sp, cx + o[i][0] * size, cy + o[i][1] * size, size * .56, d); return; }
   const sgk = m.sg && (typeof m.sg === 'string' ? m.sg : m.sg.k); if (sgk && SPR[sgk]) return drawSpr([sgk], cx, cy, size);
   if (m.cart || m.ct) return drawSpr(['cart'], cx, cy, size);
-  if (m.bld || m.bl) return drawSpr(['builder'], cx, cy, size);
+  if (m.bld || m.bl || m.col || m.cl) return drawSpr(['builder'], cx, cy, size);
   const ck = m.sm || m.bs; if (ck) { if (SPR[ck]) return drawSpr([ck], cx, cy, size, null, true); return emoji(SH.CREATURES[ck].e, cx, cy, size * .7); }
   { // el mismo diseño del panel (retrato con pelo, piel, ropa y equipo), a tamaño de mapa
     const im = unitPortrait(m, own);

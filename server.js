@@ -283,7 +283,7 @@ function onMessage(c, text, ip) {
   if (m.t === 'acc') { onAccount(c, m, ip || '?'); return; }
   if (m.t === 'dl') { DL.handle(c, m); return; } // Duelo cooperativo (v1.87)
   if (m.t === 'gc') { // chat global (v1.88)
-    GC.handle(c, m, { ip, game: (code, tok) => { const g = games.get(code), p = g && playerOf(g, tok); return g && p && g.status === 'lobby' ? { n: g.players.length, max: 10 } : null; } }); return;
+    GC.handle(c, m, { ip, game: (code, tok) => { const g = games.get(code), p = g && playerOf(g, tok); return g && p && g.status === 'lobby' ? { n: g.players.length, max: E.maxPlayers(g) } : null; } }); return;
   }
   const ci = conns.get(c);
   try {
@@ -389,6 +389,8 @@ function onMessage(c, text, ip) {
       if (g.status !== 'lobby') return;
       if (pid !== g.hostId) return send(c, { t: 'err', m: 'Solo el anfitrión puede hacer eso' });
       if (m.a === 'addbot') { if (!E.addBot(g, String(m.pers || ''))) return send(c, { t: 'err', m: 'No caben más jugadores' }); }
+      else if (m.a === 'fillbots') { let n = Math.max(1, Math.min(40, m.n | 0 || 40)), added = 0; while (n-- > 0 && E.addBot(g, '')) added++; if (!added) return send(c, { t: 'err', m: 'No caben más jugadores' }); }
+      else if (m.a === 'clearbots') { for (let i = g.players.length - 1; i > 0; i--) if (g.players[i].bot) g.players.splice(i, 1); g.players.forEach((p, k) => { p.id = k; p.color = E.COLORS ? E.COLORS[k] : p.color; }); }
       else if (m.a === 'remove') {
         const target = g.players.find(p => p.id === (m.id | 0));
         if (!target || target.id === g.hostId) return;
@@ -410,6 +412,7 @@ function onMessage(c, text, ip) {
           const o = S.WORLD_OPTS[k];
           if (m[k] !== undefined && Object.prototype.hasOwnProperty.call(o.o, String(m[k]))) g.cfg[k] = typeof o.def === 'number' ? Number(m[k]) : String(m[k]);
         }
+        E.trimPlayers(g); // si baja el máximo de jugadores del modo, sobran bots
       }
       else if (m.a === 'start') {
         const err = E.startGame(g);

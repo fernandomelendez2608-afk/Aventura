@@ -33,6 +33,50 @@ Sin dependencias: solo Node.js 18+ (`npm start`). El cliente es una página web 
 
 El servidor enviaba la ficha de cada enemigo nuevo solo al primer jugador de la sala; los demás recibían su posición pero no su aspecto, y el cliente no dibujaba esos enemigos (aunque sí podían golpearlos y recibir daño). Ahora cada jugador lleva su propia cuenta de enemigos conocidos. `test/features64.js` comprueba que A, B y C reciben los datos de todos los enemigos que ven. Archivos: `duelo-rooms.js` (raíz) y los de `public` (solo cambia la versión).
 
+## v1.90.0 — Modo Civilización
+
+Modo nuevo, más sencillo, tipo Civilization con las reglas de este mundo. Se elige en el lobby (modo rápido 🗿 «Civilización» o ajuste «Modo de juego»).
+
+- **Edad de Piedra → Edad Media**: 4 eras y 20 tecnologías. Con 4 tecnologías de una era pasas a la siguiente. Botón 🔬 **Investigar** en la esquina (con «!» cuando no investigas nada). La ciencia sale de las ciudades (2 por ciudad, +2 la capital, más lo que den las tecnologías) y se guarda si no eliges nada.
+- **Sin inventario ni equipo**: el arma (piedra → bronce → hierro → acero) y la armadura (pieles → escudos → cota → placas) son de toda la civilización y mejoran a todas las unidades a la vez. Las unidades llevan su tipo de arma (garrotero, lancero, cazador, espadachín, arquero, guerrero, ballestero, alabardero, arquero largo, esgrimista); cada tipo se desbloquea investigando.
+- **Colonos**: se reclutan en una ciudad (máx. 3 a la vez) y fundan ciudades nuevas a 4+ casillas de cualquier otra (máx. 12 ciudades). Las ciudades producen materiales (cuero, hueso, hierro) como siempre; reclutar y construir usan ese almacén. Cada unidad que tienes encarece un 3 % las nuevas.
+- **Construcciones** por era: murallas y atalayas (bronce), cuarteles y herrerías (hierro).
+- **Máximo 100 unidades**, sin monstruos, mazmorras, tesoros, clima, noche, protagonista, clases, tumbas ni crías.
+- **Victorias**: 🕊️ diplomática (todas las civilizaciones vivas aliadas 5 turnos seguidos, ganan juntas; si se rompe la alianza la cuenta vuelve a empezar) o ⚔️ dominación total (último en pie).
+- **Bots**: investigan solos, reclutan lo mejor que pueden pagar, fundan ciudades y construyen.
+- Archivos: `shared.js` (`S.CIV`), `engine.js`, `public/index.html`; no hay archivos nuevos en la raíz. Prueba: `test/features68.js`.
+
+## v1.93.0 — Civilización: constructores
+
+- **v1.93.2: cada civilización empieza con un constructor** (los demás se reclutan tras investigar la tecnología; los constructores no cuentan para el límite de 100 unidades).
+- **v1.93.1: hay que investigar «🛠️ Herramientas de piedra»** (Edad de Piedra, 40 de investigación) para poder reclutar constructores.
+- **👷 Constructor** (se recluta en la ciudad; cuesta 🐂 cuero 4 + 🦴 hueso 3; máximo 4; no cuenta para el límite de 100 unidades).
+- **Mejorar recursos**: parado sobre un punto de interés dentro de tu territorio, pulsa «Levantar…» (Campamento de caza, Excavación, Mina o Excavación arqueológica; cuesta cuero 3 + hueso 2 de la ciudad que controla esa casilla). **Sin mejora el recurso no se extrae**: antes bastaba con tener el territorio. La mina de hierro y las ruinas siguen necesitando su tecnología.
+- **Carreteras**: en cualquier otra casilla de tu territorio el mismo botón traza una carretera (cuero 1 + hueso 1) que acelera el paso. Una obra por turno por constructor.
+- Los recursos sin mejorar se ven más tenues en el mapa, con 🚧 si ya son tuyos.
+- Los bots reclutan hasta 2 constructores cuando tienen recursos sin mejorar y los mejoran.
+- Pruebas: `test/features72.js`.
+
+## v1.92.0 — Civilización: cultura, territorio y recursos
+
+- **Cultura**: cada ciudad acumula cultura cada turno: 1 + 0,5 por cada tecnología que hayas investigado + 0,25 por cada unidad tuya a ≤3 casillas (máx. 8). Se acumula: no baja si las unidades se van.
+- **Territorio**: la cultura ensancha el territorio de la ciudad. Radio 2 al fundarla, 3 con 25 de cultura, 4 con 75, 5 con 160 y 6 con 300. Si dos ciudades se solapan, la casilla es de la más cercana (a igual distancia, la de más cultura). Se ve en el mapa como un recuadro del color del jugador y la hoja de la ciudad muestra su cultura.
+- **Puntos de interés**: 🦬 Cacería (+2 cuero), 🦴 Osario de mamuts (+2 hueso), ⛏️ Mina de hierro (+2 hierro, necesita Metalurgia del bronce) y 📜 Ruinas antiguas (+4 de investigación, necesitan Escritura). Cada capital tiene cerca una cacería, un osario y un tercer recurso. Solo producen cuando están dentro de tu territorio; el recurso va al almacén de la ciudad que los controla. Toca uno en el mapa para ver quién lo controla y qué necesita. Si te lo quitan, lo pierdes.
+- Los bots eligen sitios de ciudad pensando también en estos recursos.
+- Pruebas: `test/features71.js`.
+
+## v1.91.0 — Civilización con 41 jugadores y 40 personalidades
+
+- En **Civilización** caben hasta **41 jugadores** (tú + 40 bots). Los demás modos siguen con 10 (Mundo abierto 24).
+- **31 personalidades nuevas** (ahora 40): pacifista, embajador, mediador, sabio, monje, erudito, colonizador, explorador, nómada, fundador, constructor, emperador, tirano, invasor, berserker, mariscal, caudillo, vikingo, jinete, sigiloso, guardián, centinela, roca, veterano, comerciante, herrero, minero, banquero, oportunista, cauteloso y estratega. Cada una tiene su ritmo de expansión, tamaño de ejército y foco de investigación (militar / científico / equilibrado), y su propia frase de presentación en el chat.
+- Lobby: botones **+10 bots**, **Llenar con bots** y **Quitar bots** (solo anfitrión, solo en Civilización).
+- Con más de 10 jugadores el mapa crece (41 → 128×128) y las capitales se reparten en cuadrícula, unidas por caminos.
+- Si cambias de modo y sobran jugadores, se quitan los últimos bots.
+- Velocidad: turno de 41 jugadores ≈ 0.5–1.5 s en el entorno de pruebas.
+- **Todos empiezan en paz**: para atacar hay que declarar la guerra (botón ⚔️ en el menú 🌍; empieza 2 turnos después). Los bots también declaran guerras (los menos pacíficos, a vecinos más débiles) y proponen alianzas (los más diplomáticos).
+- **Regimientos como escudos**: en Civilización cada unidad se dibuja como un escudo más pequeño. El color del escudo es el material de su armadura (gris sin armadura, marrón pieles, madera, acero malla, plata placas), el centro muestra el arma del regimiento y el borde es el color del jugador.
+- Pruebas: `test/features69.js` y `test/features70.js`.
+
 ## Varias partidas y menú principal
 
 - Puedes tener **varias partidas a la vez** (cada una con su código). En el menú, *Tus partidas* muestra el estado de cada una: en sala, turno actual, si **te toca jugar**, si ya terminaste, si un bot juega por ti, cuánto falta para que cierre el turno, o si terminó.

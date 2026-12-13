@@ -263,6 +263,43 @@
     cazajefes:    { n: 'Cazajefes',    e: '🐉', d: 'Su meta son los jefes del mapa (Rey Lobo, Liche, Dragón). Ignora a los demás salvo que lo ataquen.',
       b: { rec: 2, order: ['cuartel', 'herreria', 'muralla', 'atalaya'], al: 'recent', need: 1.1, cNeed: 0.8, cVal: 1.1, bVal: 2.2, nCity: 34, cityVal: 46, uVal: 1, paz: 0.7, ali: 0.35 } },
   };
+  // ---- 31 personalidades más (v1.91): se usan sobre todo en el modo Civilización, con hasta 40 bots ----
+  // ex = expansión (más o menos ciudades nuevas), ar = tamaño del ejército, rs = qué investiga primero ('mil' armas/armadura/unidades, 'eco' ciencia y producción)
+  const OR = { m: ['muralla', 'atalaya', 'cuartel', 'herreria'], c: ['cuartel', 'herreria', 'muralla', 'atalaya'], h: ['herreria', 'cuartel', 'muralla', 'atalaya'] };
+  const mkP = (n, e, d, chat, o, ord) => ({ n, e, d, chat, b: Object.assign({ rec: 1, order: OR[ord || 'c'], al: 'recent', need: 1, cNeed: 1, cVal: 1, bVal: 1, nCity: 36, cityVal: 46, uVal: 1, paz: 0.6, ali: 0.3, dg: 0.4, tn: 0.4, mc: 0.4, ex: 1, ar: 1, rs: 'bal' }, o) });
+  Object.assign(PERS, {
+    pacifista:   mkP('Pacifista', '🌼', 'Odia la guerra: acepta la paz siempre y casi nunca ataca.', 'diplomatico', { need: 1.7, paz: 1, ali: 0.95, ar: 0.8, rs: 'eco' }, 'm'),
+    embajador:   mkP('Embajador', '🎩', 'Colecciona alianzas y amistades; crece despacio y en paz.', 'diplomatico', { need: 1.4, paz: 1, ali: 0.95, ex: 1.2 }, 'm'),
+    mediador:    mkP('Mediador', '🤲', 'Acepta casi todo trato y evita pelear si puede.', 'diplomatico', { need: 1.5, paz: 1, ali: 0.85, ar: 0.9 }, 'm'),
+    sabio:       mkP('Sabio', '📚', 'Vive para investigar: prioriza la ciencia y tiene un ejército pequeño.', 'diplomatico', { need: 1.4, paz: 0.9, ali: 0.6, ar: 0.7, rs: 'eco' }, 'm'),
+    monje:       mkP('Monje', '🧘', 'Austero y pacífico: pocas tropas, murallas y alianzas.', 'diplomatico', { need: 1.6, paz: 1, ali: 0.8, ar: 0.6, rs: 'eco' }, 'm'),
+    erudito:     mkP('Erudito', '🎓', 'Estudia primero y pelea después, con tecnología de sobra.', 'equilibrado', { al: 60, need: 1.1, paz: 0.6, ali: 0.4, rs: 'eco', ar: 0.9 }, 'c'),
+    colonizador: mkP('Colonizador', '🏕️', 'Funda ciudades sin parar y evita los conflictos mientras crece.', 'granjero', { need: 1.3, paz: 0.8, ali: 0.5, ex: 1.8, ar: 0.9 }, 'c'),
+    explorador:  mkP('Explorador', '🧭', 'Recorre el mapa fundando ciudades; ataca si ve una presa fácil.', 'cazador', { al: 30, need: 0.9, paz: 0.6, ali: 0.35, ex: 1.4 }, 'c'),
+    nomada:      mkP('Nómada', '🐪', 'Siempre en movimiento: funda ciudades y asalta a quien encuentra.', 'saqueador', { al: 'always', need: 1, paz: 0.4, ali: 0.2, ex: 1.5, ar: 1.1, uVal: 1.3 }, 'c'),
+    fundador:    mkP('Fundador', '🏛️', 'Quiere el mayor imperio de ciudades y deja la guerra para después.', 'granjero', { need: 1.2, paz: 0.8, ali: 0.5, ex: 2, ar: 0.8 }, 'c'),
+    constructor: mkP('Constructor', '🧱', 'Construye todo lo que puede antes de reclutar.', 'defensor', { need: 1.3, paz: 0.8, ali: 0.5, ar: 0.9 }, 'm'),
+    emperador:   mkP('Emperador', '👑', 'Quiere dominar el mundo entero: ejército enorme y ataque temprano.', 'conquistador', { al: 'always', need: 0.8, paz: 0.1, ali: 0.05, ar: 1.35, rs: 'mil', cityVal: 70, ex: 1.2 }, 'h'),
+    tirano:      mkP('Tirano', '🔥', 'Despiadado: ataca sin descanso y le da igual la diplomacia.', 'conquistador', { al: 'always', need: 0.75, paz: 0.05, ali: 0.02, uVal: 1.5, rs: 'mil', ar: 1.2 }, 'h'),
+    invasor:     mkP('Invasor', '🚩', 'Se prepara unos turnos y luego se lanza sobre el vecino más cercano.', 'conquistador', { al: 20, need: 0.8, paz: 0.25, ali: 0.1, ar: 1.2, rs: 'mil', cityVal: 64 }, 'c'),
+    berserker:   mkP('Berserker', '🪓', 'Ataca incluso en desventaja: mucho ejército y cero paciencia.', 'conquistador', { al: 'always', need: 0.6, paz: 0.05, ali: 0.02, ar: 1.4, rs: 'mil', uVal: 1.3 }, 'h'),
+    mariscal:    mkP('Mariscal', '🎖️', 'Ejércitos grandes y bien armados; ataca cuando está listo.', 'equilibrado', { al: 25, need: 0.9, paz: 0.4, ali: 0.2, ar: 1.5, rs: 'mil' }, 'h'),
+    caudillo:    mkP('Caudillo', '🏇', 'Líder guerrero: junta tropas y ataca pronto.', 'conquistador', { al: 10, need: 0.85, paz: 0.3, ali: 0.15, ar: 1.3, rs: 'mil', cityVal: 58 }, 'c'),
+    vikingo:     mkP('Vikingo', '🛶', 'Saqueador: va a por las unidades sueltas y las ciudades débiles.', 'saqueador', { al: 'always', need: 0.85, paz: 0.2, ali: 0.1, uVal: 1.6, ar: 1.2 }, 'h'),
+    jinete:      mkP('Jinete de la estepa', '🐎', 'Hordas numerosas que se expanden y arrasan.', 'conquistador', { al: 'always', need: 0.9, paz: 0.2, ali: 0.1, ar: 1.5, ex: 1.3 }, 'c'),
+    sigiloso:    mkP('Sigiloso', '🥷', 'Espera su momento y solo golpea a los más débiles.', 'saqueador', { al: 30, need: 0.65, paz: 0.4, ali: 0.2, uVal: 2, ar: 0.9 }, 'h'),
+    guardian:    mkP('Guardián', '🏰', 'Murallas altas y un ejército sólido; solo ataca si lo atacan.', 'defensor', { need: 1.5, paz: 0.9, ali: 0.5, ar: 1.2 }, 'm'),
+    centinela:   mkP('Centinela', '🗼', 'Vigila sus fronteras con atalayas y contraataca.', 'defensor', { need: 1.4, paz: 0.8, ali: 0.45, ar: 1.1 }, 'm'),
+    roca:        mkP('Roca', '🪨', 'Inamovible: se atrinchera con muchas tropas y nunca provoca.', 'defensor', { need: 1.8, paz: 0.9, ali: 0.5, ar: 1.3 }, 'm'),
+    veterano:    mkP('Veterano', '🎗️', 'Curtido en mil batallas: prudente, pero devuelve cada golpe.', 'defensor', { al: 50, need: 1.2, paz: 0.6, ali: 0.35, ar: 1.2, rs: 'mil' }, 'c'),
+    comerciante: mkP('Comerciante', '💰', 'Prefiere el comercio y los pactos; invierte en producción.', 'mercader', { need: 1.3, paz: 0.9, ali: 0.7, ex: 1.2, rs: 'eco' }, 'c'),
+    herrero:     mkP('Herrero', '⚒️', 'Persigue las mejores armas y armaduras antes de pelear.', 'mercader', { al: 40, need: 1, paz: 0.6, ali: 0.3, rs: 'mil' }, 'h'),
+    minero:      mkP('Minero', '⛏️', 'Mucha producción y herrerías; se arma con calma.', 'mercader', { al: 50, need: 1.1, paz: 0.7, ali: 0.4, ex: 1.1, rs: 'eco' }, 'h'),
+    banquero:    mkP('Banquero', '🏦', 'Invierte en crecer y comprar paz.', 'mercader', { need: 1.3, paz: 0.85, ali: 0.6, ex: 1.1, rs: 'eco' }, 'c'),
+    oportunista: mkP('Oportunista', '🦊', 'Observa a todos y se lanza sobre quien se debilita.', 'saqueador', { al: 35, need: 0.7, paz: 0.5, ali: 0.3, uVal: 1.4 }, 'c'),
+    cauteloso:   mkP('Cauteloso', '🦉', 'Mide cada paso: solo ataca con clara ventaja.', 'equilibrado', { al: 45, need: 1.3, paz: 0.7, ali: 0.6 }, 'm'),
+    estratega:   mkP('Estratega', '♟️', 'Equilibra economía, expansión y ejército y ataca en el momento justo.', 'equilibrado', { al: 30, need: 1, paz: 0.5, ali: 0.4, ex: 1.1, ar: 1.1 }, 'c'),
+  });
   // intereses extra de los bots: mazmorras (dg), torneos (tn) y mercaderes (mc), de 0 a 1
   const BOT_X = { granjero: { dg: .1, tn: .3, mc: .9 }, conquistador: { dg: .2, tn: .6, mc: .2 }, equilibrado: { dg: .4, tn: .5, mc: .5 }, cazador: { dg: .9, tn: .4, mc: .3 },
     diplomatico: { dg: .2, tn: .3, mc: .8 }, defensor: { dg: .15, tn: .2, mc: .4 }, saqueador: { dg: .5, tn: .5, mc: .3 }, mercader: { dg: .35, tn: .5, mc: 1 }, cazajefes: { dg: .8, tn: .3, mc: .3 } };
@@ -371,6 +408,61 @@ const GAR = { air: 1.75, n: 4, free: 2, cap: 6, perPlayer: 3, step: 0.15, near: 
   // la muralla de la Ciudadela tiene vida por casilla: las criaturas terrestres la rompen (las voladoras y trepadoras la cruzan)
   const WALL = { hp: 600, perLevel: 250, repair: { hierro: 4, hueso: 4 }, regen: 0.05, perTurn: 2 };
   const CITY_GUARD = { pvp: [8, 4], hordeDef: [10, 6], hordeAtk: [0.3, 0.2] };
+
+  // ---- modo Civilización (v1.90): era de piedra → medieval; sin inventario, el arma y la armadura de todas las unidades las da la investigación ----
+  const CIV = {
+    minDist: 4, maxCities: 12, maxUnits: 100, maxSettlers: 3, hold: 5, need: 4, sciCity: 2, sciCap: 2, rcost: 0.03, // rcost: +3% de coste por cada unidad que ya tienes
+    eras: [{ n: 'Edad de Piedra', e: '🪨' }, { n: 'Edad del Bronce', e: '🟤' }, { n: 'Edad del Hierro', e: '⛓️' }, { n: 'Edad Media', e: '🏰' }],
+    wpName: ['', 'Piedra', 'Bronce', 'Hierro', 'Acero'], arName: ['Sin armadura', 'Pieles', 'Escudos de madera', 'Cota de malla', 'Placas'], armor: [0, 3, 7, 13, 20],
+    // territorio (v1.91): la cultura de cada ciudad crece con los técnicos de su dueño y las unidades cercanas; con ella se ensancha su territorio
+    terr: { base: 2, th: [0, 25, 75, 160, 300], tech: 0.5, pop: 0.25, popR: 3, popCap: 8 },
+    // puntos de interés: producen cuando caen dentro de tu territorio (y tienes la tecnología necesaria)
+    res: {
+      cuero:  { n: 'Cacería', e: '🦬', imp: 'Campamento de caza', m: 'cuero', y: 2, w: 3, d: 'Manadas de bisontes: +2 de cuero por turno' },
+      hueso:  { n: 'Osario de mamuts', e: '🦴', imp: 'Excavación', m: 'hueso', y: 2, w: 3, d: 'Huesos enormes: +2 de hueso por turno' },
+      hierro: { n: 'Mina de hierro', e: '⛏️', imp: 'Mina', m: 'hierro', y: 2, w: 3, need: 'bronce', d: 'Veta de mineral: +2 de hierro por turno', needTxt: 'Metalurgia del bronce' },
+      ruinas: { n: 'Ruinas antiguas', e: '📜', imp: 'Excavación arqueológica', sci: 4, w: 1, need: 'escritura', d: 'Saber olvidado: +4 de investigación por turno', needTxt: 'Escritura' },
+    },
+    builder: { n: 'Constructor', e: '👷', need: 'herramientas', needTxt: 'Herramientas de piedra', cost: { cuero: 4, hueso: 3 }, max: 4, d: 'Mejora los puntos de interés de tu territorio (sin mejora no se extrae el recurso) y traza carreteras' },
+    impCost: { cuero: 3, hueso: 2 }, roadCost: { cuero: 1, hueso: 1 },
+    settler: { n: 'Colono', e: '🧺', hp: 40, mov: 3, cost: { cuero: 6, hueso: 5 } },
+    units: {
+      garrote:  { n: 'Garrotero',     e: '🔨', k: 'maza',       cost: { cuero: 2, hueso: 2 }, d: 'Maza de piedra: cuerpo a cuerpo, puede aturdir' },
+      lancero:  { n: 'Lancero',       e: '🪝', k: 'lanza',      cost: { cuero: 3, hueso: 2 }, d: 'Golpea a 2 casillas' },
+      cazador:  { n: 'Cazador',       e: '🪃', k: 'bumeran',    cost: { cuero: 3, hueso: 3 }, d: 'Bumerán: ataca a 3 casillas' },
+      espadachin:{ n: 'Espadachín',   e: '⚔️', k: 'espada',     cost: { cuero: 3, hueso: 2, hierro: 2 }, d: 'Espada equilibrada' },
+      arquero:  { n: 'Arquero',       e: '🏹', k: 'arco',       cost: { cuero: 4, hueso: 3 }, d: 'Arco: ataca a 3 casillas' },
+      guerrero: { n: 'Guerrero',      e: '🪓', k: 'hacha',      cost: { cuero: 3, hierro: 4 }, d: 'Hacha pesada: mucho daño' },
+      ballestero:{ n: 'Ballestero',   e: '🔱', k: 'ballesta',   cost: { cuero: 4, hueso: 3, hierro: 4 }, d: 'Ballesta: alcance 4, ignora defensa' },
+      alabardero:{ n: 'Alabardero',   e: '⚒️', k: 'hachabatalla', cost: { cuero: 3, hierro: 7 }, d: 'Golpe devastador' },
+      arquerolargo:{ n: 'Arquero largo', e: '🎯', k: 'arcolargo', cost: { cuero: 5, hueso: 4, hierro: 4 }, d: 'Alcance 5' },
+      esgrimista:{ n: 'Esgrimista',   e: '🤺', k: 'estoque',    cost: { cuero: 3, hierro: 5 }, d: 'Dos ataques por turno' },
+    },
+    // fx: wp = nivel de arma (1 piedra… 4 acero), ar = nivel de armadura, units = unidades que se pueden reclutar, bld = edificios, sci = ciencia extra por ciudad, inc = producción extra, hp = vida extra de todas las unidades
+    techs: {
+      herramientas:{ era: 0, n: 'Herramientas de piedra', e: '🛠️', cost: 40, fx: {}, d: 'Permite reclutar constructores: mejoran recursos y trazan carreteras' },
+      fuego:      { era: 0, n: 'Dominar el fuego',       e: '🔥', cost: 30, fx: { inc: 0.1 }, d: '+10% de producción en todas tus ciudades' },
+      pieles:     { era: 0, n: 'Ropa de pieles',         e: '🧥', cost: 35, fx: { ar: 1 }, d: 'Armadura de pieles para todas tus unidades' },
+      lanza:      { era: 0, n: 'Lanza de pedernal',      e: '🪝', cost: 40, fx: { units: ['lancero'] }, d: 'Permite reclutar lanceros' },
+      honda:      { era: 0, n: 'Caza con bumerán',       e: '🪃', cost: 45, fx: { units: ['cazador'] }, d: 'Permite reclutar cazadores' },
+      tribu:      { era: 0, n: 'Organización tribal',    e: '🛖', cost: 50, fx: { sci: 1 }, d: '+1 de ciencia por ciudad' },
+      bronce:     { era: 1, n: 'Metalurgia del bronce',  e: '🟤', cost: 112, fx: { wp: 2, units: ['espadachin'] }, d: 'Armas de bronce (+50% de daño) y espadachines' },
+      arco:       { era: 1, n: 'Arco compuesto',         e: '🏹', cost: 125, fx: { units: ['arquero'] }, d: 'Permite reclutar arqueros' },
+      escritura:  { era: 1, n: 'Escritura',              e: '📜', cost: 138, fx: { sci: 2 }, d: '+2 de ciencia por ciudad' },
+      escudos:    { era: 1, n: 'Escudos de madera',      e: '🛡️', cost: 150, fx: { ar: 2 }, d: 'Mejor armadura para todas tus unidades' },
+      murallas:   { era: 1, n: 'Murallas y torres',      e: '🧱', cost: 162, fx: { bld: ['muralla', 'atalaya'] }, d: 'Permite construir murallas y atalayas' },
+      hierro:     { era: 2, n: 'Forja del hierro',       e: '⛓️', cost: 275, fx: { wp: 3, units: ['guerrero'] }, d: 'Armas de hierro (+40% de daño) y guerreros' },
+      ballesta:   { era: 2, n: 'Ballesta',               e: '🔱', cost: 300, fx: { units: ['ballestero'] }, d: 'Permite reclutar ballesteros' },
+      cuarteles:  { era: 2, n: 'Cuarteles y herrerías',  e: '🏕️', cost: 325, fx: { bld: ['cuartel', 'herreria'] }, d: 'Permite construir cuarteles (reclutar más barato) y herrerías (más hierro)' },
+      cota:       { era: 2, n: 'Cota de malla',          e: '🥋', cost: 350, fx: { ar: 3 }, d: 'Mejor armadura para todas tus unidades' },
+      comercio:   { era: 2, n: 'Caminos y comercio',     e: '🛤️', cost: 375, fx: { inc: 0.15, sci: 1 }, d: '+15% de producción y +1 de ciencia por ciudad' },
+      acero:      { era: 3, n: 'Acero templado',         e: '🔩', cost: 550, fx: { wp: 4, units: ['alabardero'] }, d: 'Armas de acero (+43% de daño) y alabarderos' },
+      arcolargo:  { era: 3, n: 'Arco largo',             e: '🎯', cost: 600, fx: { units: ['arquerolargo'] }, d: 'Permite reclutar arqueros largos' },
+      esgrima:    { era: 3, n: 'Escuela de esgrima',     e: '🤺', cost: 650, fx: { units: ['esgrimista'] }, d: 'Permite reclutar esgrimistas' },
+      placas:     { era: 3, n: 'Armadura de placas',     e: '🛡️', cost: 700, fx: { ar: 4, hp: 0.1 }, d: 'Mejor armadura y +10% de vida para todas tus unidades' },
+      universidad:{ era: 3, n: 'Universidades',          e: '🎓', cost: 750, fx: { sci: 3, inc: 0.1 }, d: '+3 de ciencia por ciudad y +10% de producción' },
+    },
+  };
   const BUILD_ORDER = ['herreria', 'cuartel', 'muralla', 'atalaya', 'iglesia', 'taller', 'asedio'];
   // mundo abierto fase 2: regiones por peligro (según la distancia al centro), jefes mundiales, protección de novato y gremios
   const WORLD = { regions: [{ n: 'Tierras seguras', e: '🌿', to: 0.22, lv: 0.3, loot: 1 }, { n: 'Tierras medias', e: '🌲', to: 0.52, lv: 0.65, loot: 1.25 }, { n: 'Tierras salvajes', e: '🔥', to: 9, lv: 1, loot: 1.6 }],
@@ -391,6 +483,7 @@ const GAR = { air: 1.75, n: 4, free: 2, cap: 6, perPlayer: 3, step: 0.15, near: 
       coliseo: 'Coliseo: cada jugador dirige una escuela de gladiadores con un ejército grande; paz obligatoria y torneos periódicos donde se enfrentan vuestros mejores gladiadores (gana quien acumule más gloria)',
       laberinto: 'Laberinto: sin mundo exterior; todos aliados bajan por los pisos de un laberinto (10–20) con una vela por piso en vez de ciudades y un jefe cada 2 pisos',
       historia: 'Historia: campaña cooperativa de 6 capítulos (todos los jugadores aliados) que termina contra el Dragón de Ceniza',
+      civ: 'Civilización: más sencillo, tipo Civ. Empiezas en la Edad de Piedra, investigas armas y mejoras por eras, fundas ciudades con colonos (máx. 100 unidades, sin monstruos, mazmorras, equipo ni crías). Se gana por diplomacia (todos aliados 5 turnos) o por dominación total',
       rey: 'Reto del Rey Demonio: un jugador al azar es el Rey Demonio (solo recluta bestias) y los demás están aliados contra él' } },
     colEvery:   { n: 'Coliseo: turnos entre torneos', def: 10, o: { 5: '5 turnos', 10: '10 turnos', 20: '20 turnos', 50: '50 turnos' } },
     colSeasons: { n: 'Coliseo: número de torneos', def: 8, o: { 4: '4 torneos', 8: '8 torneos', 12: '12 torneos', 20: '20 torneos' } },
@@ -478,6 +571,7 @@ const GAR = { air: 1.75, n: 4, free: 2, cap: 6, perPlayer: 3, step: 0.15, near: 
     { id: 'ciudadela', e: '🏰', n: 'Ciudadela', d: 'Cooperativo: una gran ciudad amurallada compartida por todos. Defiéndela de 20 oleadas, mejórala entre oleadas y manda a tus unidades por escuadras. Turnos de 1 hora.', cfg: { turnHours: 1, maxTurns: 0, mode: 'ciudadela' } },
     { id: 'coliseo', e: '🏟️', n: 'Coliseo', d: 'Dirige tu escuela de gladiadores: ejército grande, todos empiezan iguales, paz entre jugadores y un torneo en la arena cada 10 turnos. Gana quien acumule más gloria tras 8 torneos. Turnos de 1 hora.', cfg: { turnHours: 1, maxTurns: 0, mode: 'coliseo' } },
     { id: 'laberinto', e: '🕯️', n: 'Laberinto', d: 'Cooperativo: todos aliados bajan por los pisos de un laberinto (12 por defecto, un jefe cada 2) con 2 unidades y una vela por piso en lugar de ciudades. Turnos de 1 hora.', cfg: { turnHours: 1, maxTurns: 0, mode: 'laberinto', floors: '12' } },
+    { id: 'civ', e: '🗿', n: 'Civilización', d: 'Empieza en la Edad de Piedra, investiga armas y mejoras por eras, funda ciudades con colonos y gana por diplomacia (todos aliados 5 turnos) o por dominación total. Sin monstruos, equipo ni crías; máximo 100 unidades. Turnos de 1 hora.', cfg: { turnHours: 1, maxTurns: 0, mode: 'civ' } },
     { id: 'mundo',    e: '🌍', n: 'Mundo abierto', d: 'Mundo enorme y siempre abierto para jugadores (sin bots): se entra cuando se quiera, no se recluta y las ciudades abandonadas vuelven a ser neutrales. Turnos de 1 hora.', cfg: { turnHours: 1, maxTurns: 0, mode: 'mundo', worldSize: 'enorme', decay: '24' } },
   ];
 
@@ -772,7 +866,7 @@ const GAR = { air: 1.75, n: 4, free: 2, cap: 6, perPlayer: 3, step: 0.15, near: 
   return {
     CIT, DEFS, GAR, LETGO, PATROL_MAX, WALL, SKILLS, SKILL_ORDER, MATS, MAT_ORDER, TIER_NAMES, WM, AM, KINDS, WEAPON_KINDS, GEAR_KINDS, SLOTS, SLOT_NAMES, PACK,
     recipe, scrapRefund, itemValue, MAX_TIER, ENCHANT_STEPS, MAX_FX, REFORGE_COST, SET_BONUS, armorSet, itemName, tierName, RARITY, AFFIX, WEAPON_FX, ARMOR_FX, affixText, upgradeCost, ENCHANT_COST,
-    ptSeed, sexSeed, sexOf, DESIGN, cleanDesign, BAR, NPC, ARENA, COL, WORLD, WAVES, LAB, SIEGE, CART, HERO, KING, BOSS_IDS, DUNGEON, TEAM_E, STORY, CONVERT, VAMP, SUMMON, WORLD_OPTS, PRESETS, VICTORY, GEMS, GEM_IDS, GEM_LV, gemOf, gemFx, gemText, SOCKETS_BY_R, MAX_SOCKETS, SOCKET_STEPS, GEM_UP, CLASS_LV, SUB_LV, CLASSES, classMods, BUILDER, ROAD_COST, MAT_VAL, itemVal, INCOME, BUILDINGS, bMax, CHURCH, ANGEL, CITY_GUARD, BUILD_ORDER, BUILD_MAX, ORDERS,
+    ptSeed, sexSeed, sexOf, DESIGN, cleanDesign, BAR, NPC, ARENA, COL, WORLD, WAVES, LAB, SIEGE, CART, HERO, KING, BOSS_IDS, DUNGEON, TEAM_E, STORY, CONVERT, VAMP, SUMMON, WORLD_OPTS, PRESETS, VICTORY, GEMS, GEM_IDS, GEM_LV, gemOf, gemFx, gemText, SOCKETS_BY_R, MAX_SOCKETS, SOCKET_STEPS, GEM_UP, CLASS_LV, SUB_LV, CLASSES, classMods, BUILDER, ROAD_COST, MAT_VAL, itemVal, INCOME, BUILDINGS, bMax, CHURCH, ANGEL, CITY_GUARD, BUILD_ORDER, BUILD_MAX, CIV, ORDERS,
     SEASON_LEN, SEASONS, seasonIdx, DN, isNight, nightLeft, dayLeft, torchR, WEATHER, WEATHER_ORDER, TOURN, MERCH, ELITE_NAMES, SITES, PERS, BOT_LEVELS, PACTS, TERR, CREATURES, DIRS, cheb, reach,
   };
 });
