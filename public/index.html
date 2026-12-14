@@ -691,7 +691,8 @@ function onState() {
   chatOnState(prevChat);
   computeReach(); renderTop(); renderSheet(); dirty = true; sendSeen(); renderPushBar();
 }
-const classAvail = u => !u.sm && !u.bs && ((!u.cls && u.lv >= SH.CLASS_LV) || (u.cls && !u.sub && u.lv >= SH.SUB_LV));
+const rankN = u => Math.min(16, Math.floor(u.lv / SH.CIV.rank.every)), rankPend = u => Math.max(0, u.lv - SH.CIV.rank.pick.from - (u.pk ? (u.pk.dm || 0) + (u.pk.hp || 0) + (u.pk.mv || 0) : 0));
+const classAvail = u => S.cfg.mode === 'civ' ? !u.bld && rankPend(u) > 0 : !u.sm && !u.bs && ((!u.cls && u.lv >= SH.CLASS_LV) || (u.cls && !u.sub && u.lv >= SH.SUB_LV));
 const clsTag = u => (u.vp ? SH.VAMP.e : '') + (u.cls ? SH.CLASSES[u.cls].e + (u.sub ? SH.CLASSES[u.cls].sub[u.sub].e : '') : '');
 const bldHtml = b => SH.BUILD_ORDER.filter(k => b && b[k]).map(k => `<span class="chip">${SH.BUILDINGS[k].e}${b[k] > 1 ? ' ' + b[k] : ''}</span>`).join('');
 let gotoMode = null, recapKey = null, lastTurnClient = null;
@@ -1180,7 +1181,7 @@ function insCard(u) {
 }
 function unitSheet(u) {
   if (u.sm) sheet.tab = 'state';
-  const e = u.e, tabs = u.sm ? [['state', 'Estado']] : u.bs ? [['state', 'Estado'], ['skills', 'Habilidades' + (u.pts ? ' ⭐' + u.pts : '')], ['bag', 'Mochila']] : u.bld || u.sg || u.gr ? [['state', 'Estado']] : u.cart ? [['state', 'Estado'], ['bag', 'Carga']] : (S.cfg.mode === 'civ' ? [['state', 'Estado'], ['skills', 'Habilidades' + (u.pts ? ' ⭐' + u.pts : '')]] : [['state', 'Estado'], ['skills', 'Habilidades' + (u.pts ? ' ⭐' + u.pts : '')], ['class', 'Clase' + (classAvail(u) ? ' ⭐' : '')], ['gear', 'Equipo'], ['bag', 'Mochila']]);
+  const e = u.e, tabs = u.sm ? [['state', 'Estado']] : u.bs ? [['state', 'Estado'], ['skills', 'Habilidades' + (u.pts ? ' ⭐' + u.pts : '')], ['bag', 'Mochila']] : u.bld || u.sg || u.gr ? [['state', 'Estado']] : u.cart ? [['state', 'Estado'], ['bag', 'Carga']] : (S.cfg.mode === 'civ' ? [['state', 'Estado'], ['skills', 'Habilidades' + (u.pts ? ' ⭐' + u.pts : '')], ['class', 'Rango' + (rankPend(u) ? ' ⭐' : '')]] : [['state', 'Estado'], ['skills', 'Habilidades' + (u.pts ? ' ⭐' + u.pts : '')], ['class', 'Clase' + (classAvail(u) ? ' ⭐' : '')], ['gear', 'Equipo'], ['bag', 'Mochila']]);
   let h = `<div class="hd"><span class="sw" style="background:${S.players[S.you].color}"></span><b>${esc(u.name)} ${sxTag(u.sx)} <span class="dim">niv. ${u.lv}</span> ${clsTag(u)}${u.kl ? ` <span class="dim" title="Enemigos eliminados">☠️${u.kl}</span>` : ''}</b>${S.cfg.mode === 'civ' ? '<span style="margin-left:auto"></span>' : `<button class="btn sm fix" data-ui="rename" title="Cambiar nombre" style="margin-left:auto">✏️</button>`}<button class="x" data-ui="close">✕</button></div>`;
   h += `<div class="tabs">${tabs.map(t => `<button class="tab ${sheet.tab === t[0] ? 'on' : ''}" data-ui="tab:${t[0]}">${t[1]}</button>`).join('')}</div>`;
   if (sheet.tab === 'state') {
@@ -1195,8 +1196,11 @@ function unitSheet(u) {
       <div class="stat"><small>Daño</small>${e.dmg}${e.attacks > 1 ? ' ×' + e.attacks : ''}</div><div class="stat"><small>Defensa</small>${e.def}</div>
       <div class="stat"><small>Alcance</small>${e.min === e.range ? e.range : e.min + '–' + e.range}</div><div class="stat"><small>Movimiento</small>${Math.round(u.mp * 10) / 10}/${e.mov}</div>
       <div class="stat"><small>Ataques</small>${u.at}/${e.attacks}</div><div class="stat"><small>Arma</small>${S.cv && u.ck && SH.CIV.units[u.ck] ? SH.KINDS[SH.CIV.units[u.ck].k].e + ' ' + SH.KINDS[SH.CIV.units[u.ck].k].n + ' de ' + SH.CIV.wpName[S.cv.wp] : w ? SH.KINDS[w.k].e + ' ' + SH.itemName(w) : u.bs ? '🐾 Garras' : '✊ Puños'}</div></div>`;
+    if (S.cfg.mode === 'civ' && !u.bld) h += `<p class="hint">🎖️ <b>${rankN(u) ? SH.CIV.rank.names[rankN(u) - 1] : 'Sin rango'}</b> (rango ${rankN(u)}/16): +${Math.round(rankN(u) * SH.CIV.rank.dm * 1000) / 10}% de daño y +${Math.round(rankN(u) * SH.CIV.rank.hp * 1000) / 10}% de vida. ${rankPend(u) ? '⭐ Tienes una mejora por elegir en la pestaña «Rango».' : 'Más en la pestaña «Rango».'}</p>`;
+    if (u.un && SH.natOf(u.un) && SH.natOf(u.un).uu) { const N = SH.natOf(u.un); h += `<p class="hint">⭐ <b>${N.uu.e} ${N.uu.n}</b>, unidad única de ${N.e} ${N.n}: ${N.uu.txt}.</p>`; }
     if (u.bld && S.cfg.mode === 'civ') { const pq = (S.pois || []).find(q => q.x === u.x && q.y === u.y), R = pq && SH.CIV.res[pq.r];
-      h += `<button class="btn gold block" style="margin:8px 0" data-c='${jattr({ a: 'cbuild', u: u.id })}'>${pq ? (pq.imp ? '✅ Ya mejorado' : '🔨 Levantar ' + R.imp) : '🛤️ Trazar carretera aquí'}</button><p class="hint">El constructor trabaja solo dentro de tu territorio: sobre un punto de interés lo mejora (sin mejora no se extrae el recurso: ${Object.keys(SH.CIV.impCost).map(m => SH.MATS[m].e + SH.CIV.impCost[m]).join(' ')}); en cualquier otra casilla traza una carretera (${Object.keys(SH.CIV.roadCost).map(m => SH.MATS[m].e + SH.CIV.roadCost[m]).join(' ')}) que acelera el paso. Una acción por turno; el material sale de la ciudad que controla esa casilla.</p>`; }
+      h += `<button class="btn block ${u.bld.au ? 'gold' : ''}" style="margin:8px 0 0" data-c='${jattr({ a: 'cauto', u: u.id, v: u.bld.au ? 0 : 1 })}'>${u.bld.au ? '🤖 Automático: ACTIVADO (tocar para manual)' : '🤖 Automatizar constructor'}</button><p class="hint" style="margin:4px 0 8px">Automático: cada turno va a mejorar los puntos de interés de tu territorio (las maravillas primero) y, cuando no queda nada, traza carreteras entre tus ciudades. Si falta material, espera.</p>`;
+      h += `<button class="btn gold block" style="margin:8px 0" data-c='${jattr({ a: 'cbuild', u: u.id })}'>${pq ? (pq.imp ? '✅ Ya mejorado' : '🔨 Levantar ' + R.imp) : '🛤️ Trazar carretera aquí'}</button><p class="hint">El constructor trabaja solo dentro de tu territorio: sobre un punto de interés lo mejora (sin mejora no se extrae el recurso: ${Object.keys((R && R.cost) || SH.CIV.impCost).map(m => SH.MATS[m].e + ((R && R.cost) || SH.CIV.impCost)[m]).join(' ')}); en cualquier otra casilla traza una carretera (${Object.keys(SH.CIV.roadCost).map(m => SH.MATS[m].e + SH.CIV.roadCost[m]).join(' ')}) que acelera el paso. Una acción por turno; el material sale de la ciudad que controla esa casilla.</p>`; }
     if (u.col) h += `<button class="btn gold block" style="margin:8px 0" data-c='${jattr({ a: 'found', u: u.id })}'>🏛️ Fundar una ciudad aquí</button><p class="hint">Lleva al colono a un terreno libre (pradera, bosque o colinas) a ${SH.CIV.minDist} casillas o más de cualquier ciudad y pulsa el botón: el colono se convierte en una ciudad nueva que produce, investiga y recluta.</p>`;
     if (!u.sm && !u.cart && !u.bld && !u.sg && !u.gr && !u.gr) h += `<p class="hint" style="margin:6px 0">☠️ <b>${u.kl || 0}</b> ${u.kl === 1 ? 'enemigo eliminado' : 'enemigos eliminados'}</p>`;
     if (!u.sm && (u.hr || (S.cfg && S.cfg.mode === 'uno'))) h += `<div class="row" style="margin:4px 0"><button class="btn sm" data-ui="design:${u.id}">🎨 ${!u.hd ? 'Diseñar a ' + (u.hr ? 'mi protagonista' : 'mi personaje') : S.turn <= SH.HERO.pickTurn ? 'Cambiar diseño' : 'Rediseñar (5 almas)'}</button></div>`;
@@ -1271,7 +1275,19 @@ function unitSheet(u) {
   return h;
 }
 
+function rankTab(u) {
+  const R = SH.CIV.rank, rk = rankN(u), pend = rankPend(u), pk = u.pk || {}, nxt = rk < 16 ? R.names[rk] : null;
+  let h = `<div class="card" style="padding:8px 12px"><b>🎖️ ${rk ? R.names[rk - 1] : 'Sin rango'}</b> <span class="dim">rango ${rk}/16 · nivel ${u.lv}</span><div class="hint" style="margin:4px 0 0">${rk ? `Bonos de rango: +${Math.round(rk * R.dm * 1000) / 10}% de daño y +${Math.round(rk * R.hp * 1000) / 10}% de vida.` : `A nivel ${R.every} asciende a ${R.names[0]}.`} ${nxt ? `Siguiente: <b>${nxt}</b> a nivel ${(rk + 1) * R.every} (+${R.dm * 100}% daño, +${R.hp * 100}% vida).` : 'Es el rango máximo.'}</div></div>`;
+  h += `<p class="hint">En Civilización no hay clases: la unidad asciende de rango cada ${R.every} niveles (16 rangos, el último a nivel 96). Del nivel 97 al 99, en cada nivel eliges una mejora.</p>`;
+  const have = (pk.dm || 0) + (pk.hp || 0) + (pk.mv || 0);
+  if (u.lv > R.pick.from || have) { h += `<div class="sec">Mejoras de rango (${have}/3)</div>` + (pend ? `<div class="offer" style="margin:6px 0">✨ Tienes <b>${pend}</b> mejora${pend > 1 ? 's' : ''} por elegir. Es permanente.</div>` : '');
+    for (const [k, t, d] of [['dm', '⚔️ Más daño', '+' + R.pick.dm * 100 + '% de daño'], ['hp', '❤️ Más vida', '+' + R.pick.hp * 100 + '% de vida'], ['mv', '👟 Más movimiento', '+' + R.pick.mv + ' de movimiento (máx. ' + R.pick.mvMax + ')']]) {
+      const n = pk[k] || 0, off = !pend || (k === 'mv' && n >= R.pick.mvMax);
+      h += `<div class="line"><div class="g"><b>${t}</b> <span class="dim">elegida ${n}×</span><div class="hint" style="margin:2px 0 0">${d}</div></div><button class="btn sm ${off ? '' : 'gold'}" ${off ? 'disabled' : ''} data-c='${jattr({ a: 'rango', u: u.id, k })}'>Elegir</button></div>`; } }
+  return h;
+}
 function classTab(u) {
+  if (S.cfg.mode === 'civ') return rankTab(u);
   let h = '';
   const cd = u.cls ? SH.CLASSES[u.cls] : null, card = (o, extra, btn) => `<div class="clcard ${extra || ''}"><div class="cico">${o.e}</div><div class="cbd"><div class="cnm">${o.n}${extra && extra.includes('cur') ? '<span class="cltag">tu clase</span>' : extra && extra.includes('sub') && extra.includes('cur') ? '' : ''}</div><div class="cds">${o.d}</div></div>${btn || ''}</div>`;
   if (!cd) {
@@ -1292,7 +1308,9 @@ function civSheet() {
   const C = SH.CIV, era = C.eras[cv.era], cur = cv.cur ? C.techs[cv.cur] : null;
   if (!['tech', 'cult'].includes(sheet.tab)) sheet.tab = 'tech';
   let h = hd('🔬 Investigación y cultura') + `<div class="tabs">${[['tech', '🔬 Investigar'], ['cult', '🎭 Cultura' + (cv.cp >= 40 ? ' •' : '')]].map(t => `<button class="tab ${sheet.tab === t[0] ? 'on' : ''}" data-ui="tab:${t[0]}">${t[1]}</button>`).join('')}</div>`;
-  { const N = SH.natOf(cv.nat); if (N) h += `<div class="card" style="padding:8px 12px"><b>🏛️ ${N.e} ${N.n}</b> <span class="dim">${natTxt(N)}</span></div>`; }
+  { const N = SH.natOf(cv.nat); if (N) h += `<div class="card" style="padding:8px 12px"><b>🏛️ ${N.e} ${N.n}</b> <span class="dim">${natTxt(N)}</span>${N.uu ? `<div class="hint" style="margin:4px 0 0">⭐ Unidad única: <b>${N.uu.e} ${N.uu.n}</b> (sustituye a ${C.units[N.uu.base].n}): ${N.uu.txt}</div>` : ''}</div>`;
+    if ((cv.wn || []).length) h += `<div class="card" style="padding:8px 12px"><b>🏛️ Maravillas</b>${cv.wn.map(id => `<div class="hint" style="margin:4px 0 0">${SH.wonderOf(id).e} <b>${SH.wonderOf(id).n}</b>${SH.NWONDERS[id] ? ' (nacional)' : ''}: ${SH.wonderOf(id).txt}</div>`).join('')}</div>`;
+    h += `<div class="card" style="padding:8px 12px"><b>🍖 ${cv.food} de comida</b> <span class="dim">${cv.fg >= 0 ? '+' : ''}${cv.fg} por turno (ciudades y territorio − ${cv.fu} que comen tus unidades)</span>${cv.hun ? '<div class="hint lack" style="margin:4px 0 0">⚠️ ¡Hambre! Tus unidades pierden vida.</div>' : ''}<div class="hint" style="margin:4px 0 0">Cada casilla de tu territorio da comida (llanuras y agua) o huesos (bosques y montañas); los valles 🌾 y las manadas 🦌 dan mucho más. La comida alimenta a tu ejército, se gasta al reclutar y hace crecer tus ciudades.</div></div>`; }
   if (sheet.tab === 'cult') {
     const K = C.cult, cl = cv.cl || {};
     h += `<div class="card"><b>🎭 ${cv.cp} puntos de cultura</b> <span class="dim">(+${cv.cg} por turno)</span><div class="hint" style="margin:4px 0 0">Cada turno tus ciudades generan cultura: 1 + ½ por cada tecnología investigada + ¼ por unidad cercana (máx. 8) y se acumula en estos puntos. Gástalos en desbloquear culturas y subirlas hasta el nivel 6. Gastarlos no reduce el territorio de tus ciudades.</div></div>`;
@@ -1327,10 +1345,11 @@ function civCitySheet(c) {
   const tabs = [['state', 'Ciudad'], ['build', 'Construir'], ['recruit', 'Reclutar']];
   if (!tabs.some(t => t[0] === sheet.tab)) sheet.tab = 'state';
   let h = `<div class="hd"><b>🏛️ ${esc(c.name)}</b><button class="x" data-ui="close">✕</button></div><div class="tabs">${tabs.map(t => `<button class="tab ${sheet.tab === t[0] ? 'on' : ''}" data-ui="tab:${t[0]}">${t[1]}</button>`).join('')}</div>`;
-  const aff = cost => SH.MAT_ORDER.every(m => !cost[m] || (c.st.m[m] || 0) >= cost[m]);
-  const costHtml = cost => SH.MAT_ORDER.filter(m => cost[m]).map(m => `<span class="chip ${(c.st.m[m] || 0) >= cost[m] ? 'ok' : 'lack'}">${SH.MATS[m].e} ${c.st.m[m] || 0}/${cost[m]}</span>`).join('');
+  const aff = (cost, fd) => SH.MAT_ORDER.every(m => !cost[m] || (c.st.m[m] || 0) >= cost[m]) && (!fd || cv.food >= fd);
+  const costHtml = (cost, fd) => SH.MAT_ORDER.filter(m => cost[m]).map(m => `<span class="chip ${(c.st.m[m] || 0) >= cost[m] ? 'ok' : 'lack'}">${SH.MATS[m].e} ${c.st.m[m] || 0}/${cost[m]}</span>`).join('') + (fd ? `<span class="chip ${cv.food >= fd ? 'ok' : 'lack'}">🍖 ${cv.food}/${fd}</span>` : '');
   if (sheet.tab === 'state') {
     h += `<div>${bldHtml(c.b)}</div><div>${matsHtml(c.st.m)}</div>${c.inc && Object.keys(c.inc).length ? `<p class="hint">🏭 Produce por turno: ${Object.keys(c.inc).map(m => `${SH.MATS[m].e} ${c.inc[m]}`).join(' · ')}</p>` : ''}`;
+    h += `<p class="hint">👨‍👩‍👧 <b>Población ${c.pop || 1}/${c.mp || 8}</b> · 🍖 da ${c.fy || 0} de comida por turno. Cada habitante extra da +${SH.CIV.food.popCul} de cultura, +${SH.CIV.food.popSci} de ciencia y +${Math.round(SH.CIV.food.popInc * 100)}% de producción; la ciudad crece sola cuando hay comida de sobra en la reserva (🍖 ${cv.food}).</p>`;
     if (c.rad) h += `<p class="hint">🌍 <b>Cultura ${c.cul || 0}</b>${c.nx ? ' / ' + c.nx : ' (máximo)'} · territorio de radio ${c.rad}. La cultura crece cada turno con tus tecnologías investigadas y las unidades cerca de la ciudad; con ella el territorio se ensancha y alcanza más recursos (${(S.pois || []).filter(q => q.o === S.you).length} puntos de interés tuyos).</p>`;
     h += `<p class="hint">🔬 Cada ciudad aporta ciencia a tu investigación (${S.cv ? S.cv.sci : 0} por turno en total). Tus unidades no llevan equipo ni mochila: el arma y la armadura mejoran con la investigación.</p>`;
     h += `<button class="btn block" data-ui="mo:nCiv" style="margin-top:8px">🔬 Abrir investigación</button>`;
@@ -1339,20 +1358,20 @@ function civCitySheet(c) {
     h += `<p class="hint">Una construcción por ciudad y turno. Se desbloquean investigando.</p>`;
     if (!ks.length) h += '<p class="dim">Todavía no has investigado ninguna construcción (Murallas y torres en la Edad del Bronce; Cuarteles y herrerías en la del Hierro).</p>';
     h += ks.map(k => {
-      const B = SH.BUILDINGS[k], lv = (c.b && c.b[k]) || 0, cost = lv < SH.bMax(k) ? B.cost[lv] : null, ok = cost && aff(cost) && !c.built;
-      return `<div class="line" style="flex-wrap:wrap"><div class="g" style="flex-basis:100%"><b>${B.e} ${B.n}</b> <span class="pips">${'●'.repeat(lv)}${'○'.repeat(SH.bMax(k) - lv)}</span><div class="hint" style="margin:2px 0 0">${B.d}</div></div>` + (cost ? `<div>${costHtml(cost)}</div><button class="btn sm ${ok ? 'gold' : ''}" ${ok ? '' : 'disabled'} data-c='${jattr({ a: 'build', c: c.id, k })}'>Construir</button>` : '<span class="dim">Al máximo</span>') + '</div>';
+      const B = SH.BUILDINGS[k], lv = (c.b && c.b[k]) || 0, other = B.nw && S.cities.find(x => x.o === S.you && x.id !== c.id && x.b && x.b[k]), cost = lv < SH.bMax(k) && !other ? B.cost[lv] : null, ok = cost && aff(cost) && !c.built;
+      return `<div class="line" style="flex-wrap:wrap"><div class="g" style="flex-basis:100%"><b>${B.e} ${B.n}</b> <span class="pips">${'●'.repeat(lv)}${'○'.repeat(SH.bMax(k) - lv)}</span><div class="hint" style="margin:2px 0 0">${B.nw ? '🏛️ ' : ''}${B.d}</div>${other ? `<div class="hint lack" style="margin:2px 0 0">Ya la tienes en ${esc(other.name)}.</div>` : ''}</div>` + (cost ? `<div>${costHtml(cost)}</div><button class="btn sm ${ok ? 'gold' : ''}" ${ok ? '' : 'disabled'} data-c='${jattr({ a: 'build', c: c.id, k })}'>Construir</button>` : '<span class="dim">Al máximo</span>') + '</div>';
     }).join('');
   } else {
     const n = S.mine.length, full = n >= S.maxUnits, ns = S.mine.filter(x => x.col).length;
     h += `<p>Unidades: <b>${n}/${S.maxUnits}</b> <span class="dim">· cada unidad que tienes encarece un poco las nuevas</span></p>`;
     h += cv.units.map(k => {
-      const T = C.units[k], K = SH.KINDS[T.k], cost = (c.rck && c.rck[k]) || {}, ok = aff(cost) && !full;
-      return `<div class="line" style="flex-wrap:wrap"><div class="g" style="flex-basis:100%"><b>${T.e} ${T.n}</b> <span class="dim">${K.e} ${K.n} de ${C.wpName[cv.wp]}</span><div class="hint" style="margin:2px 0 0">${T.d}</div></div><div>${costHtml(cost)}</div><button class="btn sm ${ok ? 'gold' : ''}" ${ok ? '' : 'disabled'} data-c='${jattr({ a: 'recruit', c: c.id, k })}'>Reclutar</button></div>`;
+      const T = C.units[k], K = SH.KINDS[T.k], cost = (c.rck && c.rck[k]) || {}, fd = (c.rfd && c.rfd[k]) || 0, ok = aff(cost, fd) && !full, NU = SH.natOf(cv.nat), UU = NU && NU.uu && NU.uu.base === k ? NU.uu : null;
+      return `<div class="line" style="flex-wrap:wrap"><div class="g" style="flex-basis:100%"><b>${UU ? UU.e + ' ' + UU.n + ' ⭐' : T.e + ' ' + T.n}</b> <span class="dim">${K.e} ${K.n} de ${C.wpName[cv.wp]}</span><div class="hint" style="margin:2px 0 0">${T.d}${UU ? ' · <b>Única de ' + NU.n + ':</b> ' + UU.txt : ''}</div></div><div>${costHtml(cost, fd)}</div><button class="btn sm ${ok ? 'gold' : ''}" ${ok ? '' : 'disabled'} data-c='${jattr({ a: 'recruit', c: c.id, k })}'>Reclutar</button></div>`;
     }).join('');
-    { const cost = (c.rck && c.rck.colono) || C.settler.cost, ok = aff(cost) && !full && ns < C.maxSettlers && S.cities.filter(x => x.o === S.you).length < C.maxCities;
-      h += `<h3 class="hint" style="margin-top:12px">🏛️ Expansión</h3><div class="line" style="flex-wrap:wrap"><div class="g" style="flex-basis:100%"><b>${C.settler.e} Colono</b> <span class="dim">${ns}/${C.maxSettlers} activos</span><div class="hint" style="margin:2px 0 0">Funda una ciudad nueva (a ${C.minDist}+ casillas de otra). Cada ciudad produce materiales y ciencia. Máx. ${C.maxCities} ciudades.</div></div><div>${costHtml(cost)}</div><button class="btn sm ${ok ? 'gold' : ''}" ${ok ? '' : 'disabled'} data-c='${jattr({ a: 'recruit', c: c.id, k: 'colono' })}'>Reclutar colono</button></div>`; }
-    { const nb = S.mine.filter(x => x.bld).length, cost = (c.rck && c.rck.constructor) || C.builder.cost, has = cv.t.includes(C.builder.need), ok = has && aff(cost) && !full && nb < C.builder.max;
-      h += `<h3 class="hint" style="margin-top:12px">👷 Obras</h3><div class="line" style="flex-wrap:wrap"><div class="g" style="flex-basis:100%"><b>${C.builder.e} Constructor</b> <span class="dim">${nb}/${C.builder.max} activos · no cuenta para el límite de unidades</span><div class="hint" style="margin:2px 0 0">${C.builder.d}.${has ? '' : ' 🔒 Investiga «' + C.builder.needTxt + '» (🔬).'}</div></div><div>${costHtml(cost)}</div><button class="btn sm ${ok ? 'gold' : ''}" ${ok ? '' : 'disabled'} data-c='${jattr({ a: 'recruit', c: c.id, k: 'constructor' })}'>Reclutar constructor</button></div>`; }
+    { const cost = (c.rck && c.rck.colono) || C.settler.cost, fdc = (c.rfd && c.rfd.colono) || 0, ok = aff(cost, fdc) && !full && ns < C.maxSettlers && S.cities.filter(x => x.o === S.you).length < C.maxCities;
+      h += `<h3 class="hint" style="margin-top:12px">🏛️ Expansión</h3><div class="line" style="flex-wrap:wrap"><div class="g" style="flex-basis:100%"><b>${C.settler.e} Colono</b> <span class="dim">${ns}/${C.maxSettlers} activos</span><div class="hint" style="margin:2px 0 0">Funda una ciudad nueva (a ${C.minDist}+ casillas de otra). Cada ciudad produce materiales y ciencia. Máx. ${C.maxCities} ciudades.</div></div><div>${costHtml(cost, fdc)}</div><button class="btn sm ${ok ? 'gold' : ''}" ${ok ? '' : 'disabled'} data-c='${jattr({ a: 'recruit', c: c.id, k: 'colono' })}'>Reclutar colono</button></div>`; }
+    { const nb = S.mine.filter(x => x.bld).length, cost = (c.rck && c.rck.constructor) || C.builder.cost, fdb = (c.rfd && c.rfd.constructor) || 0, has = cv.t.includes(C.builder.need), ok = has && aff(cost, fdb) && !full && nb < C.builder.max;
+      h += `<h3 class="hint" style="margin-top:12px">👷 Obras</h3><div class="line" style="flex-wrap:wrap"><div class="g" style="flex-basis:100%"><b>${C.builder.e} Constructor</b> <span class="dim">${nb}/${C.builder.max} activos · no cuenta para el límite de unidades</span><div class="hint" style="margin:2px 0 0">${C.builder.d}.${has ? '' : ' 🔒 Investiga «' + C.builder.needTxt + '» (🔬).'}</div></div><div>${costHtml(cost, fdb)}</div><button class="btn sm ${ok ? 'gold' : ''}" ${ok ? '' : 'disabled'} data-c='${jattr({ a: 'recruit', c: c.id, k: 'constructor' })}'>Reclutar constructor</button></div>`; }
     h += '<p class="hint">La unidad nueva descansa el turno en que llega.</p>';
   }
   return h;
@@ -1570,7 +1589,7 @@ function tipsCheck() {
   const seen = tipsGet();
   const tips = [
     ['lvl', () => S.mine.some(u => u.pts > 0), '⭐ ¡Una unidad subió de nivel! Tócala y abre «Habilidades» para gastar el punto.'],
-    ['cls', () => S.mine.some(u => classAvail(u)), '🎖️ Una unidad ya puede elegir clase: tócala y revisa sus pestañas.'],
+    ['cls', () => S.mine.some(u => classAvail(u)), S.cfg.mode === 'civ' ? '🎖️ Una unidad puede elegir una mejora de rango: tócala y abre la pestaña «Rango».' : '🎖️ Una unidad ya puede elegir clase: tócala y revisa sus pestañas.'],
   ];
   for (const [k, f, msg] of tips) { let on = false; try { on = f(); } catch (e) {} if (on && !seen[k]) { tipsSet(k); toast(msg); return; } }
 }
@@ -2513,7 +2532,7 @@ function draw() {
     for (const q of S.pois || []) {
       if (q.x < x0 - 1 || q.x > x1 + 1 || q.y < y0 - 1 || q.y > y1 + 1) continue;
       const R = SH.CIV.res[q.r], cx = ox + (q.x + .5) * z, cy = oy + (q.y + .5) * z, oc = q.o === null ? '#e6e0c8' : S.players[q.o].color;
-      ctx.fillStyle = '#00000055'; ctx.beginPath(); ctx.arc(cx, cy, z * .36, 0, 7); ctx.fill(); ctx.strokeStyle = oc; ctx.lineWidth = q.ok ? 3 : 2; ctx.stroke();
+      ctx.fillStyle = '#00000055'; ctx.beginPath(); ctx.arc(cx, cy, z * (R.wd ? .44 : .36), 0, 7); ctx.fill(); ctx.strokeStyle = R.wd ? '#ffd23f' : oc; ctx.lineWidth = R.wd ? 4 : (q.ok ? 3 : 2); ctx.stroke(); if (R.wd) { ctx.strokeStyle = oc; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, z * .5, 0, 7); ctx.stroke(); }
       ctx.globalAlpha = q.imp ? 1 : .6; emoji(R.e, cx, cy, z * .5); ctx.globalAlpha = 1; if (!q.imp && q.o === S.you) emoji('🚧', cx - z * .28, cy - z * .28, z * .26); if (q.ok) { ctx.fillStyle = '#3fbf7f'; ctx.beginPath(); ctx.arc(cx + z * .3, cy - z * .3, z * .1, 0, 7); ctx.fill(); }
     }
   }
@@ -2728,7 +2747,7 @@ $('nChat').onclick = () => { openSheet('chat'); chatMark(); chatBadge(); };
 $('sheet').addEventListener('keydown', e => { if (e.target && e.target.id === 'chIn' && e.key === 'Enter') { e.preventDefault(); chatSend(); } });
 $('nSnd').textContent = sndOn ? '🔊' : '🔇';
 $('nSnd').onclick = () => { sndOn = !sndOn; try { localStorage.setItem('ada_snd', sndOn ? '1' : '0'); } catch (e) {} $('nSnd').textContent = sndOn ? '🔊' : '🔇'; if (sndOn) sfx('turn'); toast(sndOn ? 'Sonido activado' : 'Sonido desactivado'); };
-const CLIENT_VER = '1.97.0'; // ADA_BUILD:1.97.0 (debe coincidir con package.json; lo comprueba npm test)
+const CLIENT_VER = '2.1.1'; // ADA_BUILD:2.1.1 (debe coincidir con package.json; lo comprueba npm test)
 async function adaPurge() { // tira la copia guardada de la app y recarga con lo último del servidor
   try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
   location.replace('/?r=' + Date.now());

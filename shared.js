@@ -29,12 +29,13 @@
     acero: { n: 'Acero', e: '🔩' },
     alma: { n: 'Alma', e: '👻' },
     escama: { n: 'Escama de dragón', e: '🐉' },
+    comida: { n: 'Comida', e: '🍖' }, // solo Civilización: se guarda en una reserva por jugador, no en las ciudades
   };
   // valor de referencia de cada material (para ayudar a fijar precios en el comercio)
   const MAT_VAL = { cuero: 1, hueso: 1, hierro: 1.5, acero: 3, alma: 4, escama: 8 };
   // producción pasiva de las ciudades por turno: terreno a 3 casillas + edificios (se acumula y se entrega al llegar a 1)
   const INCOME = { r: 3, f: { cuero: 0.10 }, g: { cuero: 0.03 }, h: { hierro: 0.09 }, m: { hierro: 0.09 }, d: { hueso: 0.08 }, base: { cuero: 0.4, hueso: 0.4 }, cap: { cuero: 0.3, hueso: 0.3, hierro: 0.3 },
-    herreria: { hierro: 0.5 }, cuartel: { hueso: 0.4 }, atalaya: { cuero: 0.3 }, iglesia: { hueso: 0.3 }, rey: 2, mult: { normal: 1, bajo: 0.5, apagado: 0 } };
+    herreria: { hierro: 0.5 }, mina: { hierro: 0.4 }, cazadero: { cuero: 0.3, hueso: 0.3 }, cuartel: { hueso: 0.4 }, atalaya: { cuero: 0.3 }, iglesia: { hueso: 0.3 }, rey: 2, mult: { normal: 1, bajo: 0.5, apagado: 0 } };
   const itemVal = it => it ? 12 + 8 * it.t + 6 * (it.fx ? it.fx.length : 0) : 0; // valor de referencia de un objeto en el comercio
   const MAT_ORDER = ['cuero', 'hueso', 'hierro', 'acero', 'alma', 'escama'];
   // ---- gemas: 6 clases × 3 calidades; se guardan como materiales (rubi1, rubi2, rubi3…) y se engastan en objetos con engarces ----
@@ -385,6 +386,18 @@
       cost: [{ cuero: 6, hueso: 6, hierro: 2 }, { hierro: 5, acero: 2, hueso: 6 }] },
     hospital: { n: 'Hospital', e: '🏥', civ: true, d: 'Solo en Civilización. Cura 15% de la vida máxima por nivel cada turno a tus unidades que estén en la ciudad (nivel 2: 30%).',
       cost: [{ cuero: 8, hueso: 8, hierro: 3 }, { hierro: 8, cuero: 8, hueso: 8 }] },
+    granero:  { n: 'Granero', e: '🌾', civ: true, max: 3, d: 'Solo en Civilización. +25% de comida de esta ciudad por nivel.',
+      cost: [{ cuero: 6, hueso: 4 }, { cuero: 8, hueso: 6, hierro: 2 }, { cuero: 10, hueso: 8, hierro: 4 }] },
+    biblioteca: { n: 'Biblioteca', e: '📚', civ: true, max: 3, d: 'Solo en Civilización. +1,5 de investigación por turno por nivel.',
+      cost: [{ cuero: 8, hueso: 6 }, { cuero: 10, hueso: 8, hierro: 3 }, { cuero: 12, hueso: 10, hierro: 6 }] },
+    templo:   { n: 'Templo', e: '🛕', civ: true, max: 3, d: 'Solo en Civilización. +1,5 de cultura por turno por nivel (hace crecer antes el territorio y los puntos de cultura).',
+      cost: [{ cuero: 6, hueso: 8 }, { cuero: 8, hueso: 10, hierro: 3 }, { cuero: 10, hueso: 12, hierro: 6 }] },
+    acueducto: { n: 'Acueducto', e: '💧', civ: true, max: 2, d: 'Solo en Civilización. Por nivel: la población crece un 20% más barato y la ciudad admite 3 habitantes más.',
+      cost: [{ hierro: 6, cuero: 8, hueso: 6 }, { hierro: 10, cuero: 10, hueso: 8 }] },
+    mina:     { n: 'Mina', e: '⛏️', civ: true, max: 3, d: 'Solo en Civilización. +0,4 de hierro por turno por nivel.',
+      cost: [{ cuero: 6, hueso: 4 }, { cuero: 8, hueso: 6, hierro: 3 }, { cuero: 10, hueso: 8, hierro: 6 }] },
+    cazadero: { n: 'Cabaña de caza', e: '🦌', civ: true, max: 3, d: 'Solo en Civilización. +0,3 de cuero y +0,3 de hueso por turno por nivel.',
+      cost: [{ cuero: 4, hueso: 2 }, { cuero: 6, hueso: 4 }, { cuero: 8, hueso: 6 }] },
     taller:   { n: 'Taller del constructor', e: '🏗️', max: 2, d: 'Nv1: contrata un 👷 constructor (máx. 1 por ciudad) que traza carreteras (las unidades cruzan cada casilla de carretera por solo 0,5 de movimiento). Nv2: el constructor levanta 📦 estaciones de suministros: las ciudades con una estación cerca comparten el inventario.',
       cost: [{ hierro: 5, cuero: 6, hueso: 2 }, { hierro: 8, acero: 3, cuero: 8, hueso: 4 }] },
     asedio:   { n: 'Taller de asedio', e: '🛠️', max: 2, d: 'Nv1: construye 🐏 arietes (rompen murallas pegados a la ciudad). Nv2: también ☄️ catapultas (rompen murallas desde 3 casillas). Máx. 2 máquinas por ciudad. Solo con asedios activados.',
@@ -435,12 +448,20 @@ const GAR = { air: 1.75, n: 4, free: 2, cap: 6, perPlayer: 3, step: 0.15, near: 
       },
     },
     // territorio (v1.91): la cultura de cada ciudad crece con los técnicos de su dueño y las unidades cercanas; con ella se ensancha su territorio
+    // comida (v1.98): cada casilla de tu territorio da comida o huesos; la reserva es de todo el imperio
+    // v2.1: en Civilización no hay clases: la unidad asciende de rango cada 6 niveles (16 rangos) y del 97 al 99 elige una mejora por nivel
+    rank: { every: 6, dm: 0.015, hp: 0.015, names: ['Soldado', 'Cabo', 'Sargento', 'Brigada', 'Subteniente', 'Teniente', 'Capitán', 'Comandante', 'Mayor', 'Coronel', 'General de brigada', 'General de división', 'Mariscal', 'Gran mariscal', 'Comandante supremo', 'Generalísimo'],
+      pick: { from: 96, dm: 0.06, hp: 0.06, mv: 1, mvMax: 2 } },
+    food: { tile: { g: { comida: 0.30 }, w: { comida: 0.25 }, f: { hueso: 0.20, comida: 0.05 }, h: { hueso: 0.20 }, m: { hueso: 0.15 }, d: { hueso: 0.10 } }, city: 1, cap: 1, up: 0.35, start: 12, rec: 2, colono: 8, constructor: 3,
+      grow: [8, 6], reserve: 6, maxPop: 8, popCul: 0.4, popSci: 0.5, popInc: 0.08, hunger: 0.08 },
     terr: { base: 2, th: [0, 25, 75, 160, 300], tech: 0.5, pop: 0.25, popR: 3, popCap: 8 },
     // puntos de interés: producen cuando caen dentro de tu territorio (y tienes la tecnología necesaria)
     res: {
       cuero:  { n: 'Cacería', e: '🦬', imp: 'Campamento de caza', m: 'cuero', y: 2, w: 3, d: 'Manadas de bisontes: +2 de cuero por turno' },
       hueso:  { n: 'Osario de mamuts', e: '🦴', imp: 'Excavación', m: 'hueso', y: 2, w: 3, d: 'Huesos enormes: +2 de hueso por turno' },
       hierro: { n: 'Mina de hierro', e: '⛏️', imp: 'Mina', m: 'hierro', y: 2, w: 3, need: 'bronce', d: 'Veta de mineral: +2 de hierro por turno', needTxt: 'Metalurgia del bronce' },
+      fertil: { n: 'Valle fértil', e: '🌾', imp: 'Cultivos', m: 'comida', y: 4, w: 3, d: 'Tierra negra y agua: +4 de comida por turno' },
+      manada: { n: 'Manada salvaje', e: '🦌', imp: 'Corral', m: 'comida', y: 3, w: 3, d: 'Rebaños que se pueden criar: +3 de comida por turno' },
       ruinas: { n: 'Ruinas antiguas', e: '📜', imp: 'Excavación arqueológica', sci: 4, w: 1, need: 'escritura', d: 'Saber olvidado: +4 de investigación por turno', needTxt: 'Escritura' },
     },
     builder: { n: 'Constructor', e: '👷', need: 'herramientas', needTxt: 'Herramientas de piedra', cost: { cuero: 4, hueso: 3 }, max: 4, d: 'Mejora los puntos de interés de tu territorio (sin mejora no se extrae el recurso) y traza carreteras' },
@@ -471,27 +492,27 @@ const GAR = { air: 1.75, n: 4, free: 2, cap: 6, perPlayer: 3, step: 0.15, near: 
       herramientas:{ era: 0, n: 'Herramientas de piedra', e: '🛠️', cost: 40, fx: {}, d: 'Permite reclutar constructores: mejoran recursos y trazan carreteras' },
       fuego:      { era: 0, n: 'Dominar el fuego',       e: '🔥', cost: 30, fx: { inc: 0.1 }, d: '+10% de producción en todas tus ciudades' },
       pieles:     { era: 0, n: 'Ropa de pieles',         e: '🧥', cost: 35, fx: { ar: 1 }, d: 'Armadura de pieles para todas tus unidades' },
-      lanza:      { era: 0, n: 'Lanza de pedernal',      e: '🪝', cost: 40, fx: { units: ['lancero'] }, d: 'Permite reclutar lanceros' },
+      lanza:      { era: 0, n: 'Lanza de pedernal',      e: '🪝', cost: 40, fx: { units: ['lancero'] , bld: ['cazadero']}, d: 'Permite reclutar lanceros Permite construir cabañas de caza.' },
       honda:      { era: 0, n: 'Caza con bumerán',       e: '🪃', cost: 45, fx: { units: ['cazador'] }, d: 'Permite reclutar cazadores' },
       tribu:      { era: 0, n: 'Organización tribal',    e: '🛖', cost: 50, fx: { sci: 1 }, d: '+1 de ciencia por ciudad' },
       bronce:     { era: 1, n: 'Metalurgia del bronce',  e: '🟤', cost: 112, fx: { wp: 2, units: ['espadachin'] }, d: 'Armas de bronce (+50% de daño) y espadachines' },
       arco:       { era: 1, n: 'Arco compuesto',         e: '🏹', cost: 125, fx: { units: ['arquero'] }, d: 'Permite reclutar arqueros' },
-      escritura:  { era: 1, n: 'Escritura',              e: '📜', cost: 138, fx: { sci: 2 }, d: '+2 de ciencia por ciudad' },
+      escritura:  { era: 1, n: 'Escritura',              e: '📜', cost: 138, fx: { sci: 2 , bld: ['biblioteca']}, d: '+2 de ciencia por ciudad Permite construir bibliotecas.' },
       escudos:    { era: 1, n: 'Escudos de madera',      e: '🛡️', cost: 150, fx: { ar: 2 }, d: 'Mejor armadura para todas tus unidades' },
       murallas:   { era: 1, n: 'Murallas y torres',      e: '🧱', cost: 162, fx: { bld: ['muralla', 'atalaya'] }, d: 'Permite construir murallas y atalayas' },
-      hierro:     { era: 2, n: 'Forja del hierro',       e: '⛓️', cost: 275, fx: { wp: 3, units: ['guerrero'] }, d: 'Armas de hierro (+40% de daño) y guerreros' },
+      hierro:     { era: 2, n: 'Forja del hierro',       e: '⛓️', cost: 275, fx: { wp: 3, units: ['guerrero'] , bld: ['mina']}, d: 'Armas de hierro (+40% de daño) y guerreros Permite construir minas.' },
       ballesta:   { era: 2, n: 'Ballesta',               e: '🔱', cost: 300, fx: { units: ['ballestero'] }, d: 'Permite reclutar ballesteros' },
       cuarteles:  { era: 2, n: 'Cuarteles y herrerías',  e: '🏕️', cost: 325, fx: { bld: ['cuartel', 'herreria'] }, d: 'Permite construir cuarteles (reclutar más barato) y herrerías (más hierro)' },
       cota:       { era: 2, n: 'Cota de malla',          e: '🥋', cost: 350, fx: { ar: 3 }, d: 'Mejor armadura para todas tus unidades' },
-      comercio:   { era: 2, n: 'Caminos y comercio',     e: '🛤️', cost: 375, fx: { inc: 0.15, sci: 1 }, d: '+15% de producción y +1 de ciencia por ciudad' },
+      comercio:   { era: 2, n: 'Caminos y comercio',     e: '🛤️', cost: 375, fx: { inc: 0.15, sci: 1 , bld: ['acueducto']}, d: '+15% de producción y +1 de ciencia por ciudad Permite construir acueductos.' },
       acero:      { era: 3, n: 'Acero templado',         e: '🔩', cost: 550, fx: { wp: 4, units: ['alabardero'] }, d: 'Armas de acero (+43% de daño) y alabarderos' },
       arcolargo:  { era: 3, n: 'Arco largo',             e: '🎯', cost: 600, fx: { units: ['arquerolargo'] }, d: 'Permite reclutar arqueros largos' },
       esgrima:    { era: 3, n: 'Escuela de esgrima',     e: '🤺', cost: 650, fx: { units: ['esgrimista'] }, d: 'Permite reclutar esgrimistas' },
       placas:     { era: 3, n: 'Armadura de placas',     e: '🛡️', cost: 700, fx: { ar: 4, hp: 0.1 }, d: 'Mejor armadura y +10% de vida para todas tus unidades' },
       universidad:{ era: 3, n: 'Universidades',          e: '🎓', cost: 750, fx: { sci: 3, inc: 0.1 }, d: '+3 de ciencia por ciudad y +10% de producción' },
       cuchillos:  { era: 0, n: 'Cuchillos de sílex', e: '🗡️', cost: 45, fx: { units: ['asaltante'] }, d: 'Permite reclutar asaltantes' },
-      chamanismo: { era: 1, n: 'Chamanismo', e: '✨', cost: 130, fx: { units: ['chaman'] }, d: 'Permite reclutar chamanes' },
-      pastoreo:   { era: 1, n: 'Domesticación', e: '🪢', cost: 128, fx: { units: ['domador'] }, d: 'Permite reclutar domadores' },
+      chamanismo: { era: 1, n: 'Chamanismo', e: '✨', cost: 130, fx: { units: ['chaman'] , bld: ['templo']}, d: 'Permite reclutar chamanes Permite construir templos.' },
+      pastoreo:   { era: 1, n: 'Domesticación', e: '🪢', cost: 128, fx: { units: ['domador'] , bld: ['granero']}, d: 'Permite reclutar domadores Permite construir graneros.' },
       bushido:    { era: 2, n: 'Código del guerrero', e: '⛩️', cost: 330, fx: { units: ['samurai'] }, d: 'Permite reclutar samuráis' },
       alquimia:   { era: 2, n: 'Alquimia', e: '🔮', cost: 340, fx: { units: ['hechicero'] }, d: 'Permite reclutar hechiceros' },
       levas:      { era: 2, n: 'Levas campesinas', e: '🌾', cost: 310, fx: { units: ['segador'] }, d: 'Permite reclutar segadores' },
@@ -499,7 +520,7 @@ const GAR = { air: 1.75, n: 4, free: 2, cap: 6, perPlayer: 3, step: 0.15, near: 
       medicina:   { era: 3, n: 'Medicina y hospitales', e: '✚', cost: 580, fx: { units: ['sanador'], bld: ['hospital'] }, d: 'Permite reclutar sanadores (curan a tus aliados a distancia) y construir hospitales (curan a las unidades dentro de la ciudad)' },
     },
   };
-  const BUILD_ORDER = ['herreria', 'cuartel', 'muralla', 'atalaya', 'iglesia', 'taller', 'asedio', 'hospital'];
+  const BUILD_ORDER = ['herreria', 'cuartel', 'muralla', 'atalaya', 'iglesia', 'taller', 'asedio', 'hospital', 'granero', 'biblioteca', 'templo', 'acueducto', 'mina', 'cazadero'];
   // mundo abierto fase 2: regiones por peligro (según la distancia al centro), jefes mundiales, protección de novato y gremios
   const WORLD = { regions: [{ n: 'Tierras seguras', e: '🌿', to: 0.22, lv: 0.3, loot: 1 }, { n: 'Tierras medias', e: '🌲', to: 0.52, lv: 0.65, loot: 1.25 }, { n: 'Tierras salvajes', e: '🔥', to: 9, lv: 1, loot: 1.6 }],
     prot: 24, wb: { first: 24, every: 48, stay: 72, hpMul: 2.5, dmgMul: 1.25, reward: { alma: 6, escama: 3, hierro: 10, acero: 4 } }, guild: { max: 8, dist: 12, def: 2 } };
@@ -517,6 +538,48 @@ const GAR = { air: 1.75, n: 4, free: 2, cap: 6, perPlayer: 3, step: 0.15, near: 
     cul: [0.15, 0.08, 'de cultura por turno'], bc: [0.15, 0.08, 'menos coste de construir y mejorar'], rc: [0.12, 0.06, 'menos coste de reclutar'], py: [0.30, 0.15, 'de lo que rinden los puntos de interés'],
     rg: [0.05, 0.025, 'de vida que se recupera por turno'], mv: [1, 1, 'de movimiento'], tr: [1, 1, 'de radio de territorio'], sci: [1, 1, 'de investigación por ciudad'], al: [1, 1, 'de cultura por turno por cada aliado'],
   };
+  // unidad única de cada civilización (v1.98): sustituye a su unidad base y tiene bonos propios (dm daño, hp vida, mv movimiento, def defensa)
+  const UU = {
+    egipcios: ['arquero', 'Arquero del Nilo', '🏺', { dm: 0.2, hp: 0.1 }], persas: ['lancero', 'Inmortal', '🌟', { hp: 0.3, dm: 0.1 }], griegos: ['lancero', 'Hoplita', '🛡️', { def: 3, hp: 0.15 }],
+    romanos: ['espadachin', 'Legionario', '🦅', { def: 3, dm: 0.1 }], cartagineses: ['domador', 'Jinete de elefante', '🐘', { hp: 0.3, dm: 0.1 }], mongoles: ['arquero', 'Jinete arquero', '🐎', { mv: 1, dm: 0.1 }],
+    vikingos: ['guerrero', 'Berserker', '🪓', { dm: 0.25, hp: 0.05 }], aztecas: ['garrote', 'Guerrero jaguar', '🐆', { dm: 0.25, hp: 0.1 }], incas: ['cazador', 'Hondero andino', '🏔️', { dm: 0.15, mv: 1 }],
+    mayas: ['chaman', 'Sacerdote del sol', '🌽', { dm: 0.2, hp: 0.2 }], chinos: ['ballestero', 'Ballestero Han', '🐲', { dm: 0.2, hp: 0.1 }], japoneses: ['samurai', 'Samurái de élite', '🌸', { dm: 0.15, hp: 0.15 }],
+    coreanos: ['arquerolargo', 'Arquero Hwacha', '🎯', { dm: 0.25 }], indios: ['domador', 'Elefante de guerra', '🪔', { hp: 0.35 }], babilonios: ['hechicero', 'Astrólogo real', '🌟', { dm: 0.2, hp: 0.1 }],
+    sumerios: ['garrote', 'Escriba guerrero', '📜', { hp: 0.2, dm: 0.1 }], hititas: ['guerrero', 'Auriga hitita', '🐴', { mv: 1, dm: 0.1 }], asirios: ['arquero', 'Arquero asirio', '🏹', { dm: 0.2, hp: 0.1 }],
+    fenicios: ['cazador', 'Marino lanzador', '⛵', { dm: 0.15, hp: 0.15 }], celtas: ['espadachin', 'Guerrero pintado', '🍀', { dm: 0.2, hp: 0.1 }], germanos: ['alabardero', 'Guerrero del bosque', '🌲', { dm: 0.15, hp: 0.15 }],
+    francos: ['esgrimista', 'Paladín franco', '⚜️', { hp: 0.2, def: 2 }], iberos: ['espadachin', 'Falcata ibérica', '🐂', { dm: 0.2, def: 1 }], etruscos: ['lancero', 'Lancero etrusco', '🍷', { hp: 0.15, dm: 0.1 }],
+    escitas: ['cazador', 'Arquero escita', '🏇', { mv: 1, dm: 0.1 }], hunos: ['arquero', 'Jinete huno', '🔥', { mv: 1, dm: 0.15 }], arabes: ['esgrimista', 'Jinete del desierto', '🌙', { mv: 1, dm: 0.1 }],
+    otomanos: ['guerrero', 'Jenízaro', '🕌', { dm: 0.2, hp: 0.1 }], bizantinos: ['ballestero', 'Catafracta', '✝️', { def: 3, hp: 0.1 }], zulues: ['lancero', 'Impi', '🦁', { dm: 0.2, mv: 1 }],
+    etiopes: ['lancero', 'Guardián de Axum', '☕', { hp: 0.2, def: 2 }], malies: ['arquero', 'Arquero del Níger', '💰', { dm: 0.15, hp: 0.15 }], polinesios: ['asaltante', 'Navegante guerrero', '🌺', { mv: 1, dm: 0.1 }],
+    maories: ['garrote', 'Guerrero haka', '🗿', { dm: 0.2, hp: 0.15 }], inuit: ['cazador', 'Cazador del hielo', '❄️', { hp: 0.2, dm: 0.1 }], siux: ['cazador', 'Jinete de las llanuras', '🦬', { mv: 1, dm: 0.15 }],
+    iroqueses: ['garrote', 'Guerrero de la liga', '🌳', { dm: 0.15, def: 2 }], apaches: ['asaltante', 'Emboscador apache', '🏜️', { mv: 1, dm: 0.15 }], tibetanos: ['chaman', 'Monje guerrero', '🏯', { hp: 0.25, dm: 0.1 }],
+    tailandeses: ['domador', 'Elefante real', '🐘', { dm: 0.2, hp: 0.2 }], vietnamitas: ['asaltante', 'Guerrillero', '🎋', { dm: 0.2, def: 1 }],
+  };
+  const UU_TXT = { dm: v => '+' + Math.round(v * 100) + '% de daño', hp: v => '+' + Math.round(v * 100) + '% de vida', mv: v => '+' + v + ' de movimiento', def: v => '+' + v + ' de defensa' };
+  // ---- maravillas del mundo (v1.99): casillas únicas; mientras tu territorio las cubra y las hayas levantado, te dan grandes bonos ----
+  const FX_LBL = { dm: 'de daño', hp: 'de vida', inc: 'de materiales de las ciudades', scp: 'de investigación', cul: 'de cultura por turno', bc: 'menos coste de construir y mejorar', rc: 'menos coste de reclutar', py: 'de lo que rinden los puntos de interés', rg: 'de vida que se recupera por turno', mv: 'de movimiento', tr: 'de radio de territorio', sci: 'de investigación por ciudad', al: 'de cultura por turno por cada aliado' };
+  const fxTxt = fx => Object.keys(fx).map(k => (Number.isInteger(fx[k]) ? '+' + fx[k] : '+' + Math.round(fx[k] * 100) + '%') + ' ' + FX_LBL[k]).join(' · ');
+  const WONDERS = {
+    piramide: ['Gran Pirámide', '🔺', { bc: 0.25, cul: 0.15 }], jardines: ['Jardines Colgantes', '🌴', { inc: 0.25, rg: 0.04 }], faro: ['Gran Faro', '🗼', { mv: 1, tr: 1 }],
+    coloso: ['Coloso', '🗿', { dm: 0.20, hp: 0.10 }], biblioteca: ['Gran Biblioteca', '🏛️', { scp: 0.35 }], oraculo: ['Oráculo', '🔮', { cul: 0.35 }],
+    muralla: ['Gran Muralla', '🧱', { hp: 0.25, rc: 0.10 }], artemisa: ['Templo de Artemisa', '🌙', { rg: 0.08, hp: 0.10 }], estatuas: ['Estatuas de los Titanes', '⚔️', { rc: 0.25, dm: 0.10 }],
+    arbol: ['Árbol de la Vida', '🌳', { inc: 0.20, sci: 1 }], fuente: ['Fuente de la Juventud', '⛲', { rg: 0.10, hp: 0.15 }], monte: ['Monte Sagrado', '⛰️', { tr: 2, py: 0.30 }],
+  };
+  for (const id in WONDERS) { const [n, e, fx] = WONDERS[id]; WONDERS[id] = { id, n, e, fx, txt: fxTxt(fx) }; }
+  for (const id in WONDERS) { const Wn = WONDERS[id]; CIV.res['w_' + id] = { n: Wn.n, e: Wn.e, imp: 'Maravilla: ' + Wn.n, w: 0, wd: id, cost: { cuero: 14, hueso: 12, hierro: 8 }, d: 'Maravilla del mundo (única): ' + Wn.txt + ' mientras la tengas en tu territorio' }; }
+  CIV.wonders = WONDERS;
+  // ---- maravillas nacionales (v2.0): edificios únicos por imperio; dan bonos a todo tu país y +4 cultura / +2 ciencia a su ciudad ----
+  const NWONDERS = {
+    monumento: ['Monumento Nacional', '🗽', { tr: 1, cul: 0.10 }, 'murallas'], palacio: ['Palacio Imperial', '👑', { cul: 0.15, bc: 0.10 }, 'comercio'],
+    foro: ['Gran Foro', '🏟️', { inc: 0.15, rc: 0.10 }, 'hierro'], senado: ['Senado', '⚖️', { al: 2, cul: 0.05 }, 'levas'],
+    catedral: ['Gran Catedral', '⛪', { rg: 0.06, hp: 0.10 }, 'alquimia'], academia: ['Academia Nacional', '🎓', { scp: 0.20 }, 'arcano'],
+    observatorio: ['Observatorio', '🔭', { sci: 1, scp: 0.10 }, 'universidad'], arsenal: ['Arsenal Real', '🏭', { dm: 0.12, rc: 0.15 }, 'acero'],
+    ciudadela: ['Ciudadela Nacional', '🏰', { hp: 0.15, dm: 0.08 }, 'placas'], escuela: ['Escuela de Guerra', '🎖️', { dm: 0.10, hp: 0.10, mv: 1 }, 'esgrima'],
+  };
+  for (const id in NWONDERS) { const [n, e, fx, tech] = NWONDERS[id]; NWONDERS[id] = { id, n, e, fx, tech, txt: fxTxt(fx) };
+    BUILDINGS[id] = { n, e, civ: true, nw: true, max: 1, d: 'Maravilla nacional (solo una por imperio): ' + NWONDERS[id].txt + ' en todo tu país, y +4 de cultura y +2 de ciencia en esta ciudad.', cost: [{ cuero: 30, hueso: 25, hierro: 20 }] };
+    BUILD_ORDER.push(id); const T = CIV.techs[tech]; T.fx.bld = (T.fx.bld || []).concat(id); }
+  const wonderOf = id => WONDERS[id] || NWONDERS[id] || null;
   const NATIONS = [
     ['egipcios', 'Egipcios', '🏺', 'bc', 'cul'], ['persas', 'Persas', '👑', 'mv', 'inc'], ['griegos', 'Griegos', '🏛️', 'scp', 'cul'], ['romanos', 'Romanos', '🦅', 'rc', 'dm'],
     ['cartagineses', 'Cartagineses', '⚓', 'inc', 'tr'], ['mongoles', 'Mongoles', '🐎', 'mv', 'dm'], ['vikingos', 'Vikingos', '🛶', 'dm', 'hp'], ['aztecas', 'Aztecas', '☀️', 'dm', 'py'],
@@ -532,7 +595,7 @@ const GAR = { air: 1.75, n: 4, free: 2, cap: 6, perPlayer: 3, step: 0.15, near: 
   ].map(([id, n, e, a, b], i) => {
     const fx = {}, txt = [];
     for (const [k, j] of [[a, 0], [b, 1]]) { const D = NAT_FX[k], v = D[j]; fx[k] = (fx[k] || 0) + v; txt.push((Number.isInteger(v) ? '+' + v : '+' + Math.round(v * 1000) / 10 + (k === 'bc' || k === 'rc' ? '%' : '%')) + ' ' + D[2]); }
-    return { id, i, n, e, fx, txt };
+    const u = UU[id]; return { id, i, n, e, fx, txt, uu: u ? { base: u[0], n: u[1], e: u[2], m: u[3], txt: Object.keys(u[3]).map(k => UU_TXT[k](u[3][k])).join(' · ') } : null };
   });
   const natOf = id => NATIONS.find(x => x.id === id) || null;
 
@@ -927,7 +990,7 @@ const GAR = { air: 1.75, n: 4, free: 2, cap: 6, perPlayer: 3, step: 0.15, near: 
   return {
     CIT, DEFS, GAR, LETGO, PATROL_MAX, WALL, SKILLS, SKILL_ORDER, MATS, MAT_ORDER, TIER_NAMES, WM, AM, KINDS, WEAPON_KINDS, GEAR_KINDS, SLOTS, SLOT_NAMES, PACK,
     recipe, scrapRefund, itemValue, MAX_TIER, ENCHANT_STEPS, MAX_FX, REFORGE_COST, SET_BONUS, armorSet, itemName, tierName, RARITY, AFFIX, WEAPON_FX, ARMOR_FX, affixText, upgradeCost, ENCHANT_COST,
-    ptSeed, sexSeed, sexOf, DESIGN, cleanDesign, BAR, NPC, ARENA, COL, WORLD, WAVES, LAB, SIEGE, CART, HERO, KING, BOSS_IDS, DUNGEON, TEAM_E, STORY, CONVERT, VAMP, SUMMON, WORLD_OPTS, NATIONS, natOf, PRESETS, VICTORY, GEMS, GEM_IDS, GEM_LV, gemOf, gemFx, gemText, SOCKETS_BY_R, MAX_SOCKETS, SOCKET_STEPS, GEM_UP, CLASS_LV, SUB_LV, CLASSES, classMods, BUILDER, ROAD_COST, MAT_VAL, itemVal, INCOME, BUILDINGS, bMax, CHURCH, ANGEL, CITY_GUARD, BUILD_ORDER, BUILD_MAX, CIV, ORDERS,
+    ptSeed, sexSeed, sexOf, DESIGN, cleanDesign, BAR, NPC, ARENA, COL, WORLD, WAVES, LAB, SIEGE, CART, HERO, KING, BOSS_IDS, DUNGEON, TEAM_E, STORY, CONVERT, VAMP, SUMMON, WORLD_OPTS, NATIONS, natOf, WONDERS, NWONDERS, wonderOf, fxTxt, PRESETS, VICTORY, GEMS, GEM_IDS, GEM_LV, gemOf, gemFx, gemText, SOCKETS_BY_R, MAX_SOCKETS, SOCKET_STEPS, GEM_UP, CLASS_LV, SUB_LV, CLASSES, classMods, BUILDER, ROAD_COST, MAT_VAL, itemVal, INCOME, BUILDINGS, bMax, CHURCH, ANGEL, CITY_GUARD, BUILD_ORDER, BUILD_MAX, CIV, ORDERS,
     SEASON_LEN, SEASONS, seasonIdx, DN, isNight, nightLeft, dayLeft, torchR, WEATHER, WEATHER_ORDER, TOURN, MERCH, ELITE_NAMES, SITES, PERS, BOT_LEVELS, PACTS, TERR, CREATURES, DIRS, cheb, reach,
   };
 });

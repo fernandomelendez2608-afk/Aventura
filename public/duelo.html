@@ -298,7 +298,7 @@ table.res{border-collapse:collapse;font-size:14px;margin:4px auto}table.res td,t
   $('lDiff').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) nsend({ a: 'cfg', diff: b.dataset.k }); });
   $('lCopy').onclick = () => { const u = location.origin + '/duelo#' + (net && net.code || ''); try { navigator.clipboard.writeText(u); $('lCopy').textContent = '¡Copiado!'; } catch (e) { $('lCopy').textContent = u; } setTimeout(() => { $('lCopy').textContent = 'Copiar enlace'; }, 2000); };
   $('cCode').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
-  const DUELO_VER = '1.97.0'; // ADA_BUILD:1.97.0
+  const DUELO_VER = '2.1.1'; // ADA_BUILD:2.1.1
   fetch('/api/version').then(r => r.json()).then(v => { // si esta copia es vieja, se actualiza sola una vez
     if (v.version === DUELO_VER) { try { sessionStorage.removeItem('ada-purged'); } catch (e) {} return; }
     let tried = false; try { tried = !!sessionStorage.getItem('ada-purged'); } catch (e) {}

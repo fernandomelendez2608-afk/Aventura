@@ -544,11 +544,11 @@ function eff(g, u) {
   const au = aura(g, u), ha = heroAura(g, u), wxd = wxNow(g);
   const wm = (wxd && range > 1) ? (magic ? 1 + wxd.mag : 1 - wxd.rng) : 1; // el clima afecta a las armas a distancia
   return {
-    maxHp: Math.round((50 + 6 * u.sk.salud) * (1 + au) * (1 + (cm.hpPct || 0) + (sb.hpPct || 0) + (fx.vigor || 0) + civFxOf(g, u.o).hp)) + (u.bn ? u.bn.hp : 0),
+    maxHp: Math.round((50 + 6 * u.sk.salud) * (1 + au) * (1 + (cm.hpPct || 0) + (sb.hpPct || 0) + (fx.vigor || 0) + civFxOf(g, u.o).hp + (civUq(g, u).hp || 0))) + (u.bn ? u.bn.hp : 0),
     def: Math.round(def * (1 + au) * (1 + ha) * (u.dw > 0 ? 0.75 : 1) * 10) / 10,
-    dmg: Math.round(Math.round((dmgBase + 2 * u.sk.dano + aDmg) * (1 + (cm.dmgPct || 0) + (magic ? (cm.magic || 0) : 0) + (necro ? (cm.calav || 0) : 0) + (whistle ? (cm.silb || 0) : 0)) * (1 + ha) * (1 + (civFxOf(g, u.o).dm || 0))) * wm * (u.pn > 0 ? 0.8 : 1)) + (u.bn ? u.bn.dmg : 0),
+    dmg: Math.round(Math.round((dmgBase + 2 * u.sk.dano + aDmg) * (1 + (cm.dmgPct || 0) + (magic ? (cm.magic || 0) : 0) + (necro ? (cm.calav || 0) : 0) + (whistle ? (cm.silb || 0) : 0)) * (1 + ha) * (1 + (civFxOf(g, u.o).dm || 0) + (civUq(g, u).dm || 0))) * wm * (u.pn > 0 ? 0.8 : 1)) + (u.bn ? u.bn.dmg : 0),
     range: range > 1 ? Math.max(min, range + (cm.range || 0) + (u.sk.alcance || 0) + (necro && cm.calav ? 1 : 0) - (wxd ? wxd.rngR : 0)) : range, min, reach, pierce: Math.min(0.9, pierce + aPierce + (cm.certero || 0)), kind, tier,
-    mov: Math.max(1, 3 + u.sk.movilidad + movB + aMov + (cm.mov || 0) + (civFxOf(g, u.o).mv || 0) - (u.sl > 0 ? 2 : 0) - (wxd ? wxd.mov : 0)),
+    mov: Math.max(1, 3 + u.sk.movilidad + movB + aMov + (cm.mov || 0) + (civFxOf(g, u.o).mv || 0) + (civUq(g, u).mv || 0) - (u.sl > 0 ? 2 : 0) - (wxd ? wxd.mov : 0)),
     attacks: multi || (1 + ((u.sk.doble && !single) ? 1 : 0) + (quick ? 1 : 0)),
     heal: healK ? Math.round(Math.round(healK * S.WM[tier]) + 3 * (u.sk.medico + (cm.medico || 0))) * (1 + (cm.heal || 0)) * (1 + ha) | 0 : 0,
     aura: au, ha, fx, mods: cm,
@@ -585,7 +585,9 @@ function gainXp(g, u, n, noShare) {
   u.xp += n;
   while (u.lv < MAX_LEVEL && u.xp >= xpNeed(u.lv)) {
     u.xp -= xpNeed(u.lv); u.lv++; u.pts++;
-    ev(g, `⭐ ${u.name} sube a nivel ${u.lv}. Tiene puntos por gastar.`, [u.o], 'lvl');
+    if (g.cfg.mode === 'civ' && u.lv % S.CIV.rank.every === 0 && u.lv <= S.CIV.rank.pick.from) ev(g, `🎖️ ${u.name} asciende a ${S.CIV.rank.names[u.lv / S.CIV.rank.every - 1]} (rango ${u.lv / S.CIV.rank.every}/16): +${S.CIV.rank.dm * 100}% de daño y +${S.CIV.rank.hp * 100}% de vida.`, [u.o], 'lvl');
+    else if (g.cfg.mode === 'civ' && u.lv > S.CIV.rank.pick.from) ev(g, `🎖️ ${u.name} llega al nivel ${u.lv}: elige una mejora de rango (más daño, más vida o más movimiento).`, [u.o], 'lvl');
+    else ev(g, `⭐ ${u.name} sube a nivel ${u.lv}. Tiene puntos por gastar.`, [u.o], 'lvl');
   }
   if (u.lv >= MAX_LEVEL) u.xp = 0;
 }
@@ -2148,6 +2150,7 @@ function doBuild(g, p, c, k) {
   if (!B) return 'Edificio desconocido';
   if (k === 'asedio' && !siegeOn(g)) return 'Los asedios están desactivados en esta partida';
   if (B.civ && g.cfg.mode !== 'civ') return 'Esa construcción solo existe en Civilización';
+  if (B.nw && g.cities.some(x => x.owner === p.id && x.b && x.b[k])) return 'Ya tienes esa maravilla nacional en otra ciudad: solo puede haber una por imperio';
   if (g.cfg.mode === 'civ' && !civFxOf(g, p.id).bld.includes(k)) return 'Aún no has investigado esa construcción';
   c.b = c.b || {};
   const lv = c.b[k] || 0;
@@ -2264,6 +2267,7 @@ function cmd(g, pid, m) {
   switch (m.a) {
     case 'cultura': { err = civCultura(g, p, m.k); if (!err) msg = S.CIV.cult.list[m.k].e + ' ' + S.CIV.cult.list[m.k].n + ': nivel ' + civOf(p).cl[m.k]; break; }
     case 'research': { err = civResearch(g, p, m.k); if (!err) msg = 'Investigando: ' + S.CIV.techs[m.k].n; break; }
+    case 'cauto': { const u = unitOf(); if (!u || !u.bld || g.cfg.mode !== 'civ') return { err: 'Solo un constructor puede automatizarse' }; u.auto = m.v ? 1 : 0; touch(g); msg = u.auto ? '🤖 Constructor automático: construirá lo que falte y luego trazará carreteras entre tus ciudades' : 'Constructor en manual'; break; }
     case 'cbuild': { const u = unitOf(); if (!u) return { err: 'Unidad no encontrada' }; err = civBuild(g, p, u); if (!err) msg = '🔨 Construido'; break; }
     case 'found': { const u = unitOf(); if (!u) return { err: 'Unidad no encontrada' }; err = civFound(g, p, u); if (!err) msg = '🏛️ ¡Nueva ciudad fundada!'; break; }
     case 'move': {
@@ -2524,7 +2528,8 @@ function cmd(g, pid, m) {
       if (typeof r === 'string') err = r; else msg = r.msg || '';
       break;
     }
-    case 'cls': { const u = unitOf(); if (!u) return { err: 'Unidad no encontrada' }; err = doClass(u, m.k); if (!err) msg = `${u.name} ahora es ${S.CLASSES[u.cls].n}`; break; }
+    case 'rango': { const u = unitOf(); if (!u || g.cfg.mode !== 'civ') return { err: 'Unidad no encontrada' }; err = civPickRank(g, u, m.k); if (!err) { msg = `${u.name}: ${({ dm: 'más daño', hp: 'más vida', mv: 'más movimiento' })[m.k]}`; touch(g); } break; }
+    case 'cls': { const u = unitOf(); if (!u) return { err: 'Unidad no encontrada' }; if (g.cfg.mode === 'civ') return { err: 'En Civilización no hay clases: cada 6 niveles tus unidades ascienden de rango' }; err = doClass(u, m.k); if (!err) msg = `${u.name} ahora es ${S.CLASSES[u.cls].n}`; break; }
     case 'sub': { const u = unitOf(); if (!u) return { err: 'Unidad no encontrada' }; err = doSub(u, m.k); if (!err) msg = `${u.name} se especializa: ${S.CLASSES[u.cls].sub[u.sub].n}`; break; }
     case 'build': {
       const c = cityOf(); if (!c) return { err: 'Ciudad no encontrada' };
@@ -2859,9 +2864,9 @@ function cityIncome(g, c) { // materiales por turno (fracciones) según terreno 
     const x = c.x + dx, y = c.y + dy; if (!inB(g, x, y)) continue;
     const t = I[terrAt(g, x, y)]; if (t && typeof t === 'object') add(t);
   }
-  for (const b of ['herreria', 'cuartel', 'atalaya', 'iglesia']) if (c.b && c.b[b]) add(I[b], c.b[b]);
+  for (const b of ['herreria', 'cuartel', 'atalaya', 'iglesia', 'mina', 'cazadero']) if (c.b && c.b[b]) add(I[b], c.b[b]);
   const mult = I.mult[g.cfg.income || 'normal'] === undefined ? 1 : I.mult[g.cfg.income || 'normal'];
-  const king = isKing(g, c.owner), cvm = g.cfg.mode === 'civ' ? 1 + civFxOf(g, c.owner).inc : 1;
+  const king = isKing(g, c.owner), cvm = g.cfg.mode === 'civ' ? (1 + civFxOf(g, c.owner).inc) * (1 + S.CIV.food.popInc * ((c.pop || 1) - 1)) : 1;
   for (const m in inc) inc[m] *= mult * cvm * (king && m === 'hueso' ? I.rey : 1);
   return inc;
 }
@@ -3534,6 +3539,7 @@ function advanceTurn(g) {
   if (isCit(g)) for (const p of g.players) if (p.alive && !p.bot && !p.auto) { try { instinctRun(g, p); } catch (e) { console.error('instinct error', e); } }
   botDiplomacy(g); tradeTick(g);
   for (const p of g.players) if (p.alive && (p.bot || p.auto)) { try { botTurn(g, p); } catch (e) { console.error('bot error', e); } }
+  if (g.cfg.mode === 'civ') for (const p of g.players) if (p.alive && !p.bot && !p.auto) for (const u of g.units.filter(x => x.o === p.id && x.bld && x.auto)) { try { civAutoBuilder(g, p, u); } catch (e) { console.error('auto builder error', e); } }
   angelsTurn(g);
   try { garAuto(g); } catch (e) { console.error('gar error', e); }
   creaturesTurn(g);
@@ -5176,7 +5182,7 @@ function botTurn(g, p) {
   if (p.dgp && p.dgp.in && !inside.length && p.dgp._t !== g.turn) { p.dgp = null; p.dgcd = g.turn + 10; }
   if (p.bot && !inside.length) { const bc = botCfg(g, p); botDgPlan(g, p, outside, bc.pb, bc.lv, done); botTournGo(g, p, outside, bc.pb, done); botMerchGo(g, p, outside, bc.pb, done); }
   else if (p.bot) { const bc = botCfg(g, p); botTournGo(g, p, outside, bc.pb, done); botMerchGo(g, p, outside, bc.pb, done); }
-  if (p.bot) for (const u of outside) if (u.bld && g.units.includes(u)) { if (g.cfg.mode === 'civ') civBotBuilder(g, p, u); else botBuilder(g, p, u); }
+  for (const u of outside) if (u.bld && g.units.includes(u) && (p.bot || (g.cfg.mode === 'civ' && (p.auto || u.auto)))) { if (g.cfg.mode === 'civ') civBotBuilder(g, p, u); else if (p.bot) botBuilder(g, p, u); }
   if (g.cfg.mode === 'civ') for (const u of outside) if (u.col && g.units.includes(u)) civBotSettler(g, p, u);
   if (p.bot && siegeOn(g)) botSiege(g, p);
   if (p.bot) botBreed(g, p, outside, done);
@@ -5185,8 +5191,8 @@ function botTurn(g, p) {
 }
 
 /* ---------- modo Civilización (v1.90) ---------- */
-const civOf = p => p.civ || (p.civ = { t: {}, cur: null, rp: 0, era: 0, fx: civCalc({}), cl: {}, cp: 0, cg: 0 });
-function civCalc(t, cl, nat) { // efectos acumulados de las tecnologías investigadas y de los niveles de cultura
+const civOf = p => p.civ || (p.civ = { t: {}, cur: null, rp: 0, era: 0, fx: civCalc({}), cl: {}, cp: 0, cg: 0, food: S.CIV.food.start });
+function civCalc(t, cl, nat, wn) { // efectos acumulados de las tecnologías investigadas y de los niveles de cultura
   const f = { wp: 1, ar: 0, hp: 0, inc: 0, sci: 0, dm: 0, mv: 0, scp: 0, cul: 0, bc: 0, rc: 0, tr: 0, rg: 0, al: 0, py: 0, units: ['garrote'], bld: [] };
   for (const id in t) { const T = S.CIV.techs[id]; if (!T) continue; const x = T.fx;
     if (x.wp) f.wp = Math.max(f.wp, x.wp); if (x.ar) f.ar = Math.max(f.ar, x.ar);
@@ -5194,6 +5200,7 @@ function civCalc(t, cl, nat) { // efectos acumulados de las tecnologías investi
     for (const k of (x.units || [])) if (!f.units.includes(k)) f.units.push(k);
     for (const k of (x.bld || [])) if (!f.bld.includes(k)) f.bld.push(k); }
   { const N = nat && S.natOf(nat); if (N) for (const k in N.fx) f[k] += N.fx[k]; }
+  for (const id of (wn || [])) { const Wn = S.wonderOf(id); if (Wn) for (const k in Wn.fx) f[k] += Wn.fx[k]; }
   for (const id in (cl || {})) { const D = S.CIV.cult.list[id], n = cl[id]; if (!D || !n) continue; for (const k in D.lv) f[k] += D.lv[k][Math.min(6, n) - 1]; }
   return f;
 }
@@ -5205,10 +5212,25 @@ function civEq(g, u) { // equipo «virtual» solo para dibujar: arma y armadura 
   return eq;
 }
 function civWeapon(g, u) { if (g.cfg.mode !== 'civ' || u.col || !u.ck) return null; const T = S.CIV.units[u.ck]; return T ? { k: T.k, t: civFxOf(g, u.o).wp } : null; }
-const civDef = (g, u) => g.cfg.mode === 'civ' && !u.col ? S.CIV.armor[civFxOf(g, u.o).ar] || 0 : 0;
+const UQ0 = {};
+const civRank = u => Math.min(16, Math.floor(u.lv / S.CIV.rank.every));
+const civPending = u => Math.max(0, u.lv - S.CIV.rank.pick.from - (u.pk ? (u.pk.dm || 0) + (u.pk.hp || 0) + (u.pk.mv || 0) : 0));
+function civPickRank(g, u, k) { // del nivel 97 al 99: más daño, más vida o más movimiento
+  const R = S.CIV.rank.pick; if (!R[k] || !['dm', 'hp', 'mv'].includes(k)) return 'Mejora desconocida';
+  if (civPending(u) <= 0) return u.lv <= R.from ? `Hasta el nivel ${R.from + 1} no hay mejoras que elegir` : 'Ya elegiste todas las mejoras disponibles';
+  u.pk = u.pk || { dm: 0, hp: 0, mv: 0 }; if (k === 'mv' && (u.pk.mv || 0) >= R.mvMax) return 'El movimiento solo se puede mejorar ' + R.mvMax + ' veces';
+  u.pk[k] = (u.pk[k] || 0) + 1; return null;
+}
+const civUq = (g, u) => { // bonos propios de la unidad en Civilización: su unidad única y el ascenso a élite (sustituye a las clases)
+  if (g.cfg.mode !== 'civ') return UQ0;
+  const N = u.un && S.natOf(u.un), m = (N && N.uu && N.uu.m) || null, R = S.CIV.rank, rk = civRank(u), pk = u.pk || null;
+  if (!rk && !pk) return m || UQ0;
+  const o = Object.assign({}, m || {}); o.dm = (o.dm || 0) + rk * R.dm + (pk ? (pk.dm || 0) * R.pick.dm : 0); o.hp = (o.hp || 0) + rk * R.hp + (pk ? (pk.hp || 0) * R.pick.hp : 0); o.mv = (o.mv || 0) + (pk ? (pk.mv || 0) * R.pick.mv : 0); return o;
+};
+const civDef = (g, u) => g.cfg.mode === 'civ' && !u.col ? (S.CIV.armor[civFxOf(g, u.o).ar] || 0) + (civUq(g, u).def || 0) : 0;
 function civEra(p) { const c = civOf(p); let e = 0; while (e < 3 && Object.keys(c.t).filter(id => S.CIV.techs[id].era === e).length >= S.CIV.need) e++; return e; }
 function civAvail(p) { const c = civOf(p), e = civEra(p); return Object.keys(S.CIV.techs).filter(id => S.CIV.techs[id].era <= e && !c.t[id]); }
-function civSci(g, p) { const f = civFxOf(g, p.id); let n = 0; for (const c of g.cities) if (c.owner === p.id && !((c.sg || 0) >= 1 && siegeOn(g))) n += S.CIV.sciCity + f.sci + (c.cap ? S.CIV.sciCap : 0); return n * (1 + (f.scp || 0)); }
+function civSci(g, p) { const f = civFxOf(g, p.id); let n = 0; for (const c of g.cities) if (c.owner === p.id && !((c.sg || 0) >= 1 && siegeOn(g))) n += S.CIV.sciCity + f.sci + (c.cap ? S.CIV.sciCap : 0) + ((c.pop || 1) - 1) * S.CIV.food.popSci + 1.5 * ((c.b && c.b.biblioteca) || 0) + 2 * nwIn(c); return n * (1 + (f.scp || 0)); }
 function civResearch(g, p, id) {
   const c = civOf(p), T = S.CIV.techs[id];
   if (!T) return 'Tecnología desconocida';
@@ -5221,7 +5243,7 @@ function civCultura(g, p, k) { // gastar puntos de cultura en desbloquear o subi
   const c = civOf(p); c.cl = c.cl || {}; const lv = c.cl[k] || 0;
   if (lv >= 6) return 'Ya está al nivel máximo';
   const cost = S.CIV.cult.cost[lv]; if ((c.cp || 0) < cost) return `Faltan puntos de cultura: ${Math.ceil(c.cp || 0)}/${cost}`;
-  c.cp -= cost; c.cl[k] = lv + 1; c.fx = civCalc(c.t, c.cl, c.nat); touch(g);
+  c.cp -= cost; c.cl[k] = lv + 1; c.fx = civCalc(c.t, c.cl, c.nat, c.wn); touch(g);
   ev(g, `${D.e} Cultura ${D.n}: nivel ${lv + 1}${lv ? '' : ' (¡desbloqueada!)'}.`, p.bot ? [] : [p.id], 'city');
   return null;
 }
@@ -5239,7 +5261,8 @@ function civTitle(g, u) { // en Civilización las unidades no tienen nombre prop
   if (!u.nm) { const c = civOf(g.players[u.o]); c.un = c.un || {}; u.nm = c.un[key] = (c.un[key] || 0) + 1; }
   if (u.col) return 'Colono #' + u.nm; if (u.bld) return 'Constructor #' + u.nm;
   const T = S.CIV.units[u.ck]; if (!T) return u.name;
-  const f = civFxOf(g, u.o); return T.n + ' · ' + S.CIV.wpName[f.wp] + (f.ar > 0 ? ' · ' + S.CIV.arName[f.ar] : '') + ' #' + u.nm;
+  const UN = u.un && S.natOf(u.un) && S.natOf(u.un).uu;
+  const f = civFxOf(g, u.o); return (UN ? UN.n : T.n) + ' · ' + S.CIV.wpName[f.wp] + (f.ar > 0 ? ' · ' + S.CIV.arName[f.ar] : '') + ' #' + u.nm + (civRank(u) ? ' · ' + S.CIV.rank.names[civRank(u) - 1] : '');
 }
 function civRename(g, pid) { for (const u of g.units) if (u.o === pid && !u.bs && (pid === undefined || u.o === pid)) { const n = civTitle(g, u); if (n !== u.name) { u.name = n; } } }
 function civDisc(g, pid, cost) { const d = Math.min(0.6, civFxOf(g, pid).bc || 0), o = {}; for (const k in cost) o[k] = Math.max(1, Math.ceil(cost[k] * (1 - d))); return o; }
@@ -5252,7 +5275,7 @@ function civBuild(g, p, u) { // el constructor mejora el punto de interés sobre
   const q = (g.pois || []).find(x => x.x === u.x && x.y === u.y);
   if (q) {
     const R = S.CIV.res[q.r]; if (q.imp) return 'Esto ya está mejorado';
-    const ic = civDisc(g, p.id, S.CIV.impCost);
+    const ic = civDisc(g, p.id, R.cost || S.CIV.impCost);
     if (!canAfford(c.st.m, ic)) return 'Faltan materiales en ' + c.name + ': ' + fmtMats(ic);
     spend(c.st.m, ic); q.imp = 1; u.bt = g.turn; u.mp = 0; touch(g);
     ev(g, `${R.e} Levantas: ${R.imp}. ${R.need && !civOf(p).t[R.need] ? 'Empezará a producir cuando investigues ' + R.needTxt + '.' : 'Ya produce.'}`, [p.id], 'city');
@@ -5266,13 +5289,31 @@ function civBuild(g, p, u) { // el constructor mejora el punto de interés sobre
   spend(c.st.m, rcst); g.rd[k] = 1; u.bt = g.turn; touch(g);
   return null;
 }
-function civBotBuilder(g, p, u) {
-  if (u.mp <= 0 && u.bt === g.turn) return;
-  const tr = civTerr(g), here = (g.pois || []).find(q => q.x === u.x && q.y === u.y);
-  if (here && !here.imp && tr.own[u.y * g.map.w + u.x] === p.id) { civBuild(g, p, u); return; }
-  const tg = (g.pois || []).filter(q => !q.imp && q.o === p.id).sort((a, b) => cheb(a, u) - cheb(b, u))[0];
-  if (tg && u.mp > 0) headTo(g, u, tg.x, tg.y);
+function civNextWork(g, p, u) { // trabajo siguiente del constructor automático: 1) mejorar puntos de interés (maravillas primero) 2) carreteras entre ciudades
+  const w = g.map.w, tr = civTerr(g), ix = idx(g), me = g.cities.filter(c => c.owner === p.id);
+  const aff = (k, cost) => { const c = g.cities.find(x => x.id === tr.cid[k]); return c && canAfford(c.st.m, civDisc(g, p.id, cost)); };
+  const pois = (g.pois || []).filter(q => !q.imp && q.o === p.id && aff(q.y * w + q.x, S.CIV.res[q.r].cost || S.CIV.impCost));
+  pois.sort((a, b) => ((S.CIV.res[b.r].wd ? 1 : 0) - (S.CIV.res[a.r].wd ? 1 : 0)) || cheb(a, u) - cheb(b, u));
+  if (pois[0]) return { x: pois[0].x, y: pois[0].y };
+  g.rd = g.rd || {}; const ok = k => tr.own[k] === p.id && 'gfhd'.includes(g.map.t.charAt(k)) && !ix.T.has(k); let best = null;
+  for (const a of me) {
+    const others = me.filter(c => c !== a).sort((m, n) => cheb(m, a) - cheb(n, a)), b = others[0]; if (!b) continue;
+    const prev = new Map([[a.y * w + a.x, -1]]), q = [a.y * w + a.x]; let hit = false;
+    for (let i = 0; i < q.length && !hit; i++) { const k = q[i], x = k % w, y = (k - x) / w;
+      for (let dy = -1; dy <= 1 && !hit; dy++) for (let dx = -1; dx <= 1; dx++) { const nx = x + dx, ny = y + dy; if ((!dx && !dy) || !inB(g, nx, ny)) continue; const nk = ny * w + nx; if (prev.has(nk)) continue;
+        if (nx === b.x && ny === b.y) { prev.set(nk, k); hit = true; break; } if (!ok(nk) || ix.C.has(nk)) continue; prev.set(nk, k); q.push(nk); } }
+    if (!hit) continue;
+    for (let k = prev.get(b.y * w + b.x); k !== -1 && k !== undefined; k = prev.get(k)) { if (k === a.y * w + a.x || ix.C.has(k) || g.rd[k]) continue; if (!aff(k, S.CIV.roadCost)) continue; const x = k % w, y = (k - x) / w, d = cheb({ x, y }, u); if (!best || d < best.d) best = { x, y, d }; }
+  }
+  return best;
 }
+function civAutoBuilder(g, p, u) { // botón «automático» del constructor: primero construye, después traza carreteras entre tus ciudades
+  if (u.bt === g.turn) return;
+  const t = civNextWork(g, p, u); if (!t) return;
+  if (u.x !== t.x || u.y !== t.y) { if (u.mp > 0) headTo(g, u, t.x, t.y); }
+  if (u.x === t.x && u.y === t.y) civBuild(g, p, u);
+}
+const civBotBuilder = civAutoBuilder;
 function civBotDiplo(g) { // los bots de Civilización proponen alianzas y declaran guerras según su personalidad
   const n = id => g.units.filter(u => u.o === id && !isAux(u)).length;
   for (const p of g.players) {
@@ -5320,6 +5361,9 @@ function civPlacePois(g) { // puntos de interés: cada capital tiene cerca cuero
   const put = (k, x, y) => { if (!okAt(x, y)) return false; g.pois.push({ id: g.nid++, x, y, r: k, o: null }); return true; };
   const near = (c, k, a, b) => { for (let t = 0; t < 80; t++) { const d = ri(g, a, b), x = c.x + ri(g, -d, d), y = c.y + ri(g, -d, d); if (cheb(c, { x, y }) >= a && put(k, x, y)) return true; } return false; };
   for (const c of g.cities) if (c.cap) { near(c, 'cuero', 4, 6); near(c, 'hueso', 4, 6); near(c, keys[ri(g, 2, 3)], 6, 9); }
+  { const ids = Object.keys(S.WONDERS); for (let i = ids.length - 1; i > 0; i--) { const j = ri(g, 0, i); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+    const nW = Math.min(ids.length, Math.max(3, Math.ceil(g.players.length / 3)));
+    for (let i = 0; i < nW; i++) for (let t = 0; t < 200; t++) { const x = ri(g, 1, w - 2), y = ri(g, 1, h - 2); if (g.pois.some(q => S.CIV.res[q.r].wd && cheb(q, { x, y }) < 8)) continue; if (put('w_' + ids[i], x, y)) break; } }
   const want = Math.max(8, Math.round(w * h / 230)), bag = []; for (const k of keys) for (let i = 0; i < R[k].w; i++) bag.push(k);
   for (let t = 0; t < want * 20 && g.pois.length < want; t++) put(bag[ri(g, 0, bag.length - 1)], ri(g, 1, w - 2), ri(g, 1, h - 2));
 }
@@ -5330,7 +5374,7 @@ function civCultureTick(g) { // cultura (técnicos + población cercana) → ter
     if (c.owner === null || !g.players[c.owner] || !g.players[c.owner].alive) continue;
     const p = g.players[c.owner], techs = Object.keys(civOf(p).t).length;
     let near = 0; for (const u of byO[c.owner] || []) if (cheb(u, c) <= T.popR) near++;
-    const before = civRad(c, g), gain = (1 + techs * T.tech + Math.min(T.popCap, near) * T.pop) * (1 + (civFxOf(g, p.id).cul || 0));
+    const before = civRad(c, g), gain = (1 + techs * T.tech + Math.min(T.popCap, near) * T.pop + ((c.pop || 1) - 1) * S.CIV.food.popCul + 1.5 * ((c.b && c.b.templo) || 0) + 4 * nwIn(c)) * (1 + (civFxOf(g, p.id).cul || 0));
     c.cul = (c.cul || 0) + gain; poolG[p.id] = (poolG[p.id] || 0) + gain;
     if (civRad(c, g) > before && !p.bot) ev(g, `🌍 El territorio de ${c.name} se ensancha (radio ${civRad(c, g)}).`, [p.id], 'city');
   }
@@ -5350,8 +5394,15 @@ function civCultureTick(g) { // cultura (técnicos + población cercana) → ter
     if (o === null) continue;
     const p = g.players[o]; if (!q.imp || !p.alive || (R.need && !civOf(p).t[R.need])) continue;
     const f = (1 + civFxOf(g, o).inc) * (1 + (civFxOf(g, o).py || 0));
-    if (R.m) { const c = g.cities.find(x => x.id === tr.cid[k]); if (c && c.st) c.st.m[R.m] = (c.st.m[R.m] || 0) + Math.round(R.y * f); }
+    if (R.m === 'comida') civOf(p).food = (civOf(p).food || 0) + R.y * f;
+    else if (R.m) { const c = g.cities.find(x => x.id === tr.cid[k]); if (c && c.st) c.st.m[R.m] = (c.st.m[R.m] || 0) + Math.round(R.y * f); }
     else if (R.sci) civOf(p).rp = (civOf(p).rp || 0) + Math.round(R.sci * f);
+  }
+  for (const p of g.players) { // maravillas: bonos mientras las cubra tu territorio
+    const c = civOf(p), own = (g.pois || []).filter(q => q.o === p.id && q.imp && S.CIV.res[q.r].wd).map(q => S.CIV.res[q.r].wd).concat(Object.keys(S.NWONDERS).filter(id => g.cities.some(x => x.owner === p.id && x.b && x.b[id]))).sort();
+    if (JSON.stringify(own) !== JSON.stringify(c.wn || [])) { const old = c.wn || []; c.wn = own; c.fx = civCalc(c.t, c.cl, c.nat, own); touch(g);
+      for (const id of own) if (!old.includes(id)) ev(g, `${S.wonderOf(id).e} ${p.name} tiene la maravilla${S.NWONDERS[id] ? ' nacional' : ''}: ${S.wonderOf(id).n} (${S.wonderOf(id).txt}).`, null, 'sys');
+      for (const id of old) if (!own.includes(id)) ev(g, `${S.wonderOf(id).e} ${p.name} pierde la maravilla: ${S.wonderOf(id).n}.`, null, 'sys'); }
   }
 }
 function civHealerStep(g, p, u, e) { // sanador de bot: huye de las amenazas, se queda con el grupo y se acerca al aliado más herido para curarlo
@@ -5379,17 +5430,37 @@ function civHealAura(g) {
     }
   }
 }
+function civFoodTick(g) { // comida: cada casilla de tu territorio da comida o huesos; las unidades comen; la ciudad crece con la comida
+  const F = S.CIV.food, tr = civTerr(g), w = g.map.w, byC = new Map();
+  for (const c of g.cities) if (c.owner !== null && g.players[c.owner] && g.players[c.owner].alive) byC.set(c.id, { fd: F.city + (c.cap ? F.cap : 0), c });
+  for (let k = 0; k < tr.cid.length; k++) { const id = tr.cid[k]; if (id < 0) continue; const r = byC.get(id); if (!r) continue; const Y = F.tile[g.map.t.charAt(k)]; if (!Y) continue; if (Y.comida) r.fd += Y.comida; if (Y.hueso) { const c = r.c; c.pa = c.pa || {}; c.pa.hueso = (c.pa.hueso || 0) + Y.hueso * (1 + civFxOf(g, c.owner).inc); } }
+  for (const p of g.players) {
+    if (!p.alive) continue; const cv = civOf(p), mine = g.cities.filter(c => c.owner === p.id);
+    let gain = 0; for (const c of mine) { const r = byC.get(c.id); if (!r) continue; c.fy = r.fd * (1 + 0.25 * ((c.b && c.b.granero) || 0)) * (1 + civFxOf(g, p.id).inc); gain += c.fy; c.pop = c.pop || 1;
+      if (c.pa && c.pa.hueso >= 1) { const n = Math.floor(c.pa.hueso); c.pa.hueso -= n; c.st.m.hueso = (c.st.m.hueso || 0) + n; } }
+    const units = g.units.filter(u => u.o === p.id && !isAux(u)).length, up = units * F.up;
+    if (cv.food === undefined) cv.food = F.start; cv.fg = gain - up; cv.fu = up; cv.food = (cv.food || 0) + gain - up; cv.hun = 0;
+    if (cv.food < 0) { cv.food = 0; cv.hun = 1; for (const u of g.units) if (u.o === p.id && !isAux(u)) { const mh = eff(g, u).maxHp; u.hp = Math.max(1, u.hp - Math.ceil(mh * F.hunger)); }
+      if (!p.bot) ev(g, '🍖 ¡Hambre! Tus unidades pasan hambre y pierden vida: amplía tu territorio, mejora valles y manadas o reduce tu ejército.', [p.id], 'city'); }
+    const cand = mine.filter(c => (c.pop || 1) < F.maxPop + 3 * ((c.b && c.b.acueducto) || 0)).sort((a, b) => (a.pop || 1) - (b.pop || 1))[0];
+    if (cand) { const cost = Math.ceil((F.grow[0] + F.grow[1] * (cand.pop || 1)) * (1 - 0.2 * ((cand.b && cand.b.acueducto) || 0)));
+      if (cv.food >= cost + F.reserve) { cv.food -= cost; cand.pop = (cand.pop || 1) + 1; touch(g); if (!p.bot) ev(g, `👨‍👩‍👧 ${cand.name} crece: ${cand.pop} habitantes (más cultura, ciencia y producción).`, [p.id], 'city'); } }
+  }
+}
+function civBotRanks(g, p) { // los bots y los jugadores automáticos eligen sus mejoras de rango según el papel de la unidad
+  for (const u of g.units) { if (u.o !== p.id || isAux(u)) continue; let n = 8; while (n-- > 0 && civPending(u) > 0) { const e = eff(g, u), pk = u.pk || {}; const k = (pk.mv || 0) < S.CIV.rank.pick.mvMax && e.range > 1 && (pk.mv || 0) <= (pk.dm || 0) ? 'mv' : e.heal || (u.sk.defensa || 0) > (u.sk.dano || 0) + 1 ? 'hp' : 'dm'; if (civPickRank(g, u, k)) break; } }
+}
 function civTick(g) {
-  civBotDiplo(g); civCultureTick(g); civHealAura(g);
+  civBotDiplo(g); civCultureTick(g); civFoodTick(g); civHealAura(g);
   for (const p of g.players) civRename(g, p.id);
   for (const p of g.players) {
     if (!p.alive) continue;
     const c = civOf(p);
     c.rp = (c.rp || 0) + civSci(g, p);
-    if (p.bot || p.auto) civBotCultura(g, p);
+    if (p.bot || p.auto) { civBotCultura(g, p); civBotRanks(g, p); }
     if (!c.cur && (p.bot || p.auto)) c.cur = civPickTech(civAvail(p), p.bot ? botCfg(g, p).pb.rs : 'bal');
     while (c.cur && c.rp >= S.CIV.techs[c.cur].cost) {
-      const T = S.CIV.techs[c.cur]; c.rp -= T.cost; c.t[c.cur] = 1; c.cur = null; c.fx = civCalc(c.t, c.cl, c.nat);
+      const T = S.CIV.techs[c.cur]; c.rp -= T.cost; c.t[c.cur] = 1; c.cur = null; c.fx = civCalc(c.t, c.cl, c.nat, c.wn);
       ev(g, `🔬 ${p.name} ha investigado ${T.e} ${T.n}.`, p.bot ? [] : [p.id], 'city');
       for (const u of g.units) if (u.o === p.id) { const e = eff(g, u); u.hp = Math.min(e.maxHp, u.hp + (T.fx.hp ? Math.round(e.maxHp * T.fx.hp / (1 + c.fx.hp)) : 0)); }
       if (p.bot || p.auto) c.cur = civPickTech(civAvail(p), p.bot ? botCfg(g, p).pb.rs : 'bal');
@@ -5431,6 +5502,12 @@ function civCost(g, pid, kind, city) {
   const n = g.units.filter(u => u.o === pid && !isAux(u)).length, f = 1 + S.CIV.rcost * n, L = (city && city.b && city.b.cuartel) || 0;
   const o = {}; for (const k in base) o[k] = Math.max(1, Math.ceil(base[k] * f * (1 - 0.2 * L) * (1 - Math.min(0.5, civFxOf(g, pid).rc || 0)))); return o;
 }
+const nwIn = c => c.b ? Object.keys(S.NWONDERS).filter(id => c.b[id]).length : 0;
+function civFood(g, pid, kind) { // comida que cuesta reclutar (sale de la reserva del imperio)
+  const F = S.CIV.food, base = kind === 'colono' ? F.colono : kind === 'constructor' ? F.constructor : F.rec;
+  const n = g.units.filter(u => u.o === pid && !isAux(u)).length;
+  return Math.max(1, Math.ceil(base * (1 + S.CIV.rcost * n) * (1 - Math.min(0.5, civFxOf(g, pid).rc || 0))));
+}
 function civSpot(g, c) {
   const w = g.map.w, ix = idx(g);
   for (let r = 1; r <= 2; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
@@ -5446,7 +5523,7 @@ function civPick(g, p, c) { // unidad por defecto (bots y clic rápido): la mejo
   const f = civFxOf(g, p.id), mine = g.units.filter(u => u.o === p.id && u.ck);
   let best = null, bs = -1;
   for (const k of f.units) {
-    const T = S.CIV.units[k]; if (!canAfford(c.st.m, civCost(g, p.id, k, c))) continue;
+    const T = S.CIV.units[k]; if (!canAfford(c.st.m, civCost(g, p.id, k, c)) || (civOf(p).food || 0) < civFood(g, p.id, k)) continue;
     const kk = K[T.k]; if (kk.heal) continue; const ranged = kk.range > 1, nr = mine.filter(u => (K[S.CIV.units[u.ck].k].range > 1)).length, want = nr * 3 < mine.length ? 1 : 0;
     const sc = kk.base * (kk.pierce ? 1.1 : 1) * (kk.multi || (kk.quick ? 1.6 : 1)) + (ranged ? want * 4 : (1 - want) * 2) + rng(g) * 2;
     if (sc > bs) { bs = sc; best = k; }
@@ -5467,12 +5544,13 @@ function civRecruit(g, p, c, kind) {
   if (kind === 'constructor' && g.units.filter(u => u.o === p.id && u.bld).length >= S.CIV.builder.max) return `Máximo ${S.CIV.builder.max} constructores a la vez`;
   const cost = civCost(g, p.id, kind, c);
   if (!canAfford(c.st.m, cost)) return 'Faltan materiales en el almacén: ' + fmtMats(cost);
+  const fd = civFood(g, p.id, kind); if ((civOf(p).food || 0) < fd) return `Falta comida 🍖 ${Math.floor(civOf(p).food || 0)}/${fd}: amplía tu territorio o mejora valles y manadas`;
   const spot = civSpot(g, c); if (!spot) return 'No hay espacio libre alrededor de la ciudad';
-  spend(c.st.m, cost);
+  spend(c.st.m, cost); civOf(p).food -= fd;
   const u = newUnit(g, p.id, spot.x, spot.y);
   if (kind === 'colono') { u.col = 1; u.name = 'Colono ' + u.id; u.hp = S.CIV.settler.hp; }
   else if (kind === 'constructor') { u.bld = { c: c.id }; u.name = 'Constructor ' + u.id; u.pts = 0; u.hp = S.BUILDER.hp; }
-  else { u.ck = kind; if (c.b && c.b.cuartel >= 2) { u.lv = 2; u.pts = 2; } u.hp = eff(g, u).maxHp; }
+  else { u.ck = kind; { const N = S.natOf(p.nat); if (N && N.uu && N.uu.base === kind) u.un = N.id; } if (c.b && c.b.cuartel >= 2) { u.lv = 2; u.pts = 2; } u.hp = eff(g, u).maxHp; }
   u.mp = 0; u.at = 0; u.name = civTitle(g, u);
   return null;
 }
@@ -5523,7 +5601,7 @@ function civBotManage(g, p) {
   const wantCities = Math.min(S.CIV.maxCities, Math.round((2 + Math.floor(g.turn / 20)) * (pbx.ex || 1)));
   const f = civFxOf(g, p.id);
   for (const c of mine) {
-    if (g.turn >= 6) for (const k of ['cuartel', 'herreria', 'hospital', 'muralla', 'atalaya']) {
+    if (g.turn >= 6) for (const k of ['granero', 'cuartel', 'templo', 'biblioteca', 'herreria', 'cazadero', 'mina', 'acueducto', 'hospital', 'muralla', 'atalaya'].concat(Object.keys(S.NWONDERS))) {
       if (!f.bld.includes(k)) continue; const lv = (c.b && c.b[k]) || 0; if (lv >= S.bMax(k)) continue;
       const cost = S.BUILDINGS[k].cost[lv];
       if (canAfford(c.st.m, Object.assign({}, cost, { hierro: (cost.hierro || 0) + 4 }))) { doBuild(g, p, c, k); break; }
@@ -5553,7 +5631,7 @@ function civEnd(g) {
 function civInfo(g, pid) {
   const p = g.players[pid]; if (g.cfg.mode !== 'civ' || !p || g.status === 'lobby') return null;
   const c = civOf(p), f = c.fx || CIV_DEF, cur = c.cur, sci = civSci(g, p);
-  return { nat: c.nat || null, era: civEra(p), t: Object.keys(c.t), avail: civAvail(p), cur, rp: Math.floor(c.rp || 0), cost: cur ? S.CIV.techs[cur].cost : 0, sci, units: f.units, bld: f.bld, wp: f.wp, ar: f.ar, hp: f.hp, inc: f.inc, cp: Math.floor(c.cp || 0), cg: Math.round((c.cg || 0) * 10) / 10, cl: c.cl || {}, fxs: { dm: f.dm, mv: f.mv, scp: f.scp, cul: f.cul, bc: f.bc, rc: f.rc, tr: f.tr, rg: f.rg, al: f.al, py: f.py }, al: g.civAl || 0, hold: S.CIV.hold,
+  return { wn: c.wn || [], food: Math.floor(c.food === undefined ? S.CIV.food.start : c.food), fg: Math.round((c.fg || 0) * 10) / 10, fu: Math.round((c.fu || 0) * 10) / 10, hun: c.hun ? 1 : 0, nat: c.nat || null, era: civEra(p), t: Object.keys(c.t), avail: civAvail(p), cur, rp: Math.floor(c.rp || 0), cost: cur ? S.CIV.techs[cur].cost : 0, sci, units: f.units, bld: f.bld, wp: f.wp, ar: f.ar, hp: f.hp, inc: f.inc, cp: Math.floor(c.cp || 0), cg: Math.round((c.cg || 0) * 10) / 10, cl: c.cl || {}, fxs: { dm: f.dm, mv: f.mv, scp: f.scp, cul: f.cul, bc: f.bc, rc: f.rc, tr: f.tr, rg: f.rg, al: f.al, py: f.py }, al: g.civAl || 0, hold: S.CIV.hold,
     others: g.players.filter(o => o.id !== pid && o.alive).map(o => ({ id: o.id, era: civEra(o), n: Object.keys(civOf(o).t).length })) };
 }
 
@@ -5620,7 +5698,7 @@ function snapshot(g, pid, now) {
     if (u.o === pid || (u.gr && isCit(g))) {
       const e = eff(g, u);
       mine.push({ id: u.id, o: u.o, name: u.name, x: u.x, y: u.y, dg: u.dg || 0, lv: u.lv, xp: u.xp, xpn: xpNeed(u.lv), hp: u.hp, pts: u.pts, sk: u.sk, eq: ueq, inv: u.inv, mp: u.mp, at: u.at,
-        e: { maxHp: e.maxHp, def: e.def, dmg: e.dmg, range: e.range, min: e.min, mov: e.mov, attacks: e.attacks, pierce: e.pierce, aura: e.aura, ha: e.ha, fx: e.fx, heal: e.heal || 0 }, au: u.au || 0, ins: u.ins ? 1 : 0, sq: u.sq || 0, pz: u.pz ? 1 : 0, bn: u.bn || null, gen: u.gen || 0, cz: cityZone(g, u), bc: u.bc || 0, pr: pairInfo(g, u), sm: u.sm ? u.sm.k : null, bs: u.bs || null, hr: u.hero || null, gr: u.gr ? garMembers(u) : 0, gn: u.gr ? garNear(g, u) : 0, gx: u.gr ? garMix(g, u) : 0, gt: u.gr ? (u.gt || 'esp') : null, cart: u.cart ? 1 : 0, ck: u.ck || null, col: u.col ? 1 : 0, sg: u.sg ? { k: u.sg.k, c: u.sg.c } : null, bld: u.bld ? { c: u.bld.c, bt: u.bt === g.turn ? 1 : 0 } : null, cap: capOf(u), sc: summonInfo(g, u), vp: u.vamp ? 1 : 0, pt: u.pt || 0, kl: u.kl || 0, hd: u.hd || null, fm: u.fm || null, rtr: u.rtr ? 1 : 0, sx: S.sexOf(u), cls: u.cls || null, sub: u.sub || null, ord: u.ord || null, nearCity: !!cityNear(g, u), nearCart: !!cartNear(g, u) });
+        e: { maxHp: e.maxHp, def: e.def, dmg: e.dmg, range: e.range, min: e.min, mov: e.mov, attacks: e.attacks, pierce: e.pierce, aura: e.aura, ha: e.ha, fx: e.fx, heal: e.heal || 0 }, au: u.au || 0, ins: u.ins ? 1 : 0, sq: u.sq || 0, pz: u.pz ? 1 : 0, bn: u.bn || null, gen: u.gen || 0, cz: cityZone(g, u), bc: u.bc || 0, pr: pairInfo(g, u), sm: u.sm ? u.sm.k : null, bs: u.bs || null, hr: u.hero || null, gr: u.gr ? garMembers(u) : 0, gn: u.gr ? garNear(g, u) : 0, gx: u.gr ? garMix(g, u) : 0, gt: u.gr ? (u.gt || 'esp') : null, cart: u.cart ? 1 : 0, ck: u.ck || null, col: u.col ? 1 : 0, sg: u.sg ? { k: u.sg.k, c: u.sg.c } : null, bld: u.bld ? { c: u.bld.c, bt: u.bt === g.turn ? 1 : 0, au: u.auto ? 1 : 0 } : null, un: u.un || null, pk: u.pk || null, cap: capOf(u), sc: summonInfo(g, u), vp: u.vamp ? 1 : 0, pt: u.pt || 0, kl: u.kl || 0, hd: u.hd || null, fm: u.fm || null, rtr: u.rtr ? 1 : 0, sx: S.sexOf(u), cls: u.cls || null, sub: u.sub || null, ord: u.ord || null, nearCity: !!cityNear(g, u), nearCart: !!cartNear(g, u) });
     } else if (vis[u.y * w + u.x]) {
       const e = eff(g, u);
       others.push({ id: u.id, o: u.o, name: u.name, x: u.x, y: u.y, lv: u.lv, hp: u.hp, mhp: e.maxHp, w: e.kind, def: e.def, dmg: e.dmg, pz: u.pz ? 1 : 0, sm: u.sm ? u.sm.k : null, bs: u.bs || null, hr: u.hero || null, vp: u.vamp ? 1 : 0, ct: u.cart ? 1 : 0, bl: u.bld ? 1 : 0, sg: u.sg ? u.sg.k : null, ah: ueq && ueq.casco ? ueq.casco.t : 0, ac: ueq && ueq.pechera ? ueq.pechera.t : 0, ck: u.ck || null, pt: u.pt || 0, sx: u.sx || null, cls: u.cls || null, hd: u.hd || null, wk: ueq && ueq.arma ? ueq.arma.k : (u.ck && S.CIV.units[u.ck] ? S.CIV.units[u.ck].k : null), cl: u.col ? 1 : 0, wt: ueq && ueq.arma ? ueq.arma.t : 0, hm: ueq && ueq.hombreras ? ueq.hombreras.t : 0, bt: ueq && ueq.botas ? ueq.botas.t : 0, sh: ueq && ueq.escudo ? ueq.escudo.t : 0, gl: ueq && ueq.guantes ? ueq.guantes.t : 0 });
@@ -5645,7 +5723,7 @@ function snapshot(g, pid, now) {
   const cities = [];
   for (const c of g.cities) if (ex[c.y * w + c.x]) {
     const shared = !!(c.cit && isCit(g)), o = { id: c.id, x: c.x, y: c.y, name: c.name, o: shared ? pid : c.owner, cit: shared ? 1 : undefined, cap: c.cap, vela: c.vela ? 1 : undefined, dgf: c.dg || undefined, b: c.b || {}, cart: c.cart ? 1 : 0, ang: c.ang ? { x: c.ang.x, y: c.ang.y, n: c.ang.n } : undefined };
-    if (c.owner === pid || shared) { o.st = c.st; o.crafts = c.crafts; o.cm = cityCrafts(c); o.built = c.built || 0; o.inc = (() => { const i = cityIncome(g, c), r = {}; for (const m in i) if (i[m] > 0.005) r[m] = Math.round(i[m] * 100) / 100; return r; })(); o.rc = c.vela ? {} : recruitCost(g, pid, c); if (g.cfg.mode === 'civ') { o.rck = {}; for (const k of civFxOf(g, pid).units.concat(['colono', 'constructor'])) o.rck[k] = civCost(g, pid, k, c); } if (isKing(g, pid)) { o.rcb = {}; for (const k of Object.keys(S.KING.beasts)) o.rcb[k] = beastCost(g, c, k); } const ca = cartOf(g, c); o.cart = ca ? { id: ca.id, x: ca.x, y: ca.y } : null; const bu = builderOf(g, c); o.bu = bu ? { id: bu.id, x: bu.x, y: bu.y } : null; o.net = c.nl ? 1 : 0; o.st2 = stationNear(g, c) ? 1 : 0; }
+    if (c.owner === pid || shared) { o.st = c.st; o.crafts = c.crafts; o.cm = cityCrafts(c); o.built = c.built || 0; o.inc = (() => { const i = cityIncome(g, c), r = {}; for (const m in i) if (i[m] > 0.005) r[m] = Math.round(i[m] * 100) / 100; return r; })(); o.rc = c.vela ? {} : recruitCost(g, pid, c); if (g.cfg.mode === 'civ') { o.rck = {}; for (const k of civFxOf(g, pid).units.concat(['colono', 'constructor'])) o.rck[k] = civCost(g, pid, k, c); o.rfd = {}; for (const k in o.rck) o.rfd[k] = civFood(g, pid, k); o.pop = c.pop || 1; o.fy = Math.round((c.fy || 0) * 10) / 10; o.mp = S.CIV.food.maxPop + 3 * ((c.b && c.b.acueducto) || 0); } if (isKing(g, pid)) { o.rcb = {}; for (const k of Object.keys(S.KING.beasts)) o.rcb[k] = beastCost(g, c, k); } const ca = cartOf(g, c); o.cart = ca ? { id: ca.id, x: ca.x, y: ca.y } : null; const bu = builderOf(g, c); o.bu = bu ? { id: bu.id, x: bu.x, y: bu.y } : null; o.net = c.nl ? 1 : 0; o.st2 = stationNear(g, c) ? 1 : 0; }
     Object.assign(o, siegeInfo(g, c));
     if (g.cfg.mode === 'civ' && c.owner !== null) { o.rad = civRad(c, g); if (c.owner === pid) { o.cul = Math.floor(c.cul || 0); o.nx = civNextCul(c); } }
     cities.push(o);
@@ -5689,7 +5767,7 @@ function deserialize(s) {
   return g;
 }
 
-module.exports = { civSetNation, civAssignNations, civCalc, civPick, trimPlayers, maxPlayers, civFxOf, civCost, civResearch, civFound, civAvail, civTick, civEra, civSci, civSiteOk, citEvent, dayNightTick,
+module.exports = { civFood, civFoodTick, civSetNation, civAssignNations, civCalc, civPick, trimPlayers, maxPlayers, civFxOf, civCost, civResearch, civFound, civAvail, civTick, civEra, civSci, civSiteOk, citEvent, dayNightTick,
   citPlan, aura, creaturesTurn, citSpawn, citLeft,
   rndLvTest: (g, t, x, y) => rndLv(g, t, x, y), createGame, addPlayer, addBot, joinWorld, removePlayer, startGame, cmd, advanceTurn, snapshot, serialize, deserialize,
   refreshUnits, newUnit, doMove, doAttack, score, COLORS, COLOR_NAMES, eff, cstats, visFor, idx, touch,

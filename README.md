@@ -46,6 +46,40 @@ Modo nuevo, más sencillo, tipo Civilization con las reglas de este mundo. Se el
 - **Bots**: investigan solos, reclutan lo mejor que pueden pagar, fundan ciudades y construyen.
 - Archivos: `shared.js` (`S.CIV`), `engine.js`, `public/index.html`; no hay archivos nuevos en la raíz. Prueba: `test/features68.js`.
 
+## v2.1.1 — Civilización: constructor automático
+
+- En la ficha del constructor hay un botón **🤖 Automatizar constructor**. Con él activado, cada turno el constructor va solo: primero mejora los puntos de interés de tu territorio (las maravillas del mundo primero, luego los más cercanos) y, cuando ya no queda nada que mejorar, **traza carreteras entre tus ciudades** (une cada ciudad con la más cercana siguiendo un camino por tu territorio). Si la ciudad no tiene material, espera. Se desactiva tocando el mismo botón.
+- Los bots también usan ahora las carreteras entre ciudades con sus constructores.
+- Pruebas: `test/features83.js`.
+
+## v2.1.0 — Civilización: rangos militares (sustituyen a las clases)
+
+- En Civilización no hay clases. En su lugar, **cada 6 niveles la unidad asciende de rango** (16 rangos, el último a nivel 96): Soldado, Cabo, Sargento, Brigada, Subteniente, Teniente, Capitán, Comandante, Mayor, Coronel, General de brigada, General de división, Mariscal, Gran mariscal, Comandante supremo y Generalísimo. Cada rango da +1,5% de daño y +1,5% de vida (+24% al llegar al 16). El rango aparece al final del nombre de la unidad y el ascenso se anuncia en el registro.
+- **Del nivel 97 al 99**, en cada nivel el jugador elige una mejora permanente en la pestaña **Rango** de la unidad: ⚔️ +6% de daño, ❤️ +6% de vida o 👟 +1 de movimiento (máx. 2 veces). Los bots y los jugadores automáticos eligen solos según el papel de la unidad (arqueros: daño y movimiento; sanadores y tanques: vida; el resto: daño).
+- Los demás modos no cambian. Pruebas: `test/features82.js`.
+
+## v2.0.0 — Civilización: maravillas nacionales
+
+- **10 maravillas nacionales**, que son **edificios** (no casillas del mapa) y solo puede haber **una de cada una por imperio** (cada imperio puede tener la suya): Monumento Nacional, Palacio Imperial, Gran Foro, Senado, Gran Catedral, Academia Nacional, Observatorio, Arsenal Real, Ciudadela Nacional y Escuela de Guerra.
+- Cada una cuesta 30 cuero, 25 hueso y 20 hierro (con los descuentos de construcción), se desbloquea con una tecnología de la Edad del Bronce en adelante (Murallas, Caminos y comercio, Forja del hierro, Levas, Alquimia, Arcano, Universidad, Acero, Placas y Esgrima) y da **bonos a todo tu país** (p. ej. Academia +20% de investigación, Arsenal +12% daño y −15% coste de reclutar, Escuela de Guerra +10% daño, +10% vida y +1 de movimiento) más **+4 de cultura y +2 de ciencia en su ciudad**.
+- Si te quitan esa ciudad, pierdes el bono y lo gana quien la conquista. Se anuncia a todos. Los bots también las construyen. Aparecen en tu hoja 🔬 con las maravillas del mundo, marcadas como «nacional».
+- Pruebas: `test/features81.js`.
+
+## v1.99.0 — Civilización: maravillas del mundo
+
+- **12 maravillas únicas** repartidas por el mapa (separadas ≥ 8 casillas; en una partida de 41 jugadores salen las 12, con menos jugadores salen 1 por cada 3, mínimo 3): Gran Pirámide, Jardines Colgantes, Gran Faro, Coloso, Gran Biblioteca, Oráculo, Gran Muralla, Templo de Artemisa, Estatuas de los Titanes, Árbol de la Vida, Fuente de la Juventud y Monte Sagrado. Se dibujan con un anillo dorado.
+- Una maravilla da **grandes bonos** (p. ej. Gran Biblioteca +35% de investigación, Oráculo +35% de cultura, Coloso +20% de daño y +10% de vida, Gran Faro +1 de movimiento y +1 de radio de territorio) mientras tu **territorio cubra su casilla** y un constructor la haya levantado (14 cuero, 12 hueso, 8 hierro, con los descuentos de construcción). Si otro país te quita el territorio, **pierde tú el bono y lo gana él**: dan motivos para guerras. Se anuncia a todos quién gana o pierde una.
+- Los bots prefieren levantar maravillas antes que otros puntos de interés. Tus maravillas aparecen en la hoja 🔬.
+- Pruebas: `test/features80.js`.
+
+## v1.98.0 — Civilización: comida, 6 edificios y unidades únicas
+
+- **Comida 🍖** (reserva de todo el imperio). Cada casilla de tu territorio da comida (llanura +0,30, agua +0,25, bosque +0,05) o huesos (bosque/colina 0,20, montaña 0,15, desierto 0,10); cada ciudad da +1 y la capital +1 más. Dos puntos de interés nuevos dan mucho más: 🌾 **Valle fértil** (+4) y 🦌 **Manada salvaje** (+3), que mejora un constructor.
+- Usos de la comida: **mantiene al ejército** (0,35 por unidad y turno; sin comida hay hambre y las unidades pierden el 8% de su vida), **se gasta al reclutar** (2 por unidad, 3 un constructor, 8 un colono, con el mismo encarecimiento y descuentos) y **hace crecer las ciudades** (la ciudad más pequeña crece sola cuando sobran 6 sobre el coste 8 + 6 × población; máx. 8 habitantes, +3 por nivel de acueducto). Cada habitante extra da +0,4 de cultura, +0,5 de ciencia y +8% de producción de materiales.
+- **6 edificios nuevos** (solo Civilización, se desbloquean investigando): 🌾 Granero (+25% de comida por nivel, con Domesticación), 📚 Biblioteca (+1,5 ciencia/nivel, con Escritura), 🛕 Templo (+1,5 cultura/nivel, con Chamanismo), 💧 Acueducto (crecer 20% más barato y +3 de población máx., con Caminos y comercio), ⛏️ Mina (+0,4 hierro/nivel, con Forja del hierro) y 🦌 Cabaña de caza (+0,3 cuero y +0,3 hueso/nivel, con Lanza de pedernal). Los bots los construyen.
+- **Unidad única de cada una de las 41 civilizaciones**: sustituye a una unidad base y tiene bonos propios (daño, vida, movimiento o defensa): Hoplita griego, Inmortal persa, Legionario romano, Jinete arquero mongol, Berserker vikingo, Guerrero jaguar azteca… Se ve en la sala/hoja de investigación, en la lista de reclutar y en la ficha de la unidad.
+- Pruebas: `test/features79.js`.
+
 ## v1.97.0 — Civilizaciones: 41 naciones fijas con bonificaciones
 
 - En el modo Civilización hay **41 civilizaciones fijas** (Egipcios, Persas, Griegos, Romanos, Mongoles, Vikingos, Aztecas, Incas, Chinos, Japoneses, Zulúes, Polinesios, Inuit…). Cada una tiene **dos bonificaciones** (una principal y una menor) que se suman a tecnologías y culturas: daño, vida, materiales, investigación, cultura, costes de construir o reclutar, movimiento, territorio, curación, puntos de interés o cultura por aliado.
