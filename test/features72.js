@@ -2,7 +2,7 @@
 require('./seed.js');
 const E = require('../engine.js'), S = require('../shared.js');
 let bad = 0; const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); if (!c) bad++; };
-const turn = g => { for (const p of g.players) p.ready = true; E.advanceTurn(g); };
+const turn = g => { if (g.players[0] && !g.players[0].bot) { g.players[0].auto = false; g.players[0].idle = 0; } for (const p of g.players) p.ready = true; E.advanceTurn(g); };
 const setT = (g, x, y, ch) => { const i = y * g.map.w + x; g.map.t = g.map.t.substring(0, i) + ch + g.map.t.substring(i + 1); };
 const g = E.createGame('CB1', 'Ana', 'tok'); g.cfg.mode = 'civ'; E.addBot(g, 'granjero'); E.startGame(g); g.cfg.sim = true;
 const me = g.cities.find(c => c.owner === 0);

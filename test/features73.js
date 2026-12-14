@@ -17,7 +17,7 @@ for (const k of NEW) {
   p.civ.t[owner[k]] = 1; p.civ.fx = E.civCalc ? E.civCalc(p.civ.t) : p.civ.fx;
 }
 p.civ.t = Object.fromEntries(Object.keys(C.techs).map(t => [t, 1])); p.civ.fx = E.civCalc(p.civ.t);
-for (const k of NEW) { me.st.m = { cuero: 99, hueso: 99, hierro: 99 }; me.built = 0; const before = g.units.length; const r = E.cmd(g, 0, { a: 'recruit', c: me.id, k }); const u = g.units[g.units.length - 1];
+for (const k of NEW) { me.st.m = { cuero: 99, hueso: 99, hierro: 99 }; me.built = 0; p.civ.food = 999; const before = g.units.length; const r = E.cmd(g, 0, { a: 'recruit', c: me.id, k }); const u = g.units[g.units.length - 1];
   if (r.err || g.units.length !== before + 1 || u.ck !== k) { ok(false, 'reclutar ' + k + ': ' + (r.err || 'no apareció')); continue; } const e = E.eff(g, u); stat[k] = e; n++; }
 ok(n === 8, 'las 8 unidades nuevas se reclutan con la tecnología (' + n + ')');
 ok(stat.asaltante.dmg > 0 && stat.asaltante.mov > stat.segador.mov, 'el asaltante es rápido (mov ' + stat.asaltante.mov + ' vs ' + stat.segador.mov + ')');

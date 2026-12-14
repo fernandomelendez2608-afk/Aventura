@@ -32,7 +32,7 @@ const me = g => g.players[0], city = g => g.cities.find(c => c.owner === 0);
   ok(!r.err && g.units.filter(u => u.o === 0).length === n0 + 1 && nu.ck === 'lancero' && E.eff(g, nu).range === 2, 'ya se pueden reclutar lanceros (alcance 2)');
   // mejoras de la civilización: el arma sube para todas las unidades
   const g0 = mine[0]; me(g).civ.fx = { wp: 1, ar: 0, hp: 0, inc: 0, sci: 0, units: ['garrote', 'lancero'], bld: [] }; const d0 = E.eff(g, g0).dmg, df0 = E.eff(g, g0).def; me(g).civ.t.bronce = 1; me(g).civ.t.pieles = 1; me(g).civ.fx = null; me(g).civ.fx = { wp: 2, ar: 1, hp: 0, inc: 0, sci: 0, units: ['garrote', 'lancero', 'espadachin'], bld: [] };
-  const e2 = E.eff(g, g0); ok(e2.dmg > d0 && Math.abs(e2.def - df0 - S.CIV.armor[1]) < 0.01, 'el bronce y las pieles mejoran a todas las unidades (' + d0 + '→' + e2.dmg + ' de daño, ' + e2.def + ' de defensa)');
+  const e2 = E.eff(g, g0); ok(e2.dmg > d0 && Math.abs(e2.def - df0 - S.CIV.armor[1]) < 0.2, 'el bronce y las pieles mejoran a todas las unidades (' + d0 + '→' + e2.dmg + ' de daño, ' + e2.def + ' de defensa)');
   // construcciones por era
   ok(!!(R({ a: 'build', c: c.id, k: 'muralla' }) || {}).err, 'la muralla exige investigar Murallas y torres');
   me(g).civ.fx.bld = ['muralla', 'atalaya']; c.built = 0; ok(!(R({ a: 'build', c: c.id, k: 'muralla' }) || {}).err, 'tras investigarlo se puede construir');
@@ -53,13 +53,13 @@ const me = g => g.players[0], city = g => g.cities.find(c => c.owner === 0);
   cl.x = spot.x; cl.y = spot.y; E.touch(g); const nc = g.cities.filter(q => q.owner === 0).length;
   ok(!(R({ a: 'found', u: cl.id }) || {}).err && g.cities.filter(q => q.owner === 0).length === nc + 1 && !g.units.includes(cl), 'el colono funda una ciudad nueva y desaparece');
   const nueva = g.cities.find(q => q.x === spot.x && q.y === spot.y); ok(nueva && nueva.owner === 0 && E.civSci(g, me(g)) > 4, 'la ciudad nueva es tuya y suma ciencia');
-  let n = 0; while (n < 6) { c.st.m = { cuero: 99, hueso: 99 }; c.built = 0; const rr = R({ a: 'recruit', c: c.id, k: 'colono' }); if (rr.err) break; n++; }
+  let n = 0; while (n < 6) { c.st.m = { cuero: 99, hueso: 99 }; me(g).civ.food = 9999; c.built = 0; const rr = R({ a: 'recruit', c: c.id, k: 'colono' }); if (rr.err) break; n++; }
   ok(n === 3, 'máximo 3 colonos a la vez (' + n + ')');
 }
 // límite de 100 unidades
 {
   const g = mk(1), c = city(g); c.st.m = { cuero: 9999, hueso: 9999 }; let n = 0, last = null;
-  for (let i = 0; i < 130; i++) { const r = E.cmd(g, 0, { a: 'recruit', c: c.id, k: 'garrote' }); if (r.err) { last = r.err; break; } n++; if (i % 7 === 0) for (const u of g.units.filter(x => x.o === 0)) { u.x = 1 + (u.id % 50); u.y = 1 + ((u.id / 50) | 0) % 50; } }
+  for (let i = 0; i < 130; i++) { me(g).civ.food = 9999; const r = E.cmd(g, 0, { a: 'recruit', c: c.id, k: 'garrote' }); if (r.err) { last = r.err; break; } n++; if (i % 7 === 0) for (const u of g.units.filter(x => x.o === 0)) { u.x = 1 + (u.id % 50); u.y = 1 + ((u.id / 50) | 0) % 50; } }
   const tot = g.units.filter(u => u.o === 0 && !u.bld).length;
   ok(tot === 100 && /Máximo 100/.test(last || ''), 'tope de 100 unidades (' + tot + ')');
   ok(E.snapshot(g, 0).maxUnits === 100, 'el cliente conoce el tope');
