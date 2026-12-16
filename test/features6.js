@@ -4,7 +4,7 @@ require('./seed.js');
 const E = require('../engine.js'), S = require('../shared.js');
 let fails = 0;
 const ok = (c, m) => { if (!c) { fails++; console.log('  ✗ ' + m); } else console.log('  ✓ ' + m); };
-function mkw(opts = {}) { const g = E.createGame('MW6', 'Host', 't'); g.cfg.mode = 'mundo'; g.cfg.worldSize = 'grande'; Object.assign(g.cfg, opts); const r = E.startGame(g); if (r) throw new Error(r); return g; }
+function mkw(opts = {}) { const g = E.createGame('MW6', 'Host', 't'); g.cfg.mode = 'mundo'; g.cfg.worldMap = 'azar'; g.cfg.worldSize = 'grande'; Object.assign(g.cfg, opts); const r = E.startGame(g); if (r) throw new Error(r); return g; }
 const turns = (g, n) => { for (let i = 0; i < n; i++) { for (const p of g.players) p.ready = true; E.advanceTurn(g); } };
 
 console.log('Regiones por peligro');

@@ -13,8 +13,8 @@ const me = g => g.players[0], city = g => g.cities.find(c => c.owner === 0);
   ok(g.units.filter(u => u.o === 0 && u.bld).length === 1, 'empiezas con un constructor');
   ok(mine.length === 4 && mine.every(u => u.ck === 'garrote') && !mine.some(u => u.hero), 'empiezas en la Edad de Piedra con 4 garroteros');
   const e = E.eff(g, mine[0]); ok(e.dmg === 9 && e.def === 0 && e.maxHp === 50 && e.range === 1, 'garrotero de piedra: 9 de daño, sin armadura');
-  for (let i = 0; i < 12; i++) turn(g);
-  ok(g.creatures.length === 0 && g.dungeons.length === 0, 'tras 12 turnos sigue sin aparecer ningún monstruo');
+  g.cfg.wild = 'no'; for (let i = 0; i < 12; i++) turn(g);
+  ok(g.creatures.length === 0 && g.dungeons.length === 0, 'con el ajuste «ninguno» no aparece ningún monstruo');
   const R = a => E.cmd(g, 0, a);
   const c = city(g);
   ok(/Civilización/.test((R({ a: 'craft', c: c.id, k: 'espada', tr: 1 }) || {}).err || '') && /Civilización/.test((R({ a: 'equip', u: mine[0].id, it: 1 }) || {}).err || ''), 'forjar y equipar no existen en este modo');
@@ -66,7 +66,7 @@ const me = g => g.players[0], city = g => g.cities.find(c => c.owner === 0);
 }
 // bots y partida larga
 {
-  const g = mk(3); g.cfg.sim = true; let maxU = 0, spawned = 0;
+  const g = mk(3); g.cfg.sim = true; g.cfg.wild = 'no'; let maxU = 0, spawned = 0;
   for (let t = 0; t < 120 && g.status === 'playing'; t++) { turn(g); for (const p of g.players) maxU = Math.max(maxU, g.units.filter(u => u.o === p.id).length); spawned += g.creatures.length; }
   const bots = g.players.filter(p => p.bot);
   ok(bots.filter(p => g.units.some(u => u.o === p.id)).every(p => Object.keys(p.civ.t).length >= 5), 'los bots investigan solos (' + bots.map(p => Object.keys(p.civ.t).length).join('/') + ' tecnologías)');

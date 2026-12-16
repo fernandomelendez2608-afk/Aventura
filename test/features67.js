@@ -17,7 +17,7 @@ for (const mode of ['mundo', 'clasico', 'ciudadela']) {
 }
 // criaturas que se crean, se mueven y se quitan mantienen el índice
 {
-  const g = E.createGame('IX2', 'Ana', 'tok'); g.cfg.mode = 'mundo'; E.startGame(g); E.idx(g);
+  const g = E.createGame('IX2', 'Ana', 'tok'); g.cfg.mode = 'mundo'; g.cfg.worldMap = 'azar'; E.startGame(g); E.idx(g);
   const before = g.creatures.length; let spot = null; for (let y = 5; y < 40 && !spot; y++) for (let x = 5; x < 40 && !spot; x++) if ('g'.includes(g.map.t.charAt(y * g.map.w + x)) && !E.idx(g).C.has(y * g.map.w + x) && !E.idx(g).U.has(y * g.map.w + x) && !E.idx(g).T.has(y * g.map.w + x)) spot = { x, y };
   const c = E.spawnCreature(g, 'lobo', spot.x, spot.y, 1);
   ok(g.creatures.length === before + 1 && g._iv === g._v && E.idx(g).C.get(spot.y * g.map.w + spot.x) === c, 'una criatura nueva entra en el índice sin rehacerlo');

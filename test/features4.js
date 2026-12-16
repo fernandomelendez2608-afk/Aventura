@@ -655,7 +655,7 @@ console.log('Chat de la partida');
 
 { // ===== Mundo abierto =====
   console.log('· Mundo abierto');
-  const mkw = (opts = {}) => { const g = E.createGame('MW', 'H', 't'); g.cfg.mode = 'mundo'; Object.assign(g.cfg, opts); const r = E.startGame(g); if (r) throw new Error(r); return g; };
+  const mkw = (opts = {}) => { const g = E.createGame('MW', 'H', 't'); g.cfg.mode = 'mundo'; g.cfg.worldMap = 'azar'; Object.assign(g.cfg, opts); const r = E.startGame(g); if (r) throw new Error(r); return g; };
   const g = mkw({ decay: '12' });
   ok(g.status === 'playing' && g.map.w === 160 && g.cfg.breed !== 'apagado' && g.cfg.maxTurns === 0, 'arranca con 1 solo jugador en un mundo de 160×160 con crías activas');
   ok(g.cities.filter(c => c.owner === null).length >= 60, 'hay muchas ciudades neutrales (' + g.cities.filter(c => c.owner === null).length + ')');
@@ -1019,7 +1019,7 @@ console.log('Mazmorras (v1.29)');
   ok(g.units.filter(x => x.dg).every(x => g.dungeons.some(d => d.id === x.dg)), 'las unidades dentro de mazmorras apuntan a una mazmorra real');
   ok(g.creatures.filter(c => c.dg).every(c => c.y >= g.map.h0), 'las criaturas de mazmorra nunca salen de su franja');
   ok(g.creatures.filter(c => !c.dg).every(c => c.y < g.map.h0), 'la fauna salvaje nunca entra en la franja');
-  const m = mk({ mode: 'mundo', worldSize: 'grande' }, 2); ok(m.dungeons.length >= 6, 'el Mundo abierto trae muchas mazmorras (' + m.dungeons.length + ')');
+  const m = mk({ mode: 'mundo', worldSize: 'grande', worldMap: 'azar' }, 2); ok(m.dungeons.length >= 6, 'el Mundo abierto trae muchas mazmorras (' + m.dungeons.length + ')');
   const t2 = S.DUNGEON.tiers; ok(t2.length === 8 && t2.every((t, i) => !i || t.rec > t2[i - 1].rec && t.rich > t2[i - 1].rich), 'los 8 niveles son cada vez más difíciles y ricos');
 }
 
