@@ -213,8 +213,8 @@ body.sheetopen #nav{display:none} /* con una hoja abierta no tapan los botones +
       <p class="hint" style="margin-top:0">Un solo héroe en tiempo real contra oleadas de enemigos. Se juega solo y sin conexión, sin partida ni amigos.</p>
       <a class="btn block" href="/duelo" style="text-align:center;text-decoration:none">Jugar al Duelo</a>
     </div>
-    <div class="card hidden" id="hSlots"><h3>Partida en curso</h3>
-      <p class="hint" style="margin-top:0">Esta partida ya empezó. Puedes ocupar el lugar de uno de sus bots y seguir con su ejército y sus ciudades:</p>
+    <div class="card hidden" id="hSlots"><h3 id="hSlotT">Partida en curso</h3>
+      <p class="hint" style="margin-top:0" id="hSlotP">Esta partida ya empezó. Puedes ocupar el lugar de uno de sus bots y seguir con su ejército y sus ciudades:</p>
       <div id="hSlotList"></div>
       <button class="btn block" id="hSlotCancel" style="margin-top:10px">Cancelar</button></div>
     <p class="sub" style="margin:18px 0"><span class="conn" id="hConn"></span><span id="hConnT">Conectando…</span></p>
@@ -434,11 +434,12 @@ function onMsg(m) {
     vapidKey = m.vapid || null; $('hSlots').classList.add('hidden'); pendingJoin = null; lastSeenTurn = -1; syncPush(); renderPushBar();
   } else if (m.t === 's') {
     if (!cur) return;
-    S = m.s; skew = S.now - Date.now(); onState();
+    S = m.s; if (S.pk) { S.terr = SH.rleDec(S.terr); S.vis = SH.visDec(S.vis); S.pk = 0; } skew = S.now - Date.now(); onState();
   } else if (m.t === 'err') {
     toast(m.m, true); $('hErr').textContent = m.m; $('lErr').textContent = m.m;
   } else if (m.t === 'msg') toast(m.m);
   else if (m.t === 'slots') showSlots(m.slots, m.code);
+  else if (m.t === 'startpick') showStartPick(m.code, m.world);
   else if (m.t === 'mygames') { gSkew = m.now - Date.now(); for (const k of Object.keys(gInfo)) if (!!isLocalCode(k) === !!m.local) delete gInfo[k]; for (const g of m.games) gInfo[g.code] = g; if (!$('home').classList.contains('hidden')) renderSaved(); }
   else if (m.t === 'acc') onAcc(m);
   else if (m.t === 'gc') onGc(m);
@@ -500,12 +501,22 @@ $('hCreate').onclick = () => { const n = $('hName').value.trim(); if (!n) return
 $('hLocal').onclick = () => { const n = $('hName').value.trim(); if (!n) return ($('hErr').textContent = 'Escribe tu nombre'); $('hErr').textContent = ''; $('hLocal').disabled = true; lsend({ t: 'create', name: n, _l: 1 }); setTimeout(() => { $('hLocal').disabled = false; }, 1500); };
 $('hJoin').onclick = () => { const n = $('hName').value.trim(), c = $('hCode').value.trim().toUpperCase(); if (!n) return ($('hErr').textContent = 'Escribe tu nombre'); if (c.length < 4) return ($('hErr').textContent = 'Escribe el código'); $('hErr').textContent = ''; pendingJoin = { code: c, name: n }; send({ t: 'join', code: c, name: n }); };
 
-function showSlots(slots, code) {
-  $('hSlotList').innerHTML = slots.map(sl => `<div class="line"><span class="sw" style="background:${sl.color}"></span><div class="g"><b>${esc(sl.name)}</b><div class="hint" style="margin:0">${sl.units} ${sl.units === 1 ? 'unidad' : 'unidades'} · ${sl.cities} ${sl.cities === 1 ? 'ciudad' : 'ciudades'} · ${sl.score} pts</div>${SH.natOf(sl.nat) ? `<div class="hint" style="margin:2px 0 0">🏛️ ${natTxt(SH.natOf(sl.nat))}</div>` : ''}</div><button class="btn sm gold fix" data-slot="${sl.id}">Ocupar</button></div>`).join('');
-  $('hSlots').classList.remove('hidden'); $('hErr').textContent = '';
+function showStartPick(code, world) {
+  $('hSlotT').textContent = '🌍 ' + (world || 'Mundo abierto');
+  $('hSlotP').textContent = 'Un mundo vivo: reinos con sus reyes, ciudades y soldados. ¿Cómo quieres empezar?';
+  $('hSlotList').innerHTML = `<div class="line"><div class="g"><b>🏕️ Con un grupo</b><div class="hint" style="margin:0">Fundas tu propia capital en tierras libres con tus primeras unidades. Construye, cría y conquista ciudades de los reinos (romper la paz tarda 2 turnos) o hazte aliado de ellos.</div></div><button class="btn gold sm" data-start="grupo">Elegir</button></div>
+    <div class="line"><div class="g"><b>🎒 Una sola unidad (mercenario)</b><div class="hint" style="margin:0">Despiertas en una posada de un reino con una sola unidad y sin ciudad. Vive de lo que encuentres y de los encargos (muy pronto: misiones de reyes y gobernadores). Si caes, vuelves a despertar.</div></div><button class="btn sm" data-start="solo">Elegir</button></div>`;
+  $('hSlots').classList.remove('hidden'); $('hErr').textContent = ''; try { $('hSlots').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
   if (pendingJoin) pendingJoin.code = code;
 }
-$('hSlotList').addEventListener('click', e => { const b = e.target.closest('[data-slot]'); if (!b || !pendingJoin) return; send({ t: 'join', code: pendingJoin.code, name: pendingJoin.name, slot: +b.dataset.slot }); });
+function showSlots(slots, code) {
+  $('hSlotT').textContent = 'Partida en curso';
+  $('hSlotP').textContent = 'Esta partida ya empezó. Puedes ocupar el lugar de uno de sus bots y seguir con su ejército y sus ciudades:';
+  $('hSlotList').innerHTML = slots.map(sl => `<div class="line"><span class="sw" style="background:${sl.color}"></span><div class="g"><b>${esc(sl.name)}</b><div class="hint" style="margin:0">${sl.units} ${sl.units === 1 ? 'unidad' : 'unidades'} · ${sl.cities} ${sl.cities === 1 ? 'ciudad' : 'ciudades'} · ${sl.score} pts</div>${SH.natOf(sl.nat) ? `<div class="hint" style="margin:2px 0 0">🏛️ ${natTxt(SH.natOf(sl.nat))}</div>` : ''}</div><button class="btn sm gold fix" data-slot="${sl.id}">Ocupar</button></div>`).join('');
+  $('hSlots').classList.remove('hidden'); $('hErr').textContent = ''; try { $('hSlots').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+  if (pendingJoin) pendingJoin.code = code;
+}
+$('hSlotList').addEventListener('click', e => { const sb = e.target.closest('[data-start]'); if (sb && pendingJoin) { send({ t: 'join', code: pendingJoin.code, name: pendingJoin.name, start: sb.dataset.start }); return; } const b = e.target.closest('[data-slot]'); if (!b || !pendingJoin) return; send({ t: 'join', code: pendingJoin.code, name: pendingJoin.name, slot: +b.dataset.slot }); });
 $('hSlotCancel').onclick = () => { $('hSlots').classList.add('hidden'); pendingJoin = null; };
 
 /* ---------- sala ---------- */
@@ -537,7 +548,7 @@ $('lBotClear').onclick = () => send({ t: 'lobby', a: 'clearbots' });
 $('lPers').onchange = () => { const d = SH.PERS[$('lPers').value]; $('lPersHint').textContent = d ? d.d : 'Cada bot recibe una personalidad distinta al azar (hay ' + Object.keys(SH.PERS).length + ').'; $('lPersHint').classList.remove('hidden'); };
 $('lWorld').innerHTML = Object.keys(SH.WORLD_OPTS).map(k => { const o = SH.WORLD_OPTS[k]; return `<div data-wk="${k}"><label class="dim" style="display:block;margin-top:10px">${o.n}</label><select id="w_${k}" data-w="${k}" style="margin-top:6px">${Object.keys(o.o).map(v => `<option value="${v}">${o.o[v]}</option>`).join('')}</select></div>`; }).join('');
 // qué ajustes tienen sentido en cada modo: OPT_ONLY = solo en esos modos; OPT_NOT = se ocultan en esos modos
-const OPT_ONLY = { colEvery: ['coliseo'], colSeasons: ['coliseo'], citRoam: ['ciudadela'], citDiff: ['ciudadela'], waveGap: ['ciudadela'], victory: ['normal', 'uno'], floors: ['laberinto'], teams: ['equipos'], worldSize: ['mundo'], decay: ['mundo'] };
+const OPT_ONLY = { colEvery: ['coliseo'], colSeasons: ['coliseo'], citRoam: ['ciudadela'], citDiff: ['ciudadela'], waveGap: ['ciudadela'], victory: ['normal', 'uno'], floors: ['laberinto'], teams: ['equipos'], worldSize: ['mundo'], decay: ['mundo'], wild: ['civ'], worldMap: ['mundo'], hostStart: ['mundo'] };
 const OPT_NOT = { civ: ['siege', 'income', 'fauna', 'bossRegen', 'hero', 'gender', 'breed', 'startUnits', 'startLevel', 'startArmor', 'dn', 'events'], coliseo: ['siege', 'income', 'events', 'fauna', 'bossRegen', 'breed', 'gender', 'dn'], ciudadela: ['breed', 'gender', 'dn', 'cities', 'biome'], laberinto: ['siege', 'income', 'events', 'breed', 'gender', 'dn', 'cities'], oleadas: ['siege', 'income', 'breed', 'gender', 'cities'] };
 let optAll = false; try { optAll = localStorage.getItem('ada_optall') === '1'; } catch (e) {}
 const optShown = (k, mode) => (!OPT_ONLY[k] || OPT_ONLY[k].includes(mode)) && !((OPT_NOT[mode] || []).includes(k));
@@ -1306,11 +1317,23 @@ function classTab(u) {
 function civSheet() {
   const cv = S.cv; if (!cv) return hd('Investigación') + '<p class="dim">La investigación solo existe en el modo Civilización.</p>';
   const C = SH.CIV, era = C.eras[cv.era], cur = cv.cur ? C.techs[cv.cur] : null;
-  if (!['tech', 'cult'].includes(sheet.tab)) sheet.tab = 'tech';
-  let h = hd('🔬 Investigación y cultura') + `<div class="tabs">${[['tech', '🔬 Investigar'], ['cult', '🎭 Cultura' + (cv.cp >= 40 ? ' •' : '')]].map(t => `<button class="tab ${sheet.tab === t[0] ? 'on' : ''}" data-ui="tab:${t[0]}">${t[1]}</button>`).join('')}</div>`;
+  if (!['tech', 'cult', 'fe'].includes(sheet.tab)) sheet.tab = 'tech';
+  let h = hd('🔬 Investigación y cultura') + `<div class="tabs">${[['tech', '🔬 Investigar'], ['cult', '🎭 Cultura' + (cv.cp >= 40 ? ' •' : '')], ['fe', '🙏 Fe' + (!cv.rl && cv.fe >= SH.CIV.rel.cost[0] ? ' •' : '')]].map(t => `<button class="tab ${sheet.tab === t[0] ? 'on' : ''}" data-ui="tab:${t[0]}">${t[1]}</button>`).join('')}</div>`;
   { const N = SH.natOf(cv.nat); if (N) h += `<div class="card" style="padding:8px 12px"><b>🏛️ ${N.e} ${N.n}</b> <span class="dim">${natTxt(N)}</span>${N.uu ? `<div class="hint" style="margin:4px 0 0">⭐ Unidad única: <b>${N.uu.e} ${N.uu.n}</b> (sustituye a ${C.units[N.uu.base].n}): ${N.uu.txt}</div>` : ''}</div>`;
     if ((cv.wn || []).length) h += `<div class="card" style="padding:8px 12px"><b>🏛️ Maravillas</b>${cv.wn.map(id => `<div class="hint" style="margin:4px 0 0">${SH.wonderOf(id).e} <b>${SH.wonderOf(id).n}</b>${SH.NWONDERS[id] ? ' (nacional)' : ''}: ${SH.wonderOf(id).txt}</div>`).join('')}</div>`;
     h += `<div class="card" style="padding:8px 12px"><b>🍖 ${cv.food} de comida</b> <span class="dim">${cv.fg >= 0 ? '+' : ''}${cv.fg} por turno (ciudades y territorio − ${cv.fu} que comen tus unidades)</span>${cv.hun ? '<div class="hint lack" style="margin:4px 0 0">⚠️ ¡Hambre! Tus unidades pierden vida.</div>' : ''}<div class="hint" style="margin:4px 0 0">Cada casilla de tu territorio da comida (llanuras y agua) o huesos (bosques y montañas); los valles 🌾 y las manadas 🦌 dan mucho más. La comida alimenta a tu ejército, se gasta al reclutar y hace crecer tus ciudades.</div></div>`; }
+  if (sheet.tab === 'fe') {
+    const K = C.rel, rl = cv.rl, taken = cv.rt || {}, lvN = rl ? rl.lv : 0;
+    h += `<div class="card"><b>🙏 ${cv.fe} de fe</b> <span class="dim">(+${cv.fgn} por turno)</span><div class="hint" style="margin:4px 0 0">La fe funciona como la cultura: la dan tus ciudades (+${K.faith.city}, la capital +${K.faith.cap}), los templos (+${K.faith.templo} por nivel), los santuarios ⛩️ (+${K.faith.santuario} por nivel), cada habitante extra, las ruinas antiguas mejoradas y la Gran Catedral. Con ella <b>fundas una religión</b> (solo una por jugador, y cada religión solo puede fundarla uno: gana el primero) y la subes hasta el nivel 6.</div></div>`;
+    h += Object.keys(K.list).map(id => {
+      const D = K.list[id], mine = rl && rl.id === id, by = taken[id], other = by !== undefined && !(mine), lv = mine ? rl.lv : 0, cost = lv < 6 ? K.cost[lv] : 0, blocked = other || (rl && !mine), can = !blocked && lv < 6 && cv.fe >= cost;
+      const pips = [0, 1, 2, 3, 4, 5].map(i => `<span style="display:inline-block;width:14px;height:8px;margin-right:3px;border-radius:2px;background:${i < lv ? '#9b7bff' : '#ffffff22'}"></span>`).join('');
+      const nxt = lv < 6 ? `<div class="hint" style="margin:2px 0 0">${mine ? 'Siguiente' : 'Al fundarla'}: ${D.txt[lv]}</div>` : '<div class="hint ok" style="margin:2px 0 0">Nivel máximo</div>';
+      const state = other ? `<span class="chip lack">Fundada por ${esc((S.players[by] || {}).name || '?')}</span>` : mine ? (lv < 6 ? `<button class="btn sm ${can ? 'gold' : ''}" ${can ? '' : 'disabled'} data-c='${jattr({ a: 'fe', k: id })}'>Subir · ${cost} 🙏</button>` : '<span class="chip ok">✅</span>') : blocked ? '<span class="dim">—</span>' : `<button class="btn sm ${can ? 'gold' : ''}" ${can ? '' : 'disabled'} data-c='${jattr({ a: 'fe', k: id })}'>Fundar · ${cost} 🙏</button>`;
+      return `<div class="line" style="flex-wrap:wrap;${mine ? 'border-left:3px solid #9b7bff;padding-left:6px' : ''}"><div class="g"><b>${D.e} ${D.n}</b> <span class="dim">${mine ? 'nivel ' + lv + '/6' : ''}</span><div style="margin:3px 0">${pips}</div><div class="hint" style="margin:0">${D.d}${lv ? ' · ahora: ' + D.txt[lv - 1] : ''}</div>${nxt}</div><div>${state}</div></div>`;
+    }).join('');
+    return h;
+  }
   if (sheet.tab === 'cult') {
     const K = C.cult, cl = cv.cl || {};
     h += `<div class="card"><b>🎭 ${cv.cp} puntos de cultura</b> <span class="dim">(+${cv.cg} por turno)</span><div class="hint" style="margin:4px 0 0">Cada turno tus ciudades generan cultura: 1 + ½ por cada tecnología investigada + ¼ por unidad cercana (máx. 8) y se acumula en estos puntos. Gástalos en desbloquear culturas y subirlas hasta el nivel 6. Gastarlos no reduce el territorio de tus ciudades.</div></div>`;
@@ -1748,11 +1771,18 @@ function playersSheet() {
 /* ---------- mundo abierto fase 2: gremio, ranking, jefe mundial y regiones ---------- */
 const regionAt = (x, y) => { const m = (S.w - 1) / 2, f = Math.max(Math.abs(x - m), Math.abs(y - m)) / m, R = SH.WORLD.regions; for (let i = 0; i < R.length; i++) if (f <= R[i].to) return i; return R.length - 1; };
 function worldSheet() {
-  const tabs = [['guild', '🏰 Gremio'], ['rank', '🏆 Ranking'], ['boss', '🌋 Jefe mundial']];
+  const tabs = (S.mis ? [['mis', '📜 Misiones' + (S.mis.act.length ? ' (' + S.mis.act.length + ')' : '')]] : []).concat([['guild', '🏰 Gremio'], ['rank', '🏆 Ranking'], ['boss', '🌋 Jefe mundial']]);
   let h = hd('🌍 Mundo abierto') + `<div class="tabs">${tabs.map(t => `<button class="tab ${sheet.tab === t[0] ? 'on' : ''}" data-ui="tab:${t[0]}">${t[1]}</button>`).join('')}</div>`;
   const pn = id => { const p = S.players[id]; return p ? (p.gt ? '[' + esc(p.gt) + '] ' : '') + esc(p.name) : '—'; };
   if (S.prot) h += `<div class="card"><b>🛡️ Protección de novato: ${S.prot} turnos</b><div class="hint">Nadie puede atacarte ni conquistar tus ciudades, pero tú tampoco puedes atacar a otros jugadores.</div><button class="btn sm red" data-ui="endprot">Terminar protección</button></div>`;
-  if (sheet.tab === 'guild') {
+  if (sheet.tab === 'mis' && S.mis) {
+    const M = S.mis, TE = { caza: '🏹', bandidos: '🥷', entrega: '✉️', explorar: '🧭' };
+    const card = (m, act) => `<div class="line" style="flex-wrap:wrap"><div class="g"><b>${TE[m.t] || '📜'} ${esc(m.cn || '')}</b> <span class="dim">· ${esc(m.sn)} · ${'⭐'.repeat(m.tier)}</span><div class="hint" style="margin:2px 0">${esc(m.txt)}</div><div class="hint" style="margin:0">🎁 ${m.rw.xp} XP · ${Object.keys(m.rw.mats).map(k => m.rw.mats[k] + ' ' + (SH.MATS[k] ? SH.MATS[k].n.toLowerCase() : k)).join(', ')} · reputación +${m.rw.rep} · ${act ? 'te quedan' : 'caduca en'} ${Math.max(0, m.left)} turnos</div></div><div>${act ? `${m.tx !== undefined ? `<button class="btn sm" data-ui="gotocart" data-x="${m.tx}" data-y="${m.ty}">📍</button> ` : ''}<button class="btn sm red" data-c='${jattr({ a: 'mis', op: 'drop', id: m.id })}'>Abandonar</button>` : `<button class="btn sm gold" ${M.act.length >= M.max ? 'disabled' : ''} data-c='${jattr({ a: 'mis', op: 'acc', id: m.id })}'>Aceptar</button>`}</div></div>`;
+    h += `<p class="hint">Los reyes encargan trabajos en sus ciudades. Para ver el tablón de una ciudad, pon una unidad junto a ella. Puedes llevar hasta ${M.max} misiones a la vez. Con reputación 6 o más, un rey acepta ser tu aliado.</p>`;
+    h += `<h3 class="hint">Tus misiones (${M.act.length}/${M.max})</h3>` + (M.act.length ? M.act.map(m => card(m, true)).join('') : '<p class="hint">Ninguna todavía.</p>');
+    h += `<h3 class="hint" style="margin-top:12px">Tablón de la ciudad cercana</h3>` + (M.board.length ? M.board.map(m => card(m, false)).join('') : '<p class="hint">No hay encargos a tu alcance: acércate a una ciudad de un reino con una de tus unidades.</p>');
+    if (M.rep.length) h += `<h3 class="hint" style="margin-top:12px">Reputación</h3>` + M.rep.map(r => `<div class="line"><div class="g"><b>${esc(r.n)}</b></div><b>${r.v}${r.v >= 6 ? ' 🤝' : ''}</b></div>`).join('');
+  } else if (sheet.tab === 'guild') {
     const gd = S.gd;
     if (gd) {
       h += `<h3 class="hint">[${esc(gd.tag)}] ${esc(gd.n)}</h3><p class="hint">Los miembros son <b>aliados permanentes</b> (no se atacan y comparten visión). Si dos ciudades del gremio están a ${SH.WORLD.guild.dist} casillas o menos, las unidades de cada una ganan <b>+${SH.WORLD.guild.def} de defensa</b> cerca de ella (territorio del gremio). Máx. ${SH.WORLD.guild.max} miembros.</p>`;
@@ -2741,13 +2771,13 @@ function chatOnState(prev) {
 $('nStory').onclick = () => { openSheet('story'); };
 $('nCiv').onclick = () => { openSheet('civ'); };
 $('nHist').onclick = () => { openSheet('hist', { metric: 0, ht: S.turn }); };
-$('nWorld').onclick = () => { openSheet('world', { tab: 'guild' }); };
+$('nWorld').onclick = () => { openSheet('world', { tab: S.mis ? 'mis' : 'guild' }); };
 $('nSum').onclick = () => { openSheet('summary'); };
 $('nChat').onclick = () => { openSheet('chat'); chatMark(); chatBadge(); };
 $('sheet').addEventListener('keydown', e => { if (e.target && e.target.id === 'chIn' && e.key === 'Enter') { e.preventDefault(); chatSend(); } });
 $('nSnd').textContent = sndOn ? '🔊' : '🔇';
 $('nSnd').onclick = () => { sndOn = !sndOn; try { localStorage.setItem('ada_snd', sndOn ? '1' : '0'); } catch (e) {} $('nSnd').textContent = sndOn ? '🔊' : '🔇'; if (sndOn) sfx('turn'); toast(sndOn ? 'Sonido activado' : 'Sonido desactivado'); };
-const CLIENT_VER = '2.1.1'; // ADA_BUILD:2.1.1 (debe coincidir con package.json; lo comprueba npm test)
+const CLIENT_VER = '2.4.0'; // ADA_BUILD:2.4.0 (debe coincidir con package.json; lo comprueba npm test)
 async function adaPurge() { // tira la copia guardada de la app y recarga con lo último del servidor
   try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
   location.replace('/?r=' + Date.now());

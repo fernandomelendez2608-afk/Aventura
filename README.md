@@ -46,6 +46,48 @@ Modo nuevo, más sencillo, tipo Civilization con las reglas de este mundo. Se el
 - **Bots**: investigan solos, reclutan lo mejor que pueden pagar, fundan ciudades y construyen.
 - Archivos: `shared.js` (`S.CIV`), `engine.js`, `public/index.html`; no hay archivos nuevos en la raíz. Prueba: `test/features68.js`.
 
+## v2.4.0 — Mundo vivo (fase 2): misiones, reputación y alianzas con reyes
+
+- **📜 Misiones** (pestaña nueva en el botón 🌍): cada ciudad de un reino tiene un tablón con hasta 2 encargos. Para verlo y aceptarlos, pon una unidad a 2 casillas de la ciudad. Hasta 3 misiones activas a la vez.
+- **4 tipos:** 🏹 caza (abatir N criaturas agresivas cerca de la ciudad), 🥷 bandidos (al aceptar aparece un campamento de 4 bandidos a 8–14 casillas; hay que acabar con todos), ✉️ entrega (llevar un mensaje a otra ciudad del mismo reino) y 🧭 exploración (llegar a un lugar del mapa de Azgaar: ruinas, volcanes, posadas…).
+- **Recompensa:** experiencia para la unidad más cercana al objetivo, materiales (hierro/cuero, acero, almas según el nivel ⭐ de la ciudad) y **reputación** con el reino (hasta 20). Las misiones caducan (plazo según el tipo) y los encargos del tablón a los 45 turnos.
+- **Alianzas:** un rey solo acepta una alianza si tienes reputación 6 o más con su reino; la paz la acepta siempre.
+- Nuevo ajuste de sala **«Cómo empiezan los de la sala»**: con grupo o como mercenario (solo mundo vivo).
+- Pendiente: gobernadores de provincia (jugadores que publiquen encargos), imperios, fronteras dibujadas, castigo de reputación por atacar a un reino. Recompensas y plazos son estimaciones sin balancear.
+
+## v2.3.0 — Mundo vivo: Kersazamin (fase 1)
+
+- **Nuevo mapa para el Mundo abierto:** tu continente de Azgaar, «Kersazamin», importado a 800×366 casillas (1 casilla ≈ 4.8 km) con herramienta `tools/azgaar.js` (`node tools/azgaar.js mapa.json world/nombre.json 800`). El archivo ya convertido va en `world/kersazamin.json` (hay que subir la carpeta `world`). Nuevo ajuste de lobby «Mapa del mundo»: Kersazamin (por defecto) o «Mundo al azar» (como antes).
+- **Reinos vivos:** los 16 reinos del mapa son jugadores bot (reyes) con su capital y unas 340 ciudades con los nombres de Azgaar; cada ciudad tiene una guarnición según su población (capitales 8 soldados, aldeas 1–4) con armas y armaduras. Los soldados defienden: atacan a lo agresivo y a quien esté en guerra con su reino cerca de sus ciudades, y vuelven a casa. Los caminos del mapa despejan bosques y colinas.
+- **Peligro por distancia a las ciudades:** cerca de ciudades las criaturas son débiles; lejos, más fuertes.
+- **Al entrar a un mundo en curso eliges:** 🏕️ **grupo** (tu capital en tierras libres con 4 unidades; para construir, criar y conquistar) o 🎒 **una sola unidad (mercenario)**: despiertas en una posada de un reino, sin ciudad; si caes, vuelves a despertar con 2 niveles menos.
+- Empiezas en **paz con todos los reinos**; para conquistar hay que romper la paz (tarda 2 turnos). Pueden aceptar alianzas.
+- Hasta 64 jugadores en total (16 son reyes).
+- **Pendiente (fase 2):** misiones de reyes y gobernadores (bots o jugadores), gobernadores de provincia (hay 401 provincias importadas), imperios entre jugadores, fronteras dibujadas, que el anfitrión elija «grupo» o «mercenario» desde la sala. Números sin balancear en partidas reales.
+
+## v2.2.2 — Mapa en formato corto (paso 3 del mundo enorme)
+
+- El terreno y la visión que el servidor envía en cada actualización van ahora comprimidos por rachas («g120f8…»). Se descomprimen al llegar al cliente, así que el resto del juego no cambia.
+- Peso medido: Civilización con 41 jugadores 63 KB → 32 KB; Mundo abierto gigante (casi sin explorar) 122 KB → 5 KB; partida normal 10 KB → 5 KB. Cuanto más explorado esté el mapa, menos se ahorra en el terreno, pero la visión sigue siendo muy pequeña.
+- También lo usa el modo sin conexión.
+- Pendiente: el importador del JSON de Azgaar (paso 4), cuando tengas el archivo exportado.
+
+## v2.2.1 — Civilización: bandidos y criaturas salvajes
+
+- En Civilización aparecen **bandidos y criaturas del juego base** (ciervos, lobos, goblins, orcos, trolls, gólems…) desde el turno 3, lejos de las ciudades. Sirven para subir de nivel las tropas sin guerra.
+- Los **bandidos** forman campamentos de 3. Cada 30 turnos aparecen tipos más fuertes y cada criatura nueva nace con más nivel (su nivel está limitado por su especie).
+- Al matar una criatura: **experiencia ×2**, **comida 🍖** según su tamaño y el **botín va al almacén de tu capital** (no hay mochila). Cuenta como baja.
+- Ajuste de lobby **«Bandidos y criaturas salvajes»**: Ninguno / Pocos / Normal / Muchos (solo se ve en Civilización). Tope aproximado: 0.7 criaturas por jugador en «Normal».
+- Los bots las cazan con su lógica normal. Los números son estimaciones sin balancear en partidas reales; pueden atacar a constructores y colonos si se acercan.
+
+## v2.2.0 — Civilización: religiones y fe
+
+- Nuevo recurso **🙏 Fe**, que funciona como la cultura: se acumula cada turno (ciudad +1, capital +2, templo +1.5 por nivel, santuario +2.5 por nivel, +0.2 por habitante extra, +1 por ruina antigua mejorada, Gran Catedral +3).
+- **12 religiones** con 6 niveles cada una (Sol, Tierra, Luna, Sabiduría, Ancestros, Tormenta, Paz, Forja, Mar, Muerte, Caza, Fuego). Cada jugador funda **una sola** y la sube con fe (50/110/190/300/450/650). Cada religión es única en el mundo: la que funda uno ya no la puede fundar otro.
+- Nuevo edificio **⛩️ Santuario** (se desbloquea con Chamanismo, junto al templo).
+- Pestaña **🙏 Fe** en el panel de Investigar/Cultura; los bots fundan y suben religión según su personalidad.
+- Los números son estimaciones, sin balancear en partidas reales. No hay conversión entre jugadores.
+
 ## v2.1.1 — Civilización: constructor automático
 
 - En la ficha del constructor hay un botón **🤖 Automatizar constructor**. Con él activado, cada turno el constructor va solo: primero mejora los puntos de interés de tu territorio (las maravillas del mundo primero, luego los más cercanos) y, cuando ya no queda nada que mejorar, **traza carreteras entre tus ciudades** (une cada ciudad con la más cercana siguiendo un camino por tu territorio). Si la ciudad no tiene material, espera. Se desactiva tocando el mismo botón.

@@ -6,9 +6,10 @@ const K = S.KINDS;
 const cheb = S.cheb;
 
 const COLORS = ['#e5484d', '#3e8bff', '#2fbf71', '#f5b82e', '#a56bff', '#ff7a2f', '#22c3c3', '#ff6fb0', '#9aa7b5', '#9bd13a'];
-const MAX_PLAYERS_WORLD = 24, MAX_PLAYERS_CIV = 41;
-for (let i = COLORS.length; i < MAX_PLAYERS_WORLD; i++) COLORS.push(`hsl(${Math.round((i * 47) % 360)},${60 + (i % 3) * 10}%,${52 + (i % 2) * 8}%)`); // más colores para el mundo abierto
+const MAX_PLAYERS_WORLD = 64, MAX_PLAYERS_CIV = 41;
+for (let i = COLORS.length; i < 24; i++) COLORS.push(`hsl(${Math.round((i * 47) % 360)},${60 + (i % 3) * 10}%,${52 + (i % 2) * 8}%)`); // más colores para el mundo abierto
 for (let i = COLORS.length; i < MAX_PLAYERS_CIV; i++) COLORS.push(`hsl(${Math.round((i * 137.5) % 360)},${55 + (i % 4) * 8}%,${44 + (i % 3) * 9}%)`); // y para el modo Civilización (hasta 41)
+for (let i = COLORS.length; i < MAX_PLAYERS_WORLD; i++) COLORS.push(`hsl(${Math.round((i * 137.5) % 360)},${55 + (i % 4) * 8}%,${44 + (i % 3) * 9}%)`); // reinos y jugadores del mundo vivo
 const COLOR_NAMES0 = ['Rojo', 'Azul', 'Verde', 'Dorado', 'Violeta', 'Naranja', 'Turquesa', 'Rosa', 'Plata', 'Lima'];
 const COLOR_NAMES = COLOR_NAMES0.concat(Array.from({ length: 14 }, (_, i) => 'Color ' + (11 + i)));
 const UNIT_NAMES = ['Aria', 'Brom', 'Cael', 'Dara', 'Eron', 'Fia', 'Gorin', 'Hela', 'Ivo', 'Juna', 'Kael', 'Lira', 'Maro', 'Nyx', 'Orin', 'Pia', 'Quin', 'Rhea', 'Soren', 'Tala', 'Ulf', 'Vera', 'Wren', 'Xan', 'Yara', 'Zed'];
@@ -87,7 +88,7 @@ function createGame(code, hostName, hostToken) {
   addPlayer(g, hostName, false, hostToken);
   return g;
 }
-const maxPlayers = g => g.cfg && g.cfg.mode === 'mundo' ? MAX_PLAYERS_WORLD : g.cfg && g.cfg.mode === 'civ' ? MAX_PLAYERS_CIV : 10;
+const maxPlayers = g => g.cfg && g.cfg.mode === 'mundo' ? (g.cfg.worldMap && g.cfg.worldMap !== 'azar' ? MAX_PLAYERS_WORLD : 24) : g.cfg && g.cfg.mode === 'civ' ? MAX_PLAYERS_CIV : 10;
 function addPlayer(g, name, bot, token, late) {
   if ((g.status !== 'lobby' && !late) || g.players.length >= maxPlayers(g)) return null;
   const id = g.players.length;
@@ -337,6 +338,7 @@ function botDiplomacy(g) {
     if (to.auto && pr.k !== 'paz') continue; // un humano ausente no firma alianzas: espera a que vuelva
     const pb = to.bot ? botCfg(g, to).pb : (S.PERS[pers] || S.PERS.equilibrado).b, mem = to.bot ? botMem(to, pr.from) : { gr: 0, fv: 0 };
     ok = !recent && mem.gr < 5 && rng(g) < Math.max(0.02, Math.min(0.97, (pr.k === 'paz' ? pb.paz : pb.ali) + 0.07 * mem.fv - 0.1 * mem.gr));
+    if (to.ruler) ok = pr.k === 'paz' || ((g.players[pr.from].rep || {})[to.ruler] || 0) >= 6; // un rey solo se alía con quien tiene reputación (misiones)
     g.props.splice(g.props.indexOf(pr), 1);
     const asker = g.players[pr.from];
     if (ok) { applyPact(g, pr.from, pr.to, pr.k); if (to.bot && !asker.bot) botTalk(g, to, 'pact_ok', { n: asker.name }, true); }
@@ -593,6 +595,200 @@ function gainXp(g, u, n, noShare) {
 }
 
 /* ---------- generación del mundo ---------- */
+
+/* ---------- mundo vivo: mapas importados de Azgaar (v2.3.0) ---------- */
+const WORLD_CACHE = {};
+function loadWorld(name) {
+  if (!name || name === 'azar') return null;
+  if (WORLD_CACHE[name] !== undefined) return WORLD_CACHE[name];
+  let d = null;
+  try { if (typeof require === 'function' && /^[a-z0-9_-]+$/i.test(name)) { const fs = require('fs'), path = require('path'); d = JSON.parse(fs.readFileSync(path.join(__dirname, 'world', name + '.json'), 'utf8')); } } catch (e) { d = null; }
+  return WORLD_CACHE[name] = d;
+}
+const worldMapOn = g => !!(g.cfg && g.cfg.mode === 'mundo' && g.cfg.worldMap && g.cfg.worldMap !== 'azar' && loadWorld(g.cfg.worldMap));
+function genWorld(g) {
+  const WD = loadWorld(g.cfg.worldMap), w = WD.w, h = WD.h, t = S.rleDec(WD.t).split('');
+  const carve = (x0, y0, x1, y1, trail) => { // los caminos despejan bosques y colinas (las montañas altas siguen cerradas)
+    let dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, err = dx - dy;
+    for (let n = 0; n < 4000; n++) {
+      const k = y0 * w + x0; if (k >= 0 && k < t.length && (t[k] === 'f' || (!trail && t[k] === 'h'))) t[k] = 'g';
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = 2 * err; if (e2 > -dy) { err -= dy; x0 += sx; } if (e2 < dx) { err += dx; y0 += sy; }
+    }
+  };
+  for (const r of WD.routes) for (let i = 1; i < r.pts.length; i++) carve(r.pts[i - 1][0], r.pts[i - 1][1], r.pts[i][0], r.pts[i][1], !r.g);
+  g.map = { w, h, t: null };
+  g.cities = []; g.worldName = WD.name;
+  g.states = WD.states.map(s => ({ i: s.i, n: s.n, full: s.full, form: s.form, color: s.color, pid: null, cap: null }));
+  const stP = {};
+  for (const s of g.states) {
+    const p = addPlayer(g, s.n, true, null, true); if (!p) continue;
+    p.ruler = s.i; p.color = s.color || p.color; p.pers = 'equilibrado'; p.act = true; p.title = s.full; s.pid = p.id; stP[s.i] = p.id;
+  }
+  const want = Math.max(60, Math.min(600, parseInt(g.cfg.worldCities, 10) || 340)), chosen = [];
+  for (const b of WD.burgs.slice().sort((a, b) => (b.c - a.c) || (b.p - a.p))) { // todas las capitales y las ciudades más pobladas, separadas entre sí
+    if (!stP[b.s]) continue;
+    if (!b.c && (chosen.length >= want || chosen.some(c => cheb(c, b) < 5))) continue;
+    chosen.push(b);
+  }
+  for (const b of chosen) {
+    const pop = b.p, stash = { cuero: ri(g, 2, 8), hueso: ri(g, 1, 6) }; if (pop > 3) stash.hierro = ri(g, 1, 6); if (pop > 10) stash.acero = ri(g, 1, 4);
+    const c = { id: g.nid++, x: b.x, y: b.y, owner: stP[b.s], name: b.n, cap: !!b.c, st: { m: stash, it: [] }, crafts: 0, bp: pop, ws: b.s };
+    const bl = {}; if (b.w || pop > 12) bl.muralla = pop > 25 || b.c ? 2 : 1; if (b.ci) bl.atalaya = 1; if (Object.keys(bl).length) c.b = bl;
+    g.cities.push(c);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const k = (c.y + dy) * w + c.x + dx; if (!dx && !dy) t[k] = 'g'; else if (t[k] === 'w' || t[k] === 'm') t[k] = 'g'; }
+    if (b.c) { const s = g.states.find(x => x.i === b.s); if (s) s.cap = c.id; }
+  }
+  { // la tierra inalcanzable desde las capitales vuelve a ser agua; las ciudades aisladas desaparecen
+    const seen = new Uint8Array(w * h), q = [];
+    for (const c of g.cities) if (c.cap) { const k = c.y * w + c.x; if (!seen[k]) { seen[k] = 1; q.push(k); } }
+    for (let i = 0; i < q.length; i++) { const x = q[i] % w, y = (q[i] / w) | 0; for (const [dx, dy] of S.DIRS) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const k = Y * w + X; if (!seen[k] && 'gfhd'.includes(t[k])) { seen[k] = 1; q.push(k); } } }
+    for (let k = 0; k < w * h; k++) if (!seen[k] && 'gfhd'.includes(t[k])) t[k] = 'w';
+    g.cities = g.cities.filter(c => seen[c.y * w + c.x]);
+  }
+  g.map.t = t.join('');
+  { // peligro por distancia a la ciudad más cercana: 0 seguro, 1 medio, 2 salvaje
+    const D = new Uint16Array(w * h).fill(9999), q = [];
+    for (const c of g.cities) { const k = c.y * w + c.x; D[k] = 0; q.push(k); }
+    for (let i = 0; i < q.length; i++) { const k = q[i], x = k % w, y = (k / w) | 0, d = D[k] + 1; if (d > 30) continue; for (const [dx, dy] of S.DIRS) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const j = Y * w + X; if (D[j] > d) { D[j] = d; q.push(j); } } }
+    const dz = new Array(w * h); for (let k = 0; k < w * h; k++) dz[k] = D[k] <= 9 ? '0' : D[k] <= 20 ? '1' : '2';
+    g.map.dz = dz.join(''); g.map.st = WD.st;
+  }
+  addDungeonBand(g);
+  g.starts = [];
+  const WP = ['espada', 'espada', 'lanza', 'hacha'];
+  for (const c of g.cities) { // guarniciones: soldados según la población
+    const pop = c.bp, n = c.cap ? 8 : pop < 2.5 ? 1 : pop < 6 ? 2 : pop < 14 ? 3 : 4, lv = Math.max(1, Math.min(12, 1 + Math.floor(pop / 3))) + (c.cap ? 3 : 0), armT = c.cap || pop >= 14 ? 3 : pop >= 5 ? 2 : 0;
+    const us = placeUnitsAround(g, c, c.owner, n, lv, armT);
+    us.forEach((u, i) => {
+      u.gar = c.id; u.role = ROLES[i % 3];
+      u.eq.arma = { id: g.nid++, k: u.role === 'arquero' ? 'arco' : u.role === 'tanque' ? 'hacha' : pick(g, WP), t: armT || 1 };
+      while (u.pts > 0) { const tab = botPickSkill(u); if (!tab) break; applySkill(u, wpick(g, tab)); }
+      u.hp = eff(g, u).maxHp;
+    });
+  }
+  for (const a of g.players) for (const b of g.players) if (a.ruler && b.ruler && a.id < b.id) g.dip[pkey(a.id, b.id)] = 'paz';
+  g.mis = { offers: [], act: [] }; for (let i = 0; i < 40; i++) misTick(g); // tablones con encargos desde el primer día
+  touch(g);
+}
+/* ---------- misiones de los reinos (v2.4.0) ---------- */
+const MIS = { max: 3, perCity: 2, exp: 45, cap: 600 };
+const misTier = (g, c) => Math.min(3, 1 + ((c.bp || 0) >= 15 ? 1 : 0) + (g.turn >= 200 ? 1 : 0));
+const misOn = g => !!(g.map && g.map.dz && g.mis);
+function misReward(g, t, tier) {
+  const f = t === 'bandidos' ? 1.5 : t === 'entrega' ? 0.8 : 1;
+  const mats = tier === 1 ? { hierro: 3, cuero: 4 } : tier === 2 ? { acero: 2, hierro: 4 } : { acero: 4, alma: 1 };
+  for (const k in mats) mats[k] = Math.max(1, Math.round(mats[k] * f));
+  return { xp: Math.round((20 + 15 * tier) * f), mats, rep: tier + (t === 'bandidos' ? 1 : 0) - (tier === 3 ? 1 : 0) };
+}
+function misText(g, m) {
+  const c = g.cities.find(x => x.id === m.city), cn = c ? c.name : '?';
+  if (m.t === 'caza') return `Elimina ${m.n} criaturas agresivas a menos de ${m.r} casillas de ${cn}` + (m.act ? ` (${m.prog || 0}/${m.n})` : '');
+  if (m.t === 'bandidos') { const left = (m.ids || []).filter(id => g.creatures.some(x => x.id === id)).length; return `Acaba con el campamento de bandidos cerca de ${cn}` + (m.act ? ` (quedan ${left}, hacia (${m.tx}, ${m.ty}))` : ''); }
+  if (m.t === 'entrega') { const d = g.cities.find(x => x.id === m.to); return `Lleva un mensaje de ${cn} a ${d ? d.name : '?'} (${d ? d.x + ', ' + d.y : ''})`; }
+  if (m.t === 'explorar') return `Explora «${m.mn}» en (${m.mx}, ${m.my}) y vuelve a informar`;
+  return m.t;
+}
+function misGen(g, c) {
+  const tier = misTier(g, c), st = c.ws, w = [['caza', 3], ['bandidos', 2], ['entrega', 2], ['explorar', 1]];
+  const t = wpick(g, w), base = { id: g.nid++, city: c.id, st, t, tier, exp: g.turn + MIS.exp };
+  if (t === 'caza') { base.n = 3 + 2 * tier; base.r = 14; }
+  else if (t === 'entrega') {
+    const dest = g.cities.filter(x => x.owner === c.owner && x.id !== c.id && cheb(x, c) >= 12 && cheb(x, c) <= 45);
+    if (!dest.length) return null; const d = pick(g, dest); base.to = d.id; base.dist = cheb(d, c);
+  } else if (t === 'explorar') {
+    const WD = loadWorld(g.cfg.worldMap), ms = ((WD && WD.markers) || []).filter(m => cheb(m, c) >= 15 && cheb(m, c) <= 70);
+    if (!ms.length) return null; const m = pick(g, ms); base.mx = m.x; base.my = m.y; base.mn = m.n || m.t; base.dist = cheb(m, c);
+  }
+  base.rw = misReward(g, t, tier);
+  return base;
+}
+function misTick(g) {
+  if (!misOn(g)) return;
+  const M = g.mis;
+  M.offers = M.offers.filter(o => o.exp > g.turn);
+  const towns = g.cities.filter(c => c.owner !== null && g.players[c.owner] && g.players[c.owner].ruler);
+  for (let i = 0; i < 14 && M.offers.length < Math.min(MIS.cap, towns.length) && towns.length; i++) {
+    const without = towns.filter(t => !M.offers.some(o => o.city === t.id)), c = pick(g, without.length ? without : towns); if (M.offers.filter(o => o.city === c.id).length >= MIS.perCity) continue; // primero las ciudades sin encargos
+    const o = misGen(g, c); if (o) M.offers.push(o);
+  }
+  for (const m of M.act.slice()) {
+    const p = g.players[m.o]; if (!p) { M.act.splice(M.act.indexOf(m), 1); continue; }
+    let done = false;
+    const mine = g.units.filter(u => u.o === m.o && !isAux(u) && !u.dg);
+    const near = (x, y) => mine.find(u => cheb(u, { x, y }) <= 1);
+    if (m.t === 'bandidos') done = m.ids.every(id => !g.creatures.some(c => c.id === id));
+    else if (m.t === 'entrega') { const d = g.cities.find(x => x.id === m.to); done = !d || !!near(d.x, d.y); }
+    else if (m.t === 'explorar') done = !!near(m.mx, m.my);
+    else if (m.t === 'caza') done = (m.prog || 0) >= m.n;
+    if (done) { misDone(g, p, m); continue; }
+    if (g.turn > m.dl) { M.act.splice(M.act.indexOf(m), 1); ev(g, `📜 Misión caducada: ${misText(g, m)}.`, [m.o], 'sys'); }
+  }
+}
+function misDone(g, p, m) {
+  g.mis.act.splice(g.mis.act.indexOf(m), 1);
+  const mine = g.units.filter(u => u.o === p.id && !isAux(u)); if (!mine.length) return;
+  const tx = m.t === 'entrega' ? (g.cities.find(x => x.id === m.to) || {}).x : m.mx !== undefined ? m.mx : m.tx, ty = m.t === 'entrega' ? (g.cities.find(x => x.id === m.to) || {}).y : m.my !== undefined ? m.my : m.ty;
+  const u = tx === undefined ? mine[0] : mine.slice().sort((a, b) => cheb(a, { x: tx, y: ty }) - cheb(b, { x: tx, y: ty }))[0];
+  gainXp(g, u, m.rw.xp); giveLoot(g, u, Object.assign({}, m.rw.mats));
+  p.rep = p.rep || {}; p.rep[m.st] = Math.min(20, (p.rep[m.st] || 0) + m.rw.rep);
+  const s = g.states.find(x => x.i === m.st);
+  ev(g, `📜 ¡Misión cumplida! ${misText(g, m)}. ${u.name}: +${m.rw.xp} de experiencia y ${fmtMats(m.rw.mats)}. Reputación con ${s ? s.n : 'el reino'}: ${p.rep[m.st]}.`, [p.id], 'loot');
+  touch(g);
+}
+function misKill(g, u, c) { // una criatura agresiva cae cerca de la ciudad de una misión de caza
+  if (!misOn(g) || !(S.CREATURES[c.t].agg > 0)) return;
+  for (const m of g.mis.act) if (m.o === u.o && m.t === 'caza' && (m.prog || 0) < m.n) { const ci = g.cities.find(x => x.id === m.city); if (ci && cheb(ci, c) <= m.r) m.prog = (m.prog || 0) + 1; }
+}
+function misCmd(g, p, m) {
+  if (!misOn(g)) return { err: 'Las misiones solo existen en el mundo vivo' };
+  const M = g.mis;
+  if (m.op === 'drop') { const a = M.act.find(x => x.id === (m.id | 0) && x.o === p.id); if (!a) return { err: 'No tienes esa misión' }; M.act.splice(M.act.indexOf(a), 1); return { msg: 'Misión abandonada' }; }
+  if (m.op !== 'acc') return { err: 'Orden de misión desconocida' };
+  const o = M.offers.find(x => x.id === (m.id | 0)); if (!o) return { err: 'Esa misión ya no está en el tablón' };
+  if (M.act.filter(x => x.o === p.id).length >= MIS.max) return { err: `Ya tienes ${MIS.max} misiones activas` };
+  const c = g.cities.find(x => x.id === o.city); if (!c) return { err: 'Esa ciudad ya no existe' };
+  if (!g.units.some(u => u.o === p.id && !isAux(u) && cheb(u, c) <= 2)) return { err: `Una de tus unidades debe estar junto a ${c.name} para aceptar` };
+  const a = Object.assign({}, o, { o: p.id, act: 1, at: g.turn, prog: 0 });
+  a.dl = g.turn + (o.t === 'caza' ? 60 : o.t === 'bandidos' ? 50 : Math.ceil((o.dist || 20) * 0.8) + 14);
+  if (o.t === 'bandidos') {
+    let pos = null; const ix = idx(g), w = g.map.w;
+    for (let t = 0; t < 80 && !pos; t++) {
+      const ang = rng(g) * Math.PI * 2, r = 8 + Math.floor(rng(g) * 7), x = Math.round(c.x + Math.cos(ang) * r), y = Math.round(c.y + Math.sin(ang) * r);
+      if (!inB(g, x, y) || !'gfhd'.includes(terrAt(g, x, y)) || ix.U.has(y * w + x) || ix.C.has(y * w + x) || ix.T.has(y * w + x)) continue; pos = { x, y };
+    }
+    if (!pos) return { err: 'No se encuentra el campamento: prueba otra misión' };
+    a.ids = []; a.tx = pos.x; a.ty = pos.y;
+    const lv = Math.min(9, 2 + 3 * o.tier), spots = [[0, 0], [1, 0], [-1, 0], [0, 1]];
+    for (const [dx, dy] of spots) { const x = pos.x + dx, y = pos.y + dy; if (!inB(g, x, y) || !'gfhd'.includes(terrAt(g, x, y)) || idx(g).C.has(y * w + x) || idx(g).U.has(y * w + x)) continue; a.ids.push(spawnCreature(g, 'bandido', x, y, lv).id); }
+    if (!a.ids.length) return { err: 'No hay sitio para el campamento: prueba otra misión' };
+  }
+  M.offers.splice(M.offers.indexOf(o), 1); M.act.push(a); touch(g);
+  return { msg: 'Misión aceptada: ' + misText(g, a) };
+}
+function misInfo(g, pid) {
+  if (!misOn(g)) return null;
+  const p = g.players[pid], mine = g.units.filter(u => u.o === pid && !isAux(u));
+  const nearC = g.cities.filter(c => mine.some(u => cheb(u, c) <= 2));
+  const st = id => { const s = g.states.find(x => x.i === id); return s ? s.n : ''; };
+  const fmt = m => ({ id: m.id, t: m.t, tier: m.tier, city: m.city, cn: (g.cities.find(x => x.id === m.city) || {}).name, sn: st(m.st), txt: misText(g, m), rw: m.rw, left: (m.act ? m.dl : m.exp) - g.turn, tx: m.t === 'entrega' ? (g.cities.find(x => x.id === m.to) || {}).x : m.mx !== undefined ? m.mx : m.tx, ty: m.t === 'entrega' ? (g.cities.find(x => x.id === m.to) || {}).y : m.my !== undefined ? m.my : m.ty });
+  return { act: g.mis.act.filter(m => m.o === pid).map(fmt), board: g.mis.offers.filter(o => nearC.some(c => c.id === o.city)).map(fmt), rep: Object.keys((p && p.rep) || {}).map(k => ({ st: +k, n: st(+k), v: p.rep[k] })), max: MIS.max };
+}
+function rulerTurn(g, p) { // los reyes bot solo defienden: sus guarniciones atacan lo que se acerca a sus ciudades y luego vuelven a casa
+  const mine = g.units.filter(u => u.o === p.id && !isAux(u)); if (!mine.length) return;
+  const cities = g.cities.filter(c => c.owner === p.id); if (!cities.length) return;
+  const thr = []; p._ok = new Set();
+  const near = o => { for (const c of cities) if (cheb(c, o) <= 6) return true; return false; };
+  for (const c of g.creatures) if (!c.dg && (S.CREATURES[c.t].agg > 0 || c.prov) && near(c)) { thr.push(c); p._ok.add(c.id); } // solo reaccionan a lo agresivo; no persiguen ciervos
+  for (const o of g.units) if (o.o !== p.id && !o.dg && !g.players[o.o].ruler && hostileTo(g, p.id, o.o) && near(o)) { thr.push(o); p._ok.add('u' + o.id); }
+  for (const u of mine) {
+    if (!g.units.includes(u)) continue;
+    if (thr.length && thr.some(x => cheb(x, u) <= 7)) { try { botUnit(g, p, u, null, true); } catch (err) { console.error('ruler unit error', err); } continue; }
+    let hd = 1e9, home = null; for (const c of cities) { const d = cheb(c, u); if (d < hd) { hd = d; home = c; } }
+    if (home && hd > 2) headTo(g, u, home.x, home.y);
+  }
+}
+
 function genMap(g) {
   const n = g.players.length, cf = g.cfg;
   const biome = cf.biome || 'azar', base = biome === 'desierto' ? 'd' : 'g';
@@ -680,6 +876,7 @@ function genMap(g) {
 }
 
 function zoneOf(g, x, y) {
+  if (g.map.dz) return +g.map.dz.charAt(y * g.map.w + x);
   const world = g.cfg.mode === 'mundo';
   let d = 1e9;
   for (const c of g.cities) if (world ? c.owner !== null : c.cap) d = Math.min(d, cheb(c, { x, y }));
@@ -704,7 +901,7 @@ const FAUNA_TABLES = {
   ],
 };
 const zoneTable = (g, zone) => (FAUNA_TABLES[g.cfg.fauna] || ZONE_TABLE)[zone];
-const siteWant = g => g.cfg.mode === 'mundo' ? Math.max(10, Math.round(mapArea(g) / 420)) : Math.max(2, Math.round((g.players.length * 0.8 + 3) * (g.ratio || 1)));
+const siteWant = g => g.cfg.mode === 'mundo' ? Math.min(150, Math.max(10, Math.round(mapArea(g) / 420))) : Math.max(2, Math.round((g.players.length * 0.8 + 3) * (g.ratio || 1)));
 function freeLandTile(g, minDistCity, minDistUnit, zone) {
   const w = g.map.w, h = mapH0(g), ix = idx(g);
   for (let tries = 0; tries < 200; tries++) {
@@ -728,13 +925,13 @@ function spawnCreature(g, type, x, y, lv) {
   return c;
 }
 function dirText(g, pos) {
-  const mid = (g.map.w - 1) / 2;
-  const ns = pos.y < mid - 4 ? 'norte' : pos.y > mid + 4 ? 'sur' : '';
+  const mid = (g.map.w - 1) / 2, midY = (mapH0(g) - 1) / 2;
+  const ns = pos.y < midY - 4 ? 'norte' : pos.y > midY + 4 ? 'sur' : '';
   const ew = pos.x < mid - 4 ? 'oeste' : pos.x > mid + 4 ? 'este' : '';
   const dir = ns && ew ? ({ norteoeste: 'noroeste', norteeste: 'noreste', suroeste: 'suroeste', sureste: 'sureste' })[ns + ew] : (ns || ew);
   return dir ? 'hacia el ' + dir : 'en el centro';
 }
-const regionIdx = (g, x, y) => { const m = (g.map.w - 1) / 2, f = Math.max(Math.abs(x - m), Math.abs(y - m)) / m, R = S.WORLD.regions; for (let i = 0; i < R.length; i++) if (f <= R[i].to) return i; return R.length - 1; }; // 0 seguras, 1 medias, 2 salvajes
+const regionIdx = (g, x, y) => { if (g.map.dz) return +g.map.dz.charAt(y * g.map.w + x); const m = (g.map.w - 1) / 2, f = Math.max(Math.abs(x - m), Math.abs(y - m)) / m, R = S.WORLD.regions; for (let i = 0; i < R.length; i++) if (f <= R[i].to) return i; return R.length - 1; }; // 0 seguras, 1 medias, 2 salvajes
 const rndLv = (g, type, x, y) => { const d = S.CREATURES[type], k = x === undefined ? 1 : S.WORLD.regions[regionIdx(g, x, y)].lv; return Math.max(1, Math.min(d.max, 1 + Math.floor(Math.pow(rng(g), 1.5) * d.max * k))); }; // mundo abierto: nivel al azar, no sube con el tiempo
 function spawnNormal(g, initial) {
   const world = g.cfg.mode === 'mundo';
@@ -1199,7 +1396,8 @@ function startGame(g) {
   if (!g.players.some(p => !p.bot)) return 'Debe haber al menos un jugador humano';
   if (g.cfg.mode === 'laberinto') return labStart(g);
   if (g.cfg.mode === 'ciudadela') return citStart(g);
-  genMap(g);
+  const living = worldMapOn(g);
+  if (living) genWorld(g); else genMap(g);
   const w = g.map.w, h = g.map.h;
   if (g.cfg.mode === 'civ') civSetup(g);
   if (g.cfg.mode === 'uno') { g.cfg.hero = 'no'; g.cfg.breed = 'apagado'; } // reto: una sola vida, sin protagonista ni crías
@@ -1221,8 +1419,8 @@ function startGame(g) {
     for (const a of g.players) for (const b of g.players) if (a.id < b.id && a.id !== g.king && b.id !== g.king) g.dip[pkey(a.id, b.id)] = 'alianza';
   }
   const nStart0 = g.cfg.mode === 'uno' ? 1 : Math.max(1, Math.min(14, g.cfg.startUnits | 0 || 4)), nStart = nStart0, lvStart = Math.max(1, Math.min(20, g.cfg.startLevel | 0 || 1)), armT = ({ hierro: 2, acero: 3 })[g.cfg.startArmor] || 0;
-  for (const p of g.players) p.ex = new Uint8Array(w * h);
-  g.cities.filter(c => c.cap).forEach(c => {
+  for (const p of g.players) if (!p.ruler) p.ex = new Uint8Array(w * h);
+  if (!living) g.cities.filter(c => c.cap).forEach(c => {
     const spots = [];
     for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
       if (!dx && !dy) continue;
@@ -1246,7 +1444,8 @@ function startGame(g) {
       if (armT && !kingC) for (const slot of ['casco', 'guantes', 'hombreras', 'pechera', 'pantalones', 'botas']) nu.eq[slot] = { id: g.nid++, k: slot, t: armT };
     }
   });
-  const cap = Math.round(w * mapH0(g) / 55);
+  if (living) for (const p of g.players) if (!p.ruler) spawnPlayer(g, p, { start: g.cfg.hostStart === 'solo' ? 'solo' : 'grupo' });
+  const cap = Math.min(900, Math.round(w * mapH0(g) / 55));
   const n0 = Math.round(cap * 0.6);
   const civ0 = g.cfg.mode === 'civ';
   if (!civ0) for (let i = 0; i < n0; i++) spawnNormal(g, true);
@@ -1259,7 +1458,7 @@ function startGame(g) {
   for (const p of g.players) p.ready = false;
   refreshUnits(g);
   const heroOn = g.cfg.hero !== 'no';
-  if (heroOn) for (const p of g.players.filter(x => !isKing(g, x.id))) { // cada jugador empieza con un protagonista (se puede cambiar en el turno 1)
+  if (heroOn) for (const p of g.players.filter(x => !isKing(g, x.id) && !x.ruler && !(x.merc))) { // cada jugador empieza con un protagonista (se puede cambiar en el turno 1)
     const f = g.units.find(u => u.o === p.id); if (f) { f.hero = S.HERO.emb[0]; p.hero = f.id; }
   }
   if (heroOn && g.cfg.mode === 'rey') { // el protagonista del Rey Demonio es un jefe al azar y no se puede cambiar
@@ -1954,6 +2153,15 @@ function killCreature(g, c, u) {
   removeCreature(g, c);
   u.kl = (u.kl || 0) + 1; // contador de enemigos eliminados por esta unidad
   if (c.min) { p.stats.kills++; gainXp(g, u, 4 + 2 * c.lv); return; } // secuaces de jefe: solo experiencia
+  try { misKill(g, u, c); } catch (err) { console.error('mis kill error', err); }
+  if (g.cfg.mode === 'civ') { // sin mochila
+    p.stats.kills++; // sin mochila: el botín va al almacén de la capital y la carne a la reserva de comida
+    const drops = rollDrops(g, c), home = tradeHome(g, u.o), food = Math.max(1, Math.round(d.hp / 8)), cv = civOf(p), xp = Math.round((d.xp + 3 * c.lv) * S.CIV.wild.xp);
+    if (home) for (const m in drops) home.st.m[m] = (home.st.m[m] || 0) + drops[m];
+    cv.food = (cv.food === undefined ? S.CIV.food.start : cv.food) + food; gainXp(g, u, xp);
+    ev(g, `${d.e} ${u.name} derrota a ${d.n} (niv. ${c.lv}): +${xp} de experiencia, +${food} 🍖${Object.keys(drops).length && home ? ', botín en ' + home.name + ': ' + fmtMats(drops) : ''}.`, [u.o], 'loot');
+    return;
+  }
   if (d.boss || c.bd || d.ab === 'llamado') for (const m of g.creatures.filter(x => x.bo === c.id)) removeCreature(g, m);
   if (c.dg) dgOnKill(g, c, u);
   p.stats.kills++; if (d.boss) { p.stats.boss++; if (g.story) g.story.killed[c.t] = true; }
@@ -2265,6 +2473,7 @@ function cmd(g, pid, m) {
   if (isLab(g) && ['recruit', 'build', 'builder', 'cart', 'road', 'station', 'siegeunit', 'siegewall', 'repair', 'ord'].includes(m.a)) return { err: 'Eso no existe en el laberinto: las velas solo sirven para forjar, mejorar, guardar y revivir' };
   if (g.cfg.mode === 'civ' && CIV_NO.includes(m.a)) return { err: 'Eso no existe en el modo Civilización: no hay inventario ni equipo; el arma y la armadura vienen de la investigación' };
   switch (m.a) {
+    case 'fe': { if (g.cfg.mode !== 'civ') return { err: 'Solo en Civilización' }; err = civFe(g, p, String(m.k || '')); if (!err) msg = '🙏 Fe gastada'; break; }
     case 'cultura': { err = civCultura(g, p, m.k); if (!err) msg = S.CIV.cult.list[m.k].e + ' ' + S.CIV.cult.list[m.k].n + ': nivel ' + civOf(p).cl[m.k]; break; }
     case 'research': { err = civResearch(g, p, m.k); if (!err) msg = 'Investigando: ' + S.CIV.techs[m.k].n; break; }
     case 'cauto': { const u = unitOf(); if (!u || !u.bld || g.cfg.mode !== 'civ') return { err: 'Solo un constructor puede automatizarse' }; u.auto = m.v ? 1 : 0; touch(g); msg = u.auto ? '🤖 Constructor automático: construirá lo que falte y luego trazará carreteras entre tus ciudades' : 'Constructor en manual'; break; }
@@ -2337,6 +2546,7 @@ function cmd(g, pid, m) {
     case 'guild': {
       const r = doGuild(g, p, m); if (typeof r === 'string') err = r; else msg = r.msg || ''; break;
     }
+    case 'mis': { const r = misCmd(g, p, m); if (r.err) return r; msg = r.msg; touch(g); break; }
     case 'endprot': { if (!protLeft(g, pid)) return { err: 'No tienes protección activa' }; p.prot = 0; touch(g); msg = 'Protección terminada: ya puedes atacar (y te pueden atacar)'; break; }
     case 'garrison': { err = doGarrison(g, p, m.k); if (!err) msg = 'Guarnición reclutada (descansa este turno)'; break; }
     case 'siegeunit': {
@@ -2881,11 +3091,40 @@ function incomeTick(g) {
     if (Object.keys(got).length && g.turn % 5 === 0) ev(g, `🏭 ${c.name} produjo: ${fmtMats(got)}.`, [c.owner], 'city');
   }
 }
+const CIV_WILD = [
+  [['ciervo', 3], ['jabali', 2], ['lobo', 3], ['goblin', 2], ['bandido', 2], ['conejo', 1]],
+  [['lobo', 2], ['oso', 2], ['goblin', 3], ['esqueleto', 2], ['bandido', 3], ['arana', 2], ['serpiente', 1], ['toro', 1], ['jabali', 1]],
+  [['orco', 3], ['bandido', 3], ['zombi', 2], ['escorpion', 2], ['esqueleto', 2], ['arana', 1], ['oso', 1], ['troll', 1]],
+  [['troll', 3], ['orco', 3], ['golem', 2], ['fantasma', 2], ['bandido', 3], ['zombi', 1], ['escorpion', 1]],
+];
+function civWildTick(g) { // v2.2.1: bandidos y criaturas del juego base como fuente de experiencia fuera de la guerra
+  const W = S.CIV.wild, k = W.mult[g.cfg.wild === undefined ? 'normal' : g.cfg.wild] || 0;
+  if (!k || g.turn < W.first) return;
+  const cap = Math.max(3, Math.round(g.players.length * 0.7 * k)), have = g.creatures.length;
+  if (have >= cap) return;
+  const n = g.turn === W.first ? Math.ceil(cap / 2) : g.turn % 2 === 0 ? Math.ceil(g.players.length / 10) : 0;
+  const tier = Math.min(CIV_WILD.length - 1, Math.floor(g.turn / 30));
+  for (let i = 0, made = 0; i < n * 3 && made < n && g.creatures.length < cap; i++) {
+    const pos = freeLandTile(g, 7, 3); if (!pos) break;
+    const type = wpick(g, CIV_WILD[tier]), lv = 1 + Math.floor(g.turn / 18);
+    spawnCreature(g, type, pos.x, pos.y, lv); made++;
+    if (type === 'bandido') { // campamento: hasta 2 bandidos más a su lado
+      let extra = 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1]]) {
+        if (extra >= W.camp) break;
+        const x = pos.x + dx, y = pos.y + dy, kk = y * g.map.w + x;
+        if (x < 1 || y < 1 || x >= g.map.w - 1 || y >= mapH0(g) - 1 || !'gfhd'.includes(g.map.t.charAt(kk))) continue;
+        const ix = idx(g); if (ix.U.has(kk) || ix.C.has(kk) || ix.T.has(kk)) continue;
+        spawnCreature(g, 'bandido', x, y, lv); extra++;
+      }
+    }
+  }
+}
 function worldTick(g) {
   if (isLab(g)) return; // el laberinto no tiene mundo exterior: ni clima, ni mercaderes, ni hordas
   siegeTick(g);
   incomeTick(g);
-  if (g.cfg.mode === 'civ') return; // Civilización: sin criaturas, jefes, hordas ni tesoros
+  if (g.cfg.mode === 'civ') { civWildTick(g); return; } // Civilización: sin jefes, hordas ni tesoros; solo bandidos y fauna que dan experiencia
   for (const u of g.units.slice()) if (u.bld) { const c = g.cities.find(x => x.id === u.bld.c); if (!c || c.owner !== u.o) { g.units.splice(g.units.indexOf(u), 1); touch(g); ev(g, `👷 ${u.name} se queda sin taller y se marcha.`, [u.o], 'city'); } }
   if (g.turn % 10 === 0 && g.cfg.mode !== 'mundo') {
     for (const c of g.creatures) {
@@ -2903,7 +3142,7 @@ function worldTick(g) {
     if (c.sl > 0) c.sl--;
   }
   const si = S.seasonIdx(g.turn);
-  const cap = Math.round(mapArea(g) / 55);
+  const cap = Math.min(900, Math.round(mapArea(g) / 55));
   const world = g.cfg.mode === 'mundo';
   const n = world ? Math.max(2, Math.round(cap * 0.02)) : Math.max(1, Math.round(g.players.length * 0.5));
   const wild = () => g.creatures.filter(c => !c.tg && !c.dg).length;
@@ -3089,9 +3328,41 @@ function placeUnitsAround(g, c, owner, n, lv, armT) {
   }
   return out;
 }
-function spawnPlayer(g, p) { // nace en un lugar libre y lejos de los demás
+function spawnMerc(g, p) { // mercenario: una sola unidad que despierta junto a una ciudad de algún reino (sin ciudad propia)
+  const w = g.map.w, towns = g.cities.filter(c => c.owner !== null && g.players[c.owner] && g.players[c.owner].ruler && (c.bp || 0) >= 3 && (c.bp || 0) < 25);
+  const pool = towns.length ? towns : g.cities.filter(c => c.owner !== null); if (!pool.length) return null;
+  const city = pick(g, pool), lvStart = Math.max(1, Math.min(20, g.cfg.startLevel | 0 || 1));
+  p.ex = p.ex || new Uint8Array(w * g.map.h); p.merc = true; p.prot = g.turn + S.WORLD.prot;
+  const spots = []; for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (dx || dy) spots.push({ x: city.x + dx, y: city.y + dy, d: Math.abs(dx) + Math.abs(dy) });
+  spots.sort((a, b) => a.d - b.d || rng(g) - 0.5);
+  const ix = idx(g);
+  for (const s of spots) {
+    if (!inB(g, s.x, s.y) || !'gfhd'.includes(terrAt(g, s.x, s.y)) || ix.U.has(s.y * w + s.x) || ix.C.has(s.y * w + s.x) || ix.T.has(s.y * w + s.x)) continue;
+    const u = newUnit(g, p.id, s.x, s.y); if (lvStart > 1) { u.lv = lvStart; u.pts = lvStart; }
+    if (g.cfg.hero !== 'no') { u.hero = S.HERO.emb[0]; p.hero = u.id; }
+    refreshUnits(g); ev(g, `🎒 Despiertas en una posada de ${city.name} (${g.players[city.owner].name}). Eres un mercenario: una sola unidad, sin ciudad propia.`, [p.id], 'sys');
+    return city;
+  }
+  return null;
+}
+function worldPeace(g, p) { for (const r of g.players) if (r.ruler && r.id !== p.id && !pactOf(g, p.id, r.id)) g.dip[pkey(p.id, r.id)] = 'paz'; } // los jugadores nuevos empiezan en paz con todos los reinos
+function spawnPlayer(g, p, opt) { // nace en un lugar libre y lejos de los demás
   const w = g.map.w, h = g.map.h;
+  if (g.map.dz) worldPeace(g, p);
+  if (opt && opt.start === 'solo' && worldMapOn(g)) return spawnMerc(g, p);
+  p.merc = false;
   let pos = null;
+  if (g.map.dz) { // mundo vivo: tierras libres entre los reinos, lejos de las ciudades
+    for (let pass = 0; pass < 4 && !pos; pass++) {
+      const minC = [11, 8, 6, 4][pass];
+      for (let t = 0; t < 1500 && !pos; t++) {
+        const x = ri(g, 4, w - 5), y = ri(g, 4, mapH0(g) - 5), k = y * w + x;
+        if (!'gfd'.includes(g.map.t.charAt(k)) || +g.map.dz.charAt(k) > Math.min(1, pass)) continue;
+        if (g.cities.some(c => cheb(c, { x, y }) < minC)) continue;
+        pos = { x, y };
+      }
+    }
+  } else
   for (let pass = 0; pass < 3 && !pos; pass++) {
     const minOwned = [18, 10, 6][pass], minNeutral = [7, 5, 3][pass];
     for (let t = 0; t < 600 && !pos; t++) {
@@ -3117,14 +3388,14 @@ function spawnPlayer(g, p) { // nace en un lugar libre y lejos de los demás
   refreshUnits(g);
   return city;
 }
-function joinWorld(g, name, token) {
+function joinWorld(g, name, token, opts) {
   if (g.cfg.mode !== 'mundo' || g.status !== 'playing') return null;
   const p = addPlayer(g, name, false, token, true);
   if (!p) return null;
   p.act = true;
-  const c = spawnPlayer(g, p);
+  const c = spawnPlayer(g, p, opts);
   if (!c) { g.players.pop(); return null; }
-  ev(g, `🌱 ${p.name} ha llegado al mundo.`, null, 'sys');
+  ev(g, p.merc ? `🎒 ${p.name} llega al mundo como mercenario.` : `🌱 ${p.name} ha llegado al mundo.`, null, 'sys');
   touch(g);
   return p;
 }
@@ -3146,7 +3417,9 @@ function decayTick(g) { // las ciudades sin unidades de su dueño cerca vuelven 
 }
 function respawnTick(g) { // un jugador sin unidades recibe unos refugiados para no quedarse bloqueado (no se puede reclutar)
   for (const p of g.players) {
+    if (p.ruler) continue; // los reinos no renacen: si pierden sus soldados, sus ciudades quedan expuestas
     if (g.units.some(u => u.o === p.id && !isAux(u)) || (g.rv || []).some(r => r.o === p.id)) continue;
+    if (p.merc && !g.cities.some(c => c.owner === p.id)) { if (spawnMerc(g, p)) ev(g, '🎒 Tu mercenario cayó: despiertas de nuevo en una posada.', [p.id], 'sys'); continue; }
     const city = g.cities.filter(c => c.owner === p.id).sort((a, b) => (b.cap ? 1 : 0) - (a.cap ? 1 : 0))[0];
     if (city) { if (placeUnitsAround(g, city, p.id, 2, 1, 0).length) ev(g, `🌱 Dos refugiados se unen a ${city.name}: te habías quedado sin unidades.`, [p.id], 'sys'); }
     else if (spawnPlayer(g, p)) ev(g, `🌱 Empiezas de nuevo en un lugar libre del mundo: perdiste todas tus unidades y ciudades.`, [p.id], 'sys');
@@ -3443,6 +3716,7 @@ function pushChat(g, pid, x, bot) {
 }
 function botTalk(g, bot, key, vars, force) { // force: respuesta directa (sin límites de frecuencia)
   if (g.cfg.botChat !== 'si' || !bot || !bot.bot || g.status === 'lobby') return false;
+  if (bot.ruler && !force) return false; // los reyes solo hablan cuando se les responde
   if (!force) {
     if (g._bt && g._bt.t === g.turn && g._bt.n >= 2) return false; // máx. 2 comentarios espontáneos por turno
     if (bot._bc !== undefined && g.turn - bot._bc < 3) return false; // y cada bot calla unos turnos entre comentarios
@@ -3497,6 +3771,7 @@ function reviveTick(g) {
     if (!p || !p.alive) continue;
     if (r.due > g.turn + 1) { left.push(r); continue; } // el tick ocurre antes de pasar al turno siguiente
     const cs = g.cities.filter(c => c.owner === r.o).sort((a, b) => (b.cap ? 1 : 0) - (a.cap ? 1 : 0) + (r.city ? (b.id === r.city ? 2 : 0) - (a.id === r.city ? 2 : 0) : 0));
+    if (!cs.length && p.merc) { const towns = g.cities.filter(c => c.owner !== null && g.players[c.owner] && g.players[c.owner].ruler && (c.bp || 0) >= 3 && (c.bp || 0) < 25); if (towns.length) cs.push(pick(g, towns)); } // el mercenario despierta en una posada
     if (!cs.length) { left.push(r); continue; } // sin ciudad no puede volver
     const ix = idx(g); let spot = null; const c0 = cs[0];
     for (let d = 1; d <= 3 && !spot; d++) for (let dy = -d; dy <= d && !spot; dy++) for (let dx = -d; dx <= d && !spot; dx++) {
@@ -3551,7 +3826,7 @@ function advanceTurn(g) {
   try { labTick(g); } catch (e) { console.error('lab error', e); }
   try { if (g.cfg.mode === 'civ') civTick(g); } catch (e) { console.error('civ error', e); }
   try { colTick(g); } catch (e) { console.error('coliseo error', e); }
-  if (g.cfg.mode === 'mundo') { try { decayTick(g); respawnTick(g); wbTick(g); } catch (e) { console.error('world error', e); } }
+  if (g.cfg.mode === 'mundo') { try { decayTick(g); respawnTick(g); wbTick(g); misTick(g); } catch (e) { console.error('world error', e); } }
   if (checkEnd(g)) { g.dirty = true; return; }
   g.turn++;
   recordHist(g);
@@ -5146,6 +5421,7 @@ function botSiege(g, p) { // los bots reparan sus murallas; los agresivos constr
   }
 }
 function botTurn(g, p) {
+  if (p.ruler) return rulerTurn(g, p);
   if (isCit(g)) return citBot(g, p);
   let units = g.units.filter(u => u.o === p.id);
   units.forEach((u, i) => {
@@ -5191,8 +5467,8 @@ function botTurn(g, p) {
 }
 
 /* ---------- modo Civilización (v1.90) ---------- */
-const civOf = p => p.civ || (p.civ = { t: {}, cur: null, rp: 0, era: 0, fx: civCalc({}), cl: {}, cp: 0, cg: 0, food: S.CIV.food.start });
-function civCalc(t, cl, nat, wn) { // efectos acumulados de las tecnologías investigadas y de los niveles de cultura
+const civOf = p => p.civ || (p.civ = { t: {}, cur: null, rp: 0, era: 0, fx: civCalc({}), cl: {}, cp: 0, cg: 0, fe: 0, fgn: 0, rl: null, food: S.CIV.food.start });
+function civCalc(t, cl, nat, wn, rl) { // efectos acumulados de las tecnologías investigadas y de los niveles de cultura
   const f = { wp: 1, ar: 0, hp: 0, inc: 0, sci: 0, dm: 0, mv: 0, scp: 0, cul: 0, bc: 0, rc: 0, tr: 0, rg: 0, al: 0, py: 0, units: ['garrote'], bld: [] };
   for (const id in t) { const T = S.CIV.techs[id]; if (!T) continue; const x = T.fx;
     if (x.wp) f.wp = Math.max(f.wp, x.wp); if (x.ar) f.ar = Math.max(f.ar, x.ar);
@@ -5200,6 +5476,7 @@ function civCalc(t, cl, nat, wn) { // efectos acumulados de las tecnologías inv
     for (const k of (x.units || [])) if (!f.units.includes(k)) f.units.push(k);
     for (const k of (x.bld || [])) if (!f.bld.includes(k)) f.bld.push(k); }
   { const N = nat && S.natOf(nat); if (N) for (const k in N.fx) f[k] += N.fx[k]; }
+  if (rl && rl.id && S.REL[rl.id]) { const D = S.REL[rl.id]; for (const k in D.lv) f[k] += D.lv[k][Math.min(6, rl.lv || 1) - 1]; }
   for (const id of (wn || [])) { const Wn = S.wonderOf(id); if (Wn) for (const k in Wn.fx) f[k] += Wn.fx[k]; }
   for (const id in (cl || {})) { const D = S.CIV.cult.list[id], n = cl[id]; if (!D || !n) continue; for (const k in D.lv) f[k] += D.lv[k][Math.min(6, n) - 1]; }
   return f;
@@ -5243,7 +5520,7 @@ function civCultura(g, p, k) { // gastar puntos de cultura en desbloquear o subi
   const c = civOf(p); c.cl = c.cl || {}; const lv = c.cl[k] || 0;
   if (lv >= 6) return 'Ya está al nivel máximo';
   const cost = S.CIV.cult.cost[lv]; if ((c.cp || 0) < cost) return `Faltan puntos de cultura: ${Math.ceil(c.cp || 0)}/${cost}`;
-  c.cp -= cost; c.cl[k] = lv + 1; c.fx = civCalc(c.t, c.cl, c.nat, c.wn); touch(g);
+  c.cp -= cost; c.cl[k] = lv + 1; c.fx = civCalc(c.t, c.cl, c.nat, c.wn, c.rl); touch(g);
   ev(g, `${D.e} Cultura ${D.n}: nivel ${lv + 1}${lv ? '' : ' (¡desbloqueada!)'}.`, p.bot ? [] : [p.id], 'city');
   return null;
 }
@@ -5400,7 +5677,7 @@ function civCultureTick(g) { // cultura (técnicos + población cercana) → ter
   }
   for (const p of g.players) { // maravillas: bonos mientras las cubra tu territorio
     const c = civOf(p), own = (g.pois || []).filter(q => q.o === p.id && q.imp && S.CIV.res[q.r].wd).map(q => S.CIV.res[q.r].wd).concat(Object.keys(S.NWONDERS).filter(id => g.cities.some(x => x.owner === p.id && x.b && x.b[id]))).sort();
-    if (JSON.stringify(own) !== JSON.stringify(c.wn || [])) { const old = c.wn || []; c.wn = own; c.fx = civCalc(c.t, c.cl, c.nat, own); touch(g);
+    if (JSON.stringify(own) !== JSON.stringify(c.wn || [])) { const old = c.wn || []; c.wn = own; c.fx = civCalc(c.t, c.cl, c.nat, own, c.rl); touch(g);
       for (const id of own) if (!old.includes(id)) ev(g, `${S.wonderOf(id).e} ${p.name} tiene la maravilla${S.NWONDERS[id] ? ' nacional' : ''}: ${S.wonderOf(id).n} (${S.wonderOf(id).txt}).`, null, 'sys');
       for (const id of old) if (!own.includes(id)) ev(g, `${S.wonderOf(id).e} ${p.name} pierde la maravilla: ${S.wonderOf(id).n}.`, null, 'sys'); }
   }
@@ -5450,17 +5727,40 @@ function civFoodTick(g) { // comida: cada casilla de tu territorio da comida o h
 function civBotRanks(g, p) { // los bots y los jugadores automáticos eligen sus mejoras de rango según el papel de la unidad
   for (const u of g.units) { if (u.o !== p.id || isAux(u)) continue; let n = 8; while (n-- > 0 && civPending(u) > 0) { const e = eff(g, u), pk = u.pk || {}; const k = (pk.mv || 0) < S.CIV.rank.pick.mvMax && e.range > 1 && (pk.mv || 0) <= (pk.dm || 0) ? 'mv' : e.heal || (u.sk.defensa || 0) > (u.sk.dano || 0) + 1 ? 'hp' : 'dm'; if (civPickRank(g, u, k)) break; } }
 }
+function civFaithTick(g) { // fe: cada ciudad, templo, santuario, ruinas sagradas y catedral dan fe por turno
+  const F = S.CIV.rel.faith;
+  for (const p of g.players) { if (!p.alive) continue; const c = civOf(p); let gain = 0;
+    for (const x of g.cities) if (x.owner === p.id) { const b = x.b || {}; gain += F.city + (x.cap ? F.cap : 0) + F.templo * (b.templo || 0) + S.CIV.rel.faith.santuario * (b.santuario || 0) + ((x.pop || 1) - 1) * F.pop + (b.catedral ? F.catedral : 0); }
+    for (const q of g.pois || []) if (q.o === p.id && q.imp && q.r === 'ruinas') gain += F.ruinas;
+    c.fgn = gain; c.fe = (c.fe || 0) + gain; }
+}
+function civFe(g, p, k) { // fundar una religión (primera vez) o subirla de nivel
+  const D = S.REL[k]; if (!D) return 'Religión desconocida';
+  const c = civOf(p); g.rel = g.rel || {};
+  if (c.rl && c.rl.id !== k) return `Ya sigues ${S.REL[c.rl.id].n}: solo puedes tener una religión`;
+  if (!c.rl && g.rel[k] !== undefined && g.rel[k] !== p.id) return `${D.n} ya fue fundada por ${g.players[g.rel[k]].name}`;
+  const lv = c.rl ? c.rl.lv : 0; if (lv >= 6) return 'Tu religión ya está al nivel máximo';
+  const cost = S.CIV.rel.cost[lv]; if ((c.fe || 0) < cost) return `Falta fe: ${Math.ceil(c.fe || 0)}/${cost}`;
+  c.fe -= cost; c.rl = { id: k, lv: lv + 1 }; g.rel[k] = p.id; c.fx = civCalc(c.t, c.cl, c.nat, c.wn, c.rl); touch(g);
+  if (!lv) ev(g, `${D.e} ${p.name} funda ${D.n}.`, null, 'sys'); else ev(g, `${D.e} ${D.n}: nivel ${lv + 1}.`, p.bot ? [] : [p.id], 'city');
+  return null;
+}
+function civBotFe(g, p) {
+  const c = civOf(p); g.rel = g.rel || {};
+  if (!c.rl) { const free = Object.keys(S.REL).filter(k => g.rel[k] === undefined); if (!free.length || c.fe < S.CIV.rel.cost[0]) return; const pb = botCfg(g, p).pb, want = pb.rs === 'mil' ? ['sol', 'tormenta', 'muerte', 'ancestros', 'forja'] : pb.rs === 'eco' ? ['tierra', 'sabiduria', 'fuego', 'mar', 'luna'] : ['paz', 'caza', 'luna', 'sol', 'tierra']; const k = want.find(x => free.includes(x)) || free[Math.floor(rng(g) * free.length)]; civFe(g, p, k); return; }
+  for (let n = 0; n < 2; n++) if (civFe(g, p, c.rl.id)) break;
+}
 function civTick(g) {
-  civBotDiplo(g); civCultureTick(g); civFoodTick(g); civHealAura(g);
+  civBotDiplo(g); civCultureTick(g); civFoodTick(g); civFaithTick(g); civHealAura(g);
   for (const p of g.players) civRename(g, p.id);
   for (const p of g.players) {
     if (!p.alive) continue;
     const c = civOf(p);
     c.rp = (c.rp || 0) + civSci(g, p);
-    if (p.bot || p.auto) { civBotCultura(g, p); civBotRanks(g, p); }
+    if (p.bot || p.auto) { civBotCultura(g, p); civBotRanks(g, p); civBotFe(g, p); }
     if (!c.cur && (p.bot || p.auto)) c.cur = civPickTech(civAvail(p), p.bot ? botCfg(g, p).pb.rs : 'bal');
     while (c.cur && c.rp >= S.CIV.techs[c.cur].cost) {
-      const T = S.CIV.techs[c.cur]; c.rp -= T.cost; c.t[c.cur] = 1; c.cur = null; c.fx = civCalc(c.t, c.cl, c.nat, c.wn);
+      const T = S.CIV.techs[c.cur]; c.rp -= T.cost; c.t[c.cur] = 1; c.cur = null; c.fx = civCalc(c.t, c.cl, c.nat, c.wn, c.rl);
       ev(g, `🔬 ${p.name} ha investigado ${T.e} ${T.n}.`, p.bot ? [] : [p.id], 'city');
       for (const u of g.units) if (u.o === p.id) { const e = eff(g, u); u.hp = Math.min(e.maxHp, u.hp + (T.fx.hp ? Math.round(e.maxHp * T.fx.hp / (1 + c.fx.hp)) : 0)); }
       if (p.bot || p.auto) c.cur = civPickTech(civAvail(p), p.bot ? botCfg(g, p).pb.rs : 'bal');
@@ -5469,7 +5769,7 @@ function civTick(g) {
     if (e > (c.era || 0)) { c.era = e; ev(g, `${S.CIV.eras[e].e} ¡${p.name} entra en la ${S.CIV.eras[e].n}!`, null, 'sys'); }
   }
 }
-function civAssignNations(g) { // cada humano conserva la civilización que eligió; los bots reciben las que quedan libres (y se llaman como ellas)
+function civAssignNations(g) { g.rel = {}; // cada humano conserva la civilización que eligió; los bots reciben las que quedan libres (y se llaman como ellas)
   const N = S.NATIONS, used = new Set(g.players.filter(p => !p.bot && p.nat && S.natOf(p.nat)).map(p => p.nat));
   for (const p of g.players) if (!p.bot && (!p.nat || !S.natOf(p.nat) || g.players.some(q => q !== p && !q.bot && q.nat === p.nat && q.id < p.id))) p.nat = null;
   const free = () => N.filter(x => !g.players.some(q => q.nat === x.id));
@@ -5601,7 +5901,7 @@ function civBotManage(g, p) {
   const wantCities = Math.min(S.CIV.maxCities, Math.round((2 + Math.floor(g.turn / 20)) * (pbx.ex || 1)));
   const f = civFxOf(g, p.id);
   for (const c of mine) {
-    if (g.turn >= 6) for (const k of ['granero', 'cuartel', 'templo', 'biblioteca', 'herreria', 'cazadero', 'mina', 'acueducto', 'hospital', 'muralla', 'atalaya'].concat(Object.keys(S.NWONDERS))) {
+    if (g.turn >= 6) for (const k of ['granero', 'cuartel', 'templo', 'santuario', 'biblioteca', 'herreria', 'cazadero', 'mina', 'acueducto', 'hospital', 'muralla', 'atalaya'].concat(Object.keys(S.NWONDERS))) {
       if (!f.bld.includes(k)) continue; const lv = (c.b && c.b[k]) || 0; if (lv >= S.bMax(k)) continue;
       const cost = S.BUILDINGS[k].cost[lv];
       if (canAfford(c.st.m, Object.assign({}, cost, { hierro: (cost.hierro || 0) + 4 }))) { doBuild(g, p, c, k); break; }
@@ -5631,7 +5931,7 @@ function civEnd(g) {
 function civInfo(g, pid) {
   const p = g.players[pid]; if (g.cfg.mode !== 'civ' || !p || g.status === 'lobby') return null;
   const c = civOf(p), f = c.fx || CIV_DEF, cur = c.cur, sci = civSci(g, p);
-  return { wn: c.wn || [], food: Math.floor(c.food === undefined ? S.CIV.food.start : c.food), fg: Math.round((c.fg || 0) * 10) / 10, fu: Math.round((c.fu || 0) * 10) / 10, hun: c.hun ? 1 : 0, nat: c.nat || null, era: civEra(p), t: Object.keys(c.t), avail: civAvail(p), cur, rp: Math.floor(c.rp || 0), cost: cur ? S.CIV.techs[cur].cost : 0, sci, units: f.units, bld: f.bld, wp: f.wp, ar: f.ar, hp: f.hp, inc: f.inc, cp: Math.floor(c.cp || 0), cg: Math.round((c.cg || 0) * 10) / 10, cl: c.cl || {}, fxs: { dm: f.dm, mv: f.mv, scp: f.scp, cul: f.cul, bc: f.bc, rc: f.rc, tr: f.tr, rg: f.rg, al: f.al, py: f.py }, al: g.civAl || 0, hold: S.CIV.hold,
+  return { fe: Math.floor(c.fe || 0), fgn: Math.round((c.fgn || 0) * 10) / 10, rl: c.rl || null, rt: g.rel || {}, wn: c.wn || [], food: Math.floor(c.food === undefined ? S.CIV.food.start : c.food), fg: Math.round((c.fg || 0) * 10) / 10, fu: Math.round((c.fu || 0) * 10) / 10, hun: c.hun ? 1 : 0, nat: c.nat || null, era: civEra(p), t: Object.keys(c.t), avail: civAvail(p), cur, rp: Math.floor(c.rp || 0), cost: cur ? S.CIV.techs[cur].cost : 0, sci, units: f.units, bld: f.bld, wp: f.wp, ar: f.ar, hp: f.hp, inc: f.inc, cp: Math.floor(c.cp || 0), cg: Math.round((c.cg || 0) * 10) / 10, cl: c.cl || {}, fxs: { dm: f.dm, mv: f.mv, scp: f.scp, cul: f.cul, bc: f.bc, rc: f.rc, tr: f.tr, rg: f.rg, al: f.al, py: f.py }, al: g.civAl || 0, hold: S.CIV.hold,
     others: g.players.filter(o => o.id !== pid && o.alive).map(o => ({ id: o.id, era: civEra(o), n: Object.keys(civOf(o).t).length })) };
 }
 
@@ -5664,7 +5964,7 @@ function summary(g) { // resumen de fin de partida: clasificación y premios
   for (const a of aw) a.txt = a.txt(rows.find(r => r.id === a.id));
   return { turns: g.turn, mode: g.cfg.mode || 'normal', rows, awards: aw, kills: rows.reduce((a, r) => a + r.kills, 0), story: g.story ? { fin: !!g.story.fin, ch: g.story.ch + 1 } : null, wave: g.wave ? { fin: !!g.wave.fin, n: g.wave.n } : null };
 }
-function snapshot(g, pid, now) {
+function snapshot(g, pid, now, packed) {
   const base = {
     code: g.code, status: g.status, turn: g.turn, endsAt: g.endsAt, now: now || Date.now(), hostId: g.hostId, you: pid, cfg: g.cfg, dn: (g.cfg.dn !== 'no' && g.cfg.mode !== 'laberinto' && g.status === 'playing') ? (nightOn(g) ? { n: 1, left: S.nightLeft(g.turn) } : { n: 0, left: S.dayLeft(g.turn) }) : null, story: storyInfo(g), wv: waveInfo(g), ct: citInfo(g, pid), lab: labInfo(g), col: colInfo(g, pid), cv: civInfo(g, pid), king: g.king === undefined ? null : g.king, winner: g.winner, winners: g.winners || null,
     players: g.players.map(p => ({ id: p.id, name: p.name, nat: p.nat || null, color: p.color, team: p.team === undefined ? null : p.team, bot: p.bot, pers: p.bot ? (p.pers || 'equilibrado') : undefined, auto: !!p.auto, alive: p.alive, ready: p.ready,
@@ -5674,6 +5974,7 @@ function snapshot(g, pid, now) {
   if (g.cfg.mode === 'mundo' && g.status === 'playing') {
     const gd = guildOf(g, pid), wb = g.creatures.find(c => c.wb);
     base.prot = protLeft(g, pid);
+    base.mis = misInfo(g, pid);
     base.gd = gd ? { id: gd.id, n: gd.n, tag: gd.tag, lead: gd.lead, m: gd.m.slice(), inv: gd.lead === pid ? gd.inv.slice() : [] } : null;
     base.ginv = (g.guilds || []).filter(x => x.inv.includes(pid)).map(x => ({ id: x.id, n: x.n, tag: x.tag, by: x.lead }));
     base.guilds = (g.guilds || []).map(x => ({ id: x.id, n: x.n, tag: x.tag, size: x.m.length, pts: x.m.reduce((a, id) => a + score(g, g.players[id]), 0) }));
@@ -5691,6 +5992,7 @@ function snapshot(g, pid, now) {
   const tarr = new Array(w * h), varr = new Array(w * h);
   for (let i = 0; i < w * h; i++) { tarr[i] = ex[i] ? g.map.t.charAt(i) : '?'; varr[i] = vis[i] ? '1' : '0'; }
   terr = tarr.join(''); vs = varr.join('');
+  if (packed) { terr = S.rleEnc(terr); vs = S.visEnc(vs); }
   const mine = [], others = [], cre = [];
   const civM = g.cfg.mode === 'civ';
   for (const u of g.units) {
@@ -5737,7 +6039,7 @@ function snapshot(g, pid, now) {
   const roads = []; if (g.rd) for (const k in g.rd) if (ex[k]) roads.push([+k, g.rd[k]]);
   base.hist = histInfo(g, pid);
   base.chron = (g.chron || []).slice(-150);
-  return Object.assign(base, { roads, pn: (me && me.pn) || {}, graves: (g.graves || []).filter(x => x.o === pid).map(x => ({ id: x.id, name: x.name, lv: x.lv, cls: x.cls, cost: reviveCost(x) })), chat: chatFor(g, pid), recap: me ? recapFor(g, me) : null, w, h, h0: mapH0(g), terr, vis: vs, mine, others, cre, cities, sites, dip, props, trades, brk, merch, pois, dungeons, wx: wxs, tourn, season: { i: S.seasonIdx(g.turn), left: S.SEASON_LEN - ((g.turn - 1) % S.SEASON_LEN) }, log, craftsMax: CRAFTS_PER_TURN, invCap: INV_CAP, maxUnits: maxUnitsOf(g) });
+  return Object.assign(base, { roads, pn: (me && me.pn) || {}, graves: (g.graves || []).filter(x => x.o === pid).map(x => ({ id: x.id, name: x.name, lv: x.lv, cls: x.cls, cost: reviveCost(x) })), chat: chatFor(g, pid), recap: me ? recapFor(g, me) : null, w, h, h0: mapH0(g), terr, vis: vs, pk: packed ? 1 : undefined, mine, others, cre, cities, sites, dip, props, trades, brk, merch, pois, dungeons, wx: wxs, tourn, season: { i: S.seasonIdx(g.turn), left: S.SEASON_LEN - ((g.turn - 1) % S.SEASON_LEN) }, log, craftsMax: CRAFTS_PER_TURN, invCap: INV_CAP, maxUnits: maxUnitsOf(g) });
 }
 
 /* ---------- persistencia ---------- */
@@ -5758,7 +6060,7 @@ function deserialize(s) {
   if (g.cfg && g.cfg.hero === undefined) g.cfg.hero = 'no';
   if (g.cfg && g.cfg.botChat === undefined) g.cfg.botChat = 'no';
   g.rd = g.rd || {}; g.nets = g.nets || {};
-  g.dip = g.dip || {}; g.props = g.props || []; g.trades = g.trades || []; g.brk = g.brk || {}; g.sites = g.sites || []; if (g.cfg && g.cfg.mode === 'civ') g.pois = g.pois || []; g.graves = g.graves || [];
+  g.dip = g.dip || {}; if (g.map && g.map.dz && !g.mis) g.mis = { offers: [], act: [] }; g.props = g.props || []; g.trades = g.trades || []; g.brk = g.brk || {}; g.sites = g.sites || []; if (g.cfg && g.cfg.mode === 'civ') g.pois = g.pois || []; g.graves = g.graves || [];
   if (g.cfg) g.cfg.botLevel = g.cfg.botLevel || 'normal';
   if (g.cfg) for (const k of Object.keys(S.WORLD_OPTS)) if (g.cfg[k] === undefined) g.cfg[k] = S.WORLD_OPTS[k].def;
   if (!g.ratio) g.ratio = g.map ? Math.max(0.5, (g.map.w * g.map.w) / Math.pow(Math.max(28, Math.min(52, 22 + g.players.length * 3)), 2)) : 1;

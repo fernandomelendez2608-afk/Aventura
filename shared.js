@@ -426,7 +426,7 @@ const GAR = { air: 1.75, n: 4, free: 2, cap: 6, perPlayer: 3, step: 0.15, near: 
 
   // ---- modo Civilización (v1.90): era de piedra → medieval; sin inventario, el arma y la armadura de todas las unidades las da la investigación ----
   const CIV = {
-    minDist: 4, maxCities: 12, maxUnits: 100, maxSettlers: 3, hold: 5, need: 4, sciCity: 2, sciCap: 2, rcost: 0.03, // rcost: +3% de coste por cada unidad que ya tienes
+    wild: { xp: 2, camp: 2, first: 3, mult: { no: 0, poca: 0.5, normal: 1, mucha: 2 } }, minDist: 4, maxCities: 12, maxUnits: 100, maxSettlers: 3, hold: 5, need: 4, sciCity: 2, sciCap: 2, rcost: 0.03, // rcost: +3% de coste por cada unidad que ya tienes
     eras: [{ n: 'Edad de Piedra', e: '🪨' }, { n: 'Edad del Bronce', e: '🟤' }, { n: 'Edad del Hierro', e: '⛓️' }, { n: 'Edad Media', e: '🏰' }],
     wpName: ['', 'Piedra', 'Bronce', 'Hierro', 'Acero'], arName: ['Sin armadura', 'Pieles', 'Escudos de madera', 'Cota de malla', 'Placas'], armor: [0, 3, 7, 13, 20],
     // culturas (v1.96): los puntos de cultura que ganas cada turno se gastan en desbloquearlas y subirlas (6 niveles). lv = valor acumulado por nivel
@@ -580,7 +580,32 @@ const GAR = { air: 1.75, n: 4, free: 2, cap: 6, perPlayer: 3, step: 0.15, near: 
     BUILDINGS[id] = { n, e, civ: true, nw: true, max: 1, d: 'Maravilla nacional (solo una por imperio): ' + NWONDERS[id].txt + ' en todo tu país, y +4 de cultura y +2 de ciencia en esta ciudad.', cost: [{ cuero: 30, hueso: 25, hierro: 20 }] };
     BUILD_ORDER.push(id); const T = CIV.techs[tech]; T.fx.bld = (T.fx.bld || []).concat(id); }
   const wonderOf = id => WONDERS[id] || NWONDERS[id] || null;
-  const NATIONS = [
+  // ---- religiones (v2.2): la fe se acumula como la cultura; cada religión solo puede fundarla un jugador y se sube hasta el nivel 6 ----
+  const REL = {
+    sol: ['Culto del Sol', '☀️', 'Daño y vida de tus unidades', { dm: [.03, .06, .09, .12, .15, .18], hp: [.02, .04, .06, .08, .10, .12] }],
+    tierra: ['Culto de la Tierra', '🌱', 'Materiales y puntos de interés', { inc: [.05, .10, .15, .20, .25, .30], py: [.06, .12, .18, .24, .30, .36] }],
+    luna: ['Culto de la Luna', '🌙', 'Curación y cultura', { rg: [.015, .03, .045, .06, .075, .09], cul: [.04, .08, .12, .16, .20, .24] }],
+    sabiduria: ['Camino de la Sabiduría', '📿', 'Investigación', { scp: [.05, .10, .15, .20, .25, .30], sci: [0, 0, 1, 1, 1, 2] }],
+    ancestros: ['Culto a los Ancestros', '🕯️', 'Vida y coste de reclutar', { hp: [.04, .08, .12, .16, .20, .24], rc: [.03, .06, .09, .12, .15, .18] }],
+    tormenta: ['Dios de la Tormenta', '⚡', 'Daño y movimiento', { dm: [.04, .08, .12, .16, .20, .24], mv: [0, 0, 0, 1, 1, 1] }],
+    paz: ['Religión de la Paz', '🕊️', 'Alianzas y cultura', { al: [1, 1, 2, 2, 3, 3], cul: [.03, .06, .09, .12, .15, .18] }],
+    forja: ['Dios de la Forja', '🔨', 'Construcción y reclutamiento más baratos', { bc: [.04, .08, .12, .16, .20, .24], rc: [.03, .06, .09, .12, .15, .18] }],
+    mar: ['Dios del Mar', '🌊', 'Territorio y materiales', { tr: [0, 0, 1, 1, 1, 2], inc: [.03, .06, .09, .12, .15, .18] }],
+    muerte: ['Culto de la Muerte', '💀', 'Daño y regeneración', { dm: [.04, .08, .12, .16, .20, .24], rg: [.01, .02, .03, .04, .05, .06] }],
+    caza: ['Señor de la Caza', '🏹', 'Movimiento y puntos de interés', { mv: [0, 0, 1, 1, 1, 2], py: [.08, .16, .24, .32, .40, .48] }],
+    fuego: ['Llama Eterna', '🔥', 'Investigación y cultura', { scp: [.03, .06, .09, .12, .15, .18], cul: [.03, .06, .09, .12, .15, .18] }],
+  };
+  const REL_COST = [50, 110, 190, 300, 450, 650];
+  for (const id in REL) { const [n, e, d, lv] = REL[id]; REL[id] = { id, n, e, d, lv, txt: [0, 1, 2, 3, 4, 5].map(i => fxTxt(Object.fromEntries(Object.keys(lv).filter(k => lv[k][i]).map(k => [k, lv[k][i]])))) }; }
+  CIV.rel = { cost: REL_COST, list: REL, faith: { city: 1, cap: 2, templo: 1.5, santuario: 2.5, pop: 0.2, ruinas: 1, catedral: 3 } };
+  BUILDINGS.santuario = { n: 'Santuario', e: '⛩️', civ: true, max: 3, d: 'Solo en Civilización. +2,5 de fe por turno por nivel.', cost: [{ cuero: 6, hueso: 8 }, { cuero: 8, hueso: 10, hierro: 3 }, { cuero: 10, hueso: 12, hierro: 6 }] };
+  BUILD_ORDER.push('santuario'); CIV.techs.chamanismo.fx.bld = (CIV.techs.chamanismo.fx.bld || []).concat('santuario');
+  // v2.2.2: formato corto del mapa (rachas «letra + cantidad»; las letras nunca son dígitos). Se usa para terreno y visión en los snapshots
+const rleEnc = str => { const o = []; for (let i = 0; i < str.length;) { const c = str.charAt(i); let j = i + 1; while (j < str.length && str.charAt(j) === c) j++; o.push(c + (j - i)); i = j; } return o.join(''); };
+const rleDec = z => { const o = []; z.replace(/(\D)(\d+)/g, (m, c, n) => { o.push(c.repeat(+n)); return ''; }); return o.join(''); };
+const visEnc = v => rleEnc(v.replace(/0/g, 'a').replace(/1/g, 'b'));
+const visDec = z => rleDec(z).replace(/a/g, '0').replace(/b/g, '1');
+const NATIONS = [
     ['egipcios', 'Egipcios', '🏺', 'bc', 'cul'], ['persas', 'Persas', '👑', 'mv', 'inc'], ['griegos', 'Griegos', '🏛️', 'scp', 'cul'], ['romanos', 'Romanos', '🦅', 'rc', 'dm'],
     ['cartagineses', 'Cartagineses', '⚓', 'inc', 'tr'], ['mongoles', 'Mongoles', '🐎', 'mv', 'dm'], ['vikingos', 'Vikingos', '🛶', 'dm', 'hp'], ['aztecas', 'Aztecas', '☀️', 'dm', 'py'],
     ['incas', 'Incas', '🏔️', 'hp', 'inc'], ['mayas', 'Mayas', '🌽', 'scp', 'inc'], ['chinos', 'Chinos', '🐉', 'scp', 'rc'], ['japoneses', 'Japoneses', '🌸', 'dm', 'rg'],
@@ -631,6 +656,9 @@ const GAR = { air: 1.75, n: 4, free: 2, cap: 6, perPlayer: 3, step: 0.15, near: 
     mapSize:    { n: 'Tamaño del mapa', def: 'normal', o: { pequeno: 'Pequeño (partidas más rápidas)', normal: 'Normal', grande: 'Grande', enorme: 'Enorme (partidas muy largas)' } },
     cities:     { n: 'Ciudades neutrales (aldeas)', def: 'normal', o: { pocas: 'Pocas', normal: 'Normal', muchas: 'Muchas', abundantes: 'Abundantes' } },
     biome:      { n: 'Bioma', def: 'azar', o: { azar: 'Mixto (al azar)', bosque: 'Solo bosque', pradera: 'Solo pradera', desierto: 'Solo desierto' } },
+    worldMap:   { n: 'Mapa del mundo (solo Mundo abierto)', def: 'kersazamin', o: { kersazamin: 'Kersazamin: mundo vivo con 16 reinos, ciudades y soldados', azar: 'Mundo al azar (sin reinos)' } },
+    hostStart:  { n: 'Cómo empiezan los de la sala (solo Mundo abierto con mapa vivo)', def: 'grupo', o: { grupo: 'Con un grupo y capital propia', solo: 'Con una sola unidad (mercenario)' } },
+    wild:       { n: 'Bandidos y criaturas salvajes (solo Civilización)', def: 'normal', o: { no: 'Ninguno', poca: 'Pocos', normal: 'Normal', mucha: 'Muchos' } },
     fauna:      { n: 'Criaturas', def: 'normal', o: { pacifica: 'Más pacíficas', normal: 'Normal', agresiva: 'Más agresivas' } },
     bossRegen:  { n: 'Recuperación de los jefes', def: 'lenta', o: { lenta: 'Lenta (3% por turno)', normal: 'Normal (10% por turno, como las demás criaturas)', ninguna: 'Ninguna' } },
     botChat:    { n: 'Los bots hablan en el chat', def: 'si', o: { si: 'Sí', no: 'No' } },
@@ -990,7 +1018,7 @@ const GAR = { air: 1.75, n: 4, free: 2, cap: 6, perPlayer: 3, step: 0.15, near: 
   return {
     CIT, DEFS, GAR, LETGO, PATROL_MAX, WALL, SKILLS, SKILL_ORDER, MATS, MAT_ORDER, TIER_NAMES, WM, AM, KINDS, WEAPON_KINDS, GEAR_KINDS, SLOTS, SLOT_NAMES, PACK,
     recipe, scrapRefund, itemValue, MAX_TIER, ENCHANT_STEPS, MAX_FX, REFORGE_COST, SET_BONUS, armorSet, itemName, tierName, RARITY, AFFIX, WEAPON_FX, ARMOR_FX, affixText, upgradeCost, ENCHANT_COST,
-    ptSeed, sexSeed, sexOf, DESIGN, cleanDesign, BAR, NPC, ARENA, COL, WORLD, WAVES, LAB, SIEGE, CART, HERO, KING, BOSS_IDS, DUNGEON, TEAM_E, STORY, CONVERT, VAMP, SUMMON, WORLD_OPTS, NATIONS, natOf, WONDERS, NWONDERS, wonderOf, fxTxt, PRESETS, VICTORY, GEMS, GEM_IDS, GEM_LV, gemOf, gemFx, gemText, SOCKETS_BY_R, MAX_SOCKETS, SOCKET_STEPS, GEM_UP, CLASS_LV, SUB_LV, CLASSES, classMods, BUILDER, ROAD_COST, MAT_VAL, itemVal, INCOME, BUILDINGS, bMax, CHURCH, ANGEL, CITY_GUARD, BUILD_ORDER, BUILD_MAX, CIV, ORDERS,
+    ptSeed, sexSeed, sexOf, DESIGN, cleanDesign, BAR, NPC, ARENA, COL, WORLD, WAVES, LAB, SIEGE, CART, HERO, KING, BOSS_IDS, DUNGEON, TEAM_E, STORY, CONVERT, VAMP, SUMMON, WORLD_OPTS, NATIONS, natOf, REL, rleEnc, rleDec, visEnc, visDec, WONDERS, NWONDERS, wonderOf, fxTxt, PRESETS, VICTORY, GEMS, GEM_IDS, GEM_LV, gemOf, gemFx, gemText, SOCKETS_BY_R, MAX_SOCKETS, SOCKET_STEPS, GEM_UP, CLASS_LV, SUB_LV, CLASSES, classMods, BUILDER, ROAD_COST, MAT_VAL, itemVal, INCOME, BUILDINGS, bMax, CHURCH, ANGEL, CITY_GUARD, BUILD_ORDER, BUILD_MAX, CIV, ORDERS,
     SEASON_LEN, SEASONS, seasonIdx, DN, isNight, nightLeft, dayLeft, torchR, WEATHER, WEATHER_ORDER, TOURN, MERCH, ELITE_NAMES, SITES, PERS, BOT_LEVELS, PACTS, TERR, CREATURES, DIRS, cheb, reach,
   };
 });

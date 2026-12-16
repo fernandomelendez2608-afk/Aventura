@@ -116,7 +116,7 @@ function joined(c, g, p, token) {
 function pushState(c) {
   const ci = conns.get(c); if (!ci) return;
   const g = games.get(ci.code); if (!g) return;
-  send(c, { t: 's', s: E.snapshot(g, ci.pid) });
+  send(c, { t: 's', s: E.snapshot(g, ci.pid, undefined, true) });
 }
 function broadcast(g) {
   for (const [c, ci] of conns) if (ci.code === g.code && c.open) pushState(c);
@@ -314,7 +314,8 @@ function onMessage(c, text, ip) {
         return broadcast(g);
       }
       if (g.cfg.mode === 'mundo') { // mundo abierto: se entra cuando se quiera, con un lugar nuevo para nacer
-        const p = E.joinWorld(g, name, token);
+        if (g.map && g.map.dz && m.start !== 'solo' && m.start !== 'grupo') return send(c, { t: 'startpick', code: g.code, world: g.worldName || null }); // mundo vivo: elige grupo o mercenario
+        const p = E.joinWorld(g, name, token, { start: m.start === 'solo' ? 'solo' : 'grupo' });
         if (!p) return send(c, { t: 'err', m: 'El mundo está lleno o no hay un lugar libre para nacer' });
         bind(c, g, p); touchGame(g, true);
         joined(c, g, p, token);

@@ -58,7 +58,7 @@
   LS.handle = function (m) {
     const E = LS.E, out = [], reply = o => out.push(o);
     const g = bound && LS.games.get(bound.code), me = g && g.players[bound.pid];
-    const state = () => { if (g) reply({ t: 's', s: E.snapshot(g, bound.pid) }); };
+    const state = () => { if (g) reply({ t: 's', s: E.snapshot(g, bound.pid, undefined, true) }); };
     try {
       if (m.t === 'create') {
         const name = String(m.name || '').trim().slice(0, 14);
@@ -67,13 +67,13 @@
         let code; do code = 'L' + rnd(4); while (LS.games.has(code));
         const tok = token(), ng = E.createGame(code, name, tok);
         setLocal(ng); LS.games.set(code, ng); bound = { code, pid: 0, tok }; save(ng, true);
-        return [{ t: 'joined', code, token: tok, pid: 0, name: ng.players[0].name, vapid: null, local: true }, { t: 's', s: E.snapshot(ng, 0) }];
+        return [{ t: 'joined', code, token: tok, pid: 0, name: ng.players[0].name, vapid: null, local: true }, { t: 's', s: E.snapshot(ng, 0, undefined, true) }];
       }
       if (m.t === 'auth') {
         const ag = LS.games.get(String(m.code || '').toUpperCase().trim()), p = ag && ag.players.find(x => x.token && x.token === m.token);
         if (!p) return [{ t: 'authfail' }];
         bound = { code: ag.code, pid: p.id, tok: p.token };
-        return [{ t: 'joined', code: ag.code, token: p.token, pid: p.id, name: p.name, vapid: null, local: true }, { t: 's', s: E.snapshot(ag, p.id) }];
+        return [{ t: 'joined', code: ag.code, token: p.token, pid: p.id, name: p.name, vapid: null, local: true }, { t: 's', s: E.snapshot(ag, p.id, undefined, true) }];
       }
       if (m.t === 'leave') { LS.flush(); bound = null; return [{ t: 'left' }]; }
       if (m.t === 'mygames') {
