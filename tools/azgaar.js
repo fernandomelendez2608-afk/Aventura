@@ -35,10 +35,10 @@ const terrOf = (c, x, y) => {
   if (b === 6) return n > 0.58 ? 'f' : 'g';
   return 'g';
 };
-const t = new Array(W * H), st = new Array(W * H), cellAt = new Int32Array(W * H);
+const t = new Array(W * H), st = new Array(W * H), pv = new Array(W * H), cellAt = new Int32Array(W * H);
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
   const c = nearest((x + 0.5) * K, (y + 0.5) * K), k = y * W + x;
-  t[k] = terrOf(c, x, y); st[k] = c.h < 20 ? '-' : String.fromCharCode(65 + (c.state || 0)); cellAt[k] = c.i;
+  t[k] = terrOf(c, x, y); st[k] = c.h < 20 ? '-' : String.fromCharCode(65 + (c.state || 0)); cellAt[k] = c.i; pv[k] = c.h < 20 || !c.province ? '.' : String.fromCharCode(0x100 + c.province);
 }
 const tile = (mx, my) => [Math.max(1, Math.min(W - 2, Math.round(mx / K - 0.5))), Math.max(1, Math.min(H - 2, Math.round(my / K - 0.5)))];
 const land = (x, y) => 'gfhd'.includes(t[y * W + x]);
@@ -57,7 +57,7 @@ const markers = P.markers.map(m => { const [x, y] = tile(m.x, m.y); return { t: 
 const routes = P.routes.filter(r => r.group === 'roads' || r.group === 'trails').map(r => ({ g: r.group === 'roads' ? 1 : 0, pts: r.points.map(p => tile(p[0], p[1])) }));
 const cultures = P.cultures.filter(c => c && c.i).map(c => ({ i: c.i, n: c.name, base: c.base }));
 const stLayer = st.join('');
-const res = { name: d.info.mapName, seed: d.info.seed, w: W, h: H, scale: K, km: (d.settings.distanceScale || 3) * K, t: rleEnc(t.join('')), st: rleEnc(stLayer), states, provinces, burgs, markers, routes, cultures };
+const res = { name: d.info.mapName, seed: d.info.seed, w: W, h: H, scale: K, km: (d.settings.distanceScale || 3) * K, t: rleEnc(t.join('')), st: rleEnc(stLayer), pv: rleEnc(pv.join('')), states, provinces, burgs, markers, routes, cultures };
 fs.writeFileSync(out, JSON.stringify(res));
 const cnt = {}; for (const ch of t) cnt[ch] = (cnt[ch] || 0) + 1;
 console.log(`${d.info.mapName}: ${W}×${H} casillas (1 casilla ≈ ${(K * (d.settings.distanceScale || 3)).toFixed(1)} ${d.settings.distanceUnit}), ${burgs.length} ciudades, ${states.length} reinos, ${provinces.length} provincias, ${markers.length} marcadores, ${routes.length} rutas`);
