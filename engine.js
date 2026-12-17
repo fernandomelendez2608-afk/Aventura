@@ -633,7 +633,7 @@ function genWorld(g) {
   }
   for (const b of chosen) {
     const pop = b.p, stash = { cuero: ri(g, 2, 8), hueso: ri(g, 1, 6) }; if (pop > 3) stash.hierro = ri(g, 1, 6); if (pop > 10) stash.acero = ri(g, 1, 4);
-    const c = { id: g.nid++, x: b.x, y: b.y, owner: stP[b.s], name: b.n, cap: !!b.c, st: { m: stash, it: [] }, crafts: 0, bp: pop, ws: b.s };
+    const c = { id: g.nid++, x: b.x, y: b.y, owner: stP[b.s], name: b.n, cap: !!b.c, st: { m: stash, it: [] }, crafts: 0, bp: pop, ws: b.s, bi: b.i };
     const bl = {}; if (b.w || pop > 12) bl.muralla = pop > 25 || b.c ? 2 : 1; if (b.ci) bl.atalaya = 1; if (Object.keys(bl).length) c.b = bl;
     g.cities.push(c);
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const k = (c.y + dy) * w + c.x + dx; if (!dx && !dy) t[k] = 'g'; else if (t[k] === 'w' || t[k] === 'm') t[k] = 'g'; }
@@ -654,6 +654,7 @@ function genWorld(g) {
     const dz = new Array(w * h); for (let k = 0; k < w * h; k++) dz[k] = D[k] <= 9 ? '0' : D[k] <= 20 ? '1' : '2';
     g.map.dz = dz.join(''); g.map.st = WD.st;
   }
+  provInit(g);
   addDungeonBand(g);
   g.starts = [];
   const WP = ['espada', 'espada', 'lanza', 'hacha'];
@@ -703,9 +704,47 @@ function misGen(g, c) {
   base.rw = misReward(g, t, tier);
   return base;
 }
+// ---- Provincias, gobernadores e imperios (v2.6.0) ----
+const GOV = { every: 3, max: 6, empBonus: 1, minEmp: 3 };
+function provInit(g) {
+  const WD = loadWorld(g.cfg.worldMap); if (!WD || !WD.pv) return;
+  const pvs = WD._pvd || (WD._pvd = S.rleDec(WD.pv)), w = g.map.w; g.map.pv = WD.pv; g.provs = [];
+  for (const c of g.cities) { const k = c.y * w + c.x, ch = pvs.charCodeAt(k); c.pv = ch >= 0x100 ? ch - 0x100 : 0; }
+  for (const P of WD.provinces) {
+    const cs = g.cities.filter(c => c.pv === P.i && c.bp !== undefined); if (!cs.length) continue;
+    const seat = cs.find(c => c.bi === P.b) || cs.slice().sort((a, b) => (b.bp || 0) - (a.bp || 0))[0];
+    g.provs.push({ i: P.i, s: P.s, n: P.n, seat: seat.id, gv: null });
+  }
+}
+const provCities = (g, P) => g.cities.filter(c => c.pv === P.i);
+function govTick(g) {
+  if (!g.provs) return;
+  for (const P of g.provs) {
+    const seat = g.cities.find(c => c.id === P.seat); if (!seat) { P.gv = null; continue; }
+    const o = seat.owner !== null && g.players[seat.owner] && !g.players[seat.owner].ruler ? seat.owner : null;
+    if (o !== P.gv) {
+      if (P.gv !== null) ev(g, `👑 Dejas de gobernar la provincia ${P.n}.`, [P.gv], 'sys');
+      if (o !== null) ev(g, `👑 ¡Ahora gobiernas la provincia ${P.n}! Cobrarás tributo de sus ciudades cada ${GOV.every} turnos.`, [o], 'loot', true);
+      P.gv = o;
+    }
+    if (o === null || g.turn % GOV.every) continue;
+    const gd = guildOf(g, o), n = provCities(g, P).length, mat = ['cuero', 'hueso', 'hierro'][(g.turn / GOV.every | 0) % 3];
+    const amt = Math.min(GOV.max, n) + (gd && gd.emp ? GOV.empBonus : 0);
+    seat.st.m[mat] = (seat.st.m[mat] || 0) + amt;
+  }
+  for (const gd of g.guilds || []) if (gd.emp && govCount(g, gd) < GOV.minEmp - 1) { ev(g, `🏛️ El imperio ${gd.emp} se desmorona: ya gobierna muy pocas provincias.`, gd.m.slice(), 'dip', true); delete gd.emp; }
+}
+const govCount = (g, gd) => (g.provs || []).filter(P => P.gv !== null && gd.m.includes(P.gv)).length;
+function misRefund(g, m) { // el pago depositado vuelve a la ciudad que publicó el encargo
+  if (m.by === undefined || !m.esc) return;
+  const c = g.cities.find(x => x.id === m.city && x.owner === m.by) || g.cities.find(x => x.owner === m.by);
+  if (c) { for (const k in m.esc) c.st.m[k] = (c.st.m[k] || 0) + m.esc[k]; ev(g, `📜 Tu encargo en ${c.name} terminó sin cumplirse: te devuelven ${fmtMats(m.esc)}.`, [m.by], 'sys'); }
+  m.esc = null;
+}
 function misTick(g) {
   if (!misOn(g)) return;
   const M = g.mis;
+  for (const o of M.offers) if (o.exp <= g.turn) misRefund(g, o);
   M.offers = M.offers.filter(o => o.exp > g.turn);
   const towns = g.cities.filter(c => c.owner !== null && g.players[c.owner] && g.players[c.owner].ruler);
   for (let i = 0; i < 14 && M.offers.length < Math.min(MIS.cap, towns.length) && towns.length; i++) {
@@ -713,7 +752,7 @@ function misTick(g) {
     const o = misGen(g, c); if (o) M.offers.push(o);
   }
   for (const m of M.act.slice()) {
-    const p = g.players[m.o]; if (!p) { M.act.splice(M.act.indexOf(m), 1); continue; }
+    const p = g.players[m.o]; if (!p) { M.act.splice(M.act.indexOf(m), 1); misRefund(g, m); continue; }
     let done = false;
     const mine = g.units.filter(u => u.o === m.o && !isAux(u) && !u.dg);
     const near = (x, y) => mine.find(u => cheb(u, { x, y }) <= 1);
@@ -722,7 +761,7 @@ function misTick(g) {
     else if (m.t === 'explorar') done = !!near(m.mx, m.my);
     else if (m.t === 'caza') done = (m.prog || 0) >= m.n;
     if (done) { misDone(g, p, m); continue; }
-    if (g.turn > m.dl) { M.act.splice(M.act.indexOf(m), 1); ev(g, `📜 Misión caducada: ${misText(g, m)}.`, [m.o], 'sys'); }
+    if (g.turn > m.dl) { M.act.splice(M.act.indexOf(m), 1); ev(g, `📜 Misión caducada: ${misText(g, m)}.`, [m.o], 'sys'); misRefund(g, m); }
   }
 }
 function misDone(g, p, m) {
@@ -731,6 +770,11 @@ function misDone(g, p, m) {
   const tx = m.t === 'entrega' ? (g.cities.find(x => x.id === m.to) || {}).x : m.mx !== undefined ? m.mx : m.tx, ty = m.t === 'entrega' ? (g.cities.find(x => x.id === m.to) || {}).y : m.my !== undefined ? m.my : m.ty;
   const u = tx === undefined ? mine[0] : mine.slice().sort((a, b) => cheb(a, { x: tx, y: ty }) - cheb(b, { x: tx, y: ty }))[0];
   gainXp(g, u, m.rw.xp); giveLoot(g, u, Object.assign({}, m.rw.mats));
+  if (m.by !== undefined) { // encargo de un jugador: el pago sale de su depósito, sin reputación
+    m.esc = null; const bp = g.players[m.by];
+    ev(g, `📜 ¡Misión cumplida! ${misText(g, m)}. ${u.name}: +${m.rw.xp} de experiencia y ${fmtMats(m.rw.mats)} de parte de ${bp ? bp.name : 'un gobernador'}.`, [p.id], 'loot');
+    ev(g, `📜 ${p.name} cumplió tu encargo: ${misText(g, m)}.`, [m.by], 'sys'); touch(g); return;
+  }
   p.rep = p.rep || {}; p.rep[m.st] = Math.min(20, (p.rep[m.st] || 0) + m.rw.rep);
   const s = g.states.find(x => x.i === m.st);
   ev(g, `📜 ¡Misión cumplida! ${misText(g, m)}. ${u.name}: +${m.rw.xp} de experiencia y ${fmtMats(m.rw.mats)}. Reputación con ${s ? s.n : 'el reino'}: ${p.rep[m.st]}.`, [p.id], 'loot');
@@ -743,11 +787,27 @@ function misKill(g, u, c) { // una criatura agresiva cae cerca de la ciudad de u
 function misCmd(g, p, m) {
   if (!misOn(g)) return { err: 'Las misiones solo existen en el mundo vivo' };
   const M = g.mis;
-  if (m.op === 'drop') { const a = M.act.find(x => x.id === (m.id | 0) && x.o === p.id); if (!a) return { err: 'No tienes esa misión' }; M.act.splice(M.act.indexOf(a), 1); return { msg: 'Misión abandonada' }; }
+  if (m.op === 'drop') { const a = M.act.find(x => x.id === (m.id | 0) && x.o === p.id); if (!a) return { err: 'No tienes esa misión' }; M.act.splice(M.act.indexOf(a), 1); misRefund(g, a); return { msg: 'Misión abandonada' }; }
+  if (m.op === 'cancel') { const o = M.offers.find(x => x.id === (m.id | 0) && x.by === p.id); if (!o) return { err: 'No tienes ese encargo publicado (o ya lo aceptaron)' }; M.offers.splice(M.offers.indexOf(o), 1); misRefund(g, o); return { msg: 'Encargo retirado: el pago vuelve a tu ciudad' }; }
+  if (m.op === 'post') {
+    const c = g.cities.find(x => x.id === (m.c | 0) && x.owner === p.id); if (!c) return { err: 'Solo puedes publicar encargos en una ciudad tuya' };
+    if (M.offers.filter(x => x.by === p.id).length + M.act.filter(x => x.by === p.id).length >= 3) return { err: 'Ya tienes 3 encargos publicados' };
+    const t = m.ty || m.t; if (t !== 'caza' && t !== 'entrega') return { err: 'Solo puedes encargar caza o entregas' };
+    const pay = {}; let tot = 0; for (const k of Object.keys(m.mats || {})) { const n = Math.floor(+m.mats[k]); if (S.MATS[k] && n > 0) { pay[k] = Math.min(60, n); tot += pay[k]; } }
+    if (!tot) return { err: 'Indica qué pagas como recompensa' };
+    if (!canAfford(c.st.m, pay)) return { err: `En ${c.name} no hay materiales suficientes para pagar` };
+    const o = { id: g.nid++, city: c.id, st: c.ws || 0, t, tier: 1, exp: g.turn + MIS.exp, by: p.id, rw: { xp: Math.min(60, 10 + 3 * tot), mats: pay, rep: 0 } };
+    if (t === 'caza') { o.n = Math.max(1, Math.min(15, Math.floor(+m.n) || 3)); o.r = 14; }
+    else { const d = g.cities.find(x => x.id === (m.to | 0) && x.owner === p.id && x.id !== c.id); if (!d || cheb(d, c) < 6) return { err: 'Elige otra ciudad tuya, al menos a 6 casillas, como destino' }; o.to = d.id; o.dist = cheb(d, c); }
+    for (const k in pay) c.st.m[k] -= pay[k]; o.esc = Object.assign({}, pay);
+    M.offers.push(o); touch(g); return { msg: `Encargo publicado en ${c.name}: ${misText(g, o)}` };
+  }
   if (m.op !== 'acc') return { err: 'Orden de misión desconocida' };
   const o = M.offers.find(x => x.id === (m.id | 0)); if (!o) return { err: 'Esa misión ya no está en el tablón' };
   if (M.act.filter(x => x.o === p.id).length >= MIS.max) return { err: `Ya tienes ${MIS.max} misiones activas` };
   const c = g.cities.find(x => x.id === o.city); if (!c) return { err: 'Esa ciudad ya no existe' };
+  if (o.by === p.id) return { err: 'No puedes aceptar tu propio encargo' };
+  if (o.by !== undefined && c.owner !== o.by) { M.offers.splice(M.offers.indexOf(o), 1); misRefund(g, o); return { err: 'Esa ciudad cambió de dueño: el encargo se canceló' }; }
   if (!g.units.some(u => u.o === p.id && !isAux(u) && cheb(u, c) <= 2)) return { err: `Una de tus unidades debe estar junto a ${c.name} para aceptar` };
   const a = Object.assign({}, o, { o: p.id, act: 1, at: g.turn, prog: 0 });
   a.dl = g.turn + (o.t === 'caza' ? 60 : o.t === 'bandidos' ? 50 : Math.ceil((o.dist || 20) * 0.8) + 14);
@@ -771,8 +831,8 @@ function misInfo(g, pid) {
   const p = g.players[pid], mine = g.units.filter(u => u.o === pid && !isAux(u));
   const nearC = g.cities.filter(c => mine.some(u => cheb(u, c) <= 2));
   const st = id => { const s = g.states.find(x => x.i === id); return s ? s.n : ''; };
-  const fmt = m => ({ id: m.id, t: m.t, tier: m.tier, city: m.city, cn: (g.cities.find(x => x.id === m.city) || {}).name, sn: st(m.st), txt: misText(g, m), rw: m.rw, left: (m.act ? m.dl : m.exp) - g.turn, tx: m.t === 'entrega' ? (g.cities.find(x => x.id === m.to) || {}).x : m.mx !== undefined ? m.mx : m.tx, ty: m.t === 'entrega' ? (g.cities.find(x => x.id === m.to) || {}).y : m.my !== undefined ? m.my : m.ty });
-  return { act: g.mis.act.filter(m => m.o === pid).map(fmt), board: g.mis.offers.filter(o => nearC.some(c => c.id === o.city)).map(fmt), rep: Object.keys((p && p.rep) || {}).map(k => ({ st: +k, n: st(+k), v: p.rep[k] })), max: MIS.max };
+  const fmt = m => ({ id: m.id, t: m.t, tier: m.tier, city: m.city, cn: (g.cities.find(x => x.id === m.city) || {}).name, sn: st(m.st), txt: misText(g, m), rw: m.rw, by: m.by !== undefined ? (g.players[m.by] || {}).name : undefined, mine: m.by === pid ? 1 : undefined, left: (m.act ? m.dl : m.exp) - g.turn, tx: m.t === 'entrega' ? (g.cities.find(x => x.id === m.to) || {}).x : m.mx !== undefined ? m.mx : m.tx, ty: m.t === 'entrega' ? (g.cities.find(x => x.id === m.to) || {}).y : m.my !== undefined ? m.my : m.ty });
+  return { pub: g.mis.offers.filter(o => o.by === pid).map(fmt).concat(g.mis.act.filter(m => m.by === pid).map(m => Object.assign(fmt(m), { taken: (g.players[m.o] || {}).name }))), act: g.mis.act.filter(m => m.o === pid).map(fmt), board: g.mis.offers.filter(o => nearC.some(c => c.id === o.city)).map(fmt), rep: Object.keys((p && p.rep) || {}).map(k => ({ st: +k, n: st(+k), v: p.rep[k] })), max: MIS.max };
 }
 function rulerTurn(g, p) { // los reyes bot solo defienden: sus guarniciones atacan lo que se acerca a sus ciudades y luego vuelven a casa
   const mine = g.units.filter(u => u.o === p.id && !isAux(u)); if (!mine.length) return;
@@ -1721,6 +1781,15 @@ function doGuild(g, p, m) {
       return { msg: `Ahora eres del gremio [${t.tag}] ${t.n}` };
     }
     case 'decline': { const t = g.guilds.find(x => x.id === (m.id | 0)); if (t) t.inv = t.inv.filter(x => x !== p.id); return { msg: 'Invitación rechazada' }; }
+    case 'empire': {
+      if (!gd || gd.lead !== p.id) return 'Solo el líder del gremio puede proclamar un imperio';
+      if (gd.emp) return 'Ya sois el imperio ' + gd.emp;
+      const nm = clean(m.n, 24); if (nm.length < 3) return 'El imperio necesita un nombre de al menos 3 letras';
+      if (govCount(g, gd) < GOV.minEmp) return `Para proclamar un imperio, el gremio debe gobernar ${GOV.minEmp} provincias (ahora ${govCount(g, gd)})`;
+      if (g.guilds.some(x => x.emp && x.emp.toLowerCase() === nm.toLowerCase())) return 'Ya existe un imperio con ese nombre';
+      gd.emp = nm; touch(g); guildSay(g, gd, `🏛️ ¡${p.name} proclama el imperio ${nm}! Sus gobernadores cobran +${GOV.empBonus} de tributo.`);
+      return { msg: `Imperio ${nm} proclamado` };
+    }
     case 'leave': { if (!gd) return 'No tienes gremio'; leaveGuild(g, gd, p, false); touch(g); return { msg: 'Has dejado el gremio' }; }
     case 'kick': {
       if (!gd || gd.lead !== p.id) return 'Solo el líder puede expulsar';
@@ -3826,7 +3895,7 @@ function advanceTurn(g) {
   try { labTick(g); } catch (e) { console.error('lab error', e); }
   try { if (g.cfg.mode === 'civ') civTick(g); } catch (e) { console.error('civ error', e); }
   try { colTick(g); } catch (e) { console.error('coliseo error', e); }
-  if (g.cfg.mode === 'mundo') { try { decayTick(g); respawnTick(g); wbTick(g); misTick(g); } catch (e) { console.error('world error', e); } }
+  if (g.cfg.mode === 'mundo') { try { decayTick(g); respawnTick(g); wbTick(g); misTick(g); govTick(g); } catch (e) { console.error('world error', e); } }
   if (checkEnd(g)) { g.dirty = true; return; }
   g.turn++;
   recordHist(g);
@@ -5975,7 +6044,8 @@ function snapshot(g, pid, now, packed) {
     const gd = guildOf(g, pid), wb = g.creatures.find(c => c.wb);
     base.prot = protLeft(g, pid);
     base.mis = misInfo(g, pid);
-    base.gd = gd ? { id: gd.id, n: gd.n, tag: gd.tag, lead: gd.lead, m: gd.m.slice(), inv: gd.lead === pid ? gd.inv.slice() : [] } : null;
+    if (g.provs) { base.prov = g.provs.map(P => { const c = g.cities.find(x => x.id === P.seat), gd = P.gv !== null ? guildOf(g, P.gv) : null; return { i: P.i, n: P.n, s: P.s, seat: P.seat, sx: c ? c.x : 0, sy: c ? c.y : 0, sn: c ? c.name : '', gv: P.gv, em: gd && gd.emp ? gd.emp : undefined, nc: provCities(g, P).length }; }); }
+    base.gd = gd ? { id: gd.id, n: gd.n, tag: gd.tag, emp: gd.emp, gov: govCount(g, gd), lead: gd.lead, m: gd.m.slice(), inv: gd.lead === pid ? gd.inv.slice() : [] } : null;
     base.ginv = (g.guilds || []).filter(x => x.inv.includes(pid)).map(x => ({ id: x.id, n: x.n, tag: x.tag, by: x.lead }));
     base.guilds = (g.guilds || []).map(x => ({ id: x.id, n: x.n, tag: x.tag, size: x.m.length, pts: x.m.reduce((a, id) => a + score(g, g.players[id]), 0) }));
     base.wb = wb ? { id: wb.id, t: wb.t, lv: wb.lv, hp: wb.hp, mhp: cstats(wb, g).mhp, x: wb.x, y: wb.y, left: Math.max(0, wb.wbEnd - g.turn) } : (g.wb ? { next: Math.max(0, g.wb.next - g.turn) } : null);
@@ -6060,7 +6130,7 @@ function deserialize(s) {
   if (g.cfg && g.cfg.hero === undefined) g.cfg.hero = 'no';
   if (g.cfg && g.cfg.botChat === undefined) g.cfg.botChat = 'no';
   g.rd = g.rd || {}; g.nets = g.nets || {};
-  g.dip = g.dip || {}; if (g.map && g.map.dz && !g.mis) g.mis = { offers: [], act: [] }; g.props = g.props || []; g.trades = g.trades || []; g.brk = g.brk || {}; g.sites = g.sites || []; if (g.cfg && g.cfg.mode === 'civ') g.pois = g.pois || []; g.graves = g.graves || [];
+  g.dip = g.dip || {}; if (g.map && g.map.dz && !g.provs) { try { provInit(g); } catch (e) { console.error("provInit", e.message); } } if (g.map && g.map.dz && !g.mis) g.mis = { offers: [], act: [] }; g.props = g.props || []; g.trades = g.trades || []; g.brk = g.brk || {}; g.sites = g.sites || []; if (g.cfg && g.cfg.mode === 'civ') g.pois = g.pois || []; g.graves = g.graves || [];
   if (g.cfg) g.cfg.botLevel = g.cfg.botLevel || 'normal';
   if (g.cfg) for (const k of Object.keys(S.WORLD_OPTS)) if (g.cfg[k] === undefined) g.cfg[k] = S.WORLD_OPTS[k].def;
   if (!g.ratio) g.ratio = g.map ? Math.max(0.5, (g.map.w * g.map.w) / Math.pow(Math.max(28, Math.min(52, 22 + g.players.length * 3)), 2)) : 1;

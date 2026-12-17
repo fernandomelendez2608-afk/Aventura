@@ -211,6 +211,7 @@ body.sheetopen #nav{display:none} /* con una hoja abierta no tapan los botones +
     </div>
     <div class="card"><h3>⚔️ Duelo <small class="dim">(prototipo)</small></h3>
       <p class="hint" style="margin-top:0">Un solo héroe en tiempo real contra oleadas de enemigos. Se juega solo y sin conexión, sin partida ni amigos.</p>
+      <a class="btn block gold" href="/coliseo" style="text-align:center;text-decoration:none">🏟️ Coliseo en vivo (multijugador)</a>
       <a class="btn block" href="/duelo" style="text-align:center;text-decoration:none">Jugar al Duelo</a>
     </div>
     <div class="card hidden" id="hSlots"><h3 id="hSlotT">Partida en curso</h3>
@@ -434,12 +435,13 @@ function onMsg(m) {
     vapidKey = m.vapid || null; $('hSlots').classList.add('hidden'); pendingJoin = null; lastSeenTurn = -1; syncPush(); renderPushBar();
   } else if (m.t === 's') {
     if (!cur) return;
-    S = m.s; if (S.pk) { S.terr = SH.rleDec(S.terr); S.vis = SH.visDec(S.vis); S.pk = 0; } skew = S.now - Date.now(); onState();
+    S = m.s; if (S.pk) { S.terr = SH.rleDec(S.terr); S.vis = SH.visDec(S.vis); S.pk = 0; } if (S.prov && !(LAY && LAY.code === S.code) && layReq !== S.code) { layReq = S.code; send({ t: 'layers' }); } skew = S.now - Date.now(); onState();
   } else if (m.t === 'err') {
     toast(m.m, true); $('hErr').textContent = m.m; $('lErr').textContent = m.m;
   } else if (m.t === 'msg') toast(m.m);
   else if (m.t === 'slots') showSlots(m.slots, m.code);
   else if (m.t === 'startpick') showStartPick(m.code, m.world);
+  else if (m.t === 'layers') { LAY = { code: m.code, st: SH.rleDec(m.st), pv: SH.rleDec(m.pv), key: '', ov: null }; dirty = true; }
   else if (m.t === 'mygames') { gSkew = m.now - Date.now(); for (const k of Object.keys(gInfo)) if (!!isLocalCode(k) === !!m.local) delete gInfo[k]; for (const g of m.games) gInfo[g.code] = g; if (!$('home').classList.contains('hidden')) renderSaved(); }
   else if (m.t === 'acc') onAcc(m);
   else if (m.t === 'gc') onGc(m);
@@ -562,6 +564,7 @@ function applyOptFilter() {
 }
 $('lOptTog').onclick = () => { optAll = !optAll; try { localStorage.setItem('ada_optall', optAll ? '1' : '0'); } catch (e) {} applyOptFilter(); };
 
+$('sheet').addEventListener('change', e => { const f = e.target.closest('[data-pf]'); if (f && sheet && sheet.pf) { sheet.pf[f.dataset.pf] = f.value; renderSheet(); } });
 { const wm = $('w_mode'); if (wm) wm.addEventListener('change', () => { if (wm.value === 'mundo' && $('lTurn').value === '4') $('lTurn').value = '1'; }); } // el mundo abierto funciona mejor con turnos de 1 hora
 const sendCfg = () => { const m = { t: 'lobby', a: 'cfg', turnHours: +$('lTurn').value, maxTurns: +$('lMax').value, idleTurns: +$('lIdle').value, botLevel: $('lLevel').value }; for (const k in SH.WORLD_OPTS) m[k] = $('w_' + k).value; send(m); };
 for (const id of ['lTurn', 'lMax', 'lIdle', 'lLevel']) $(id).onchange = sendCfg;
@@ -1771,17 +1774,42 @@ function playersSheet() {
 /* ---------- mundo abierto fase 2: gremio, ranking, jefe mundial y regiones ---------- */
 const regionAt = (x, y) => { const m = (S.w - 1) / 2, f = Math.max(Math.abs(x - m), Math.abs(y - m)) / m, R = SH.WORLD.regions; for (let i = 0; i < R.length; i++) if (f <= R[i].to) return i; return R.length - 1; };
 function worldSheet() {
-  const tabs = (S.mis ? [['mis', '📜 Misiones' + (S.mis.act.length ? ' (' + S.mis.act.length + ')' : '')]] : []).concat([['guild', '🏰 Gremio'], ['rank', '🏆 Ranking'], ['boss', '🌋 Jefe mundial']]);
+  const tabs = (S.mis ? [['mis', '📜 Misiones' + (S.mis.act.length ? ' (' + S.mis.act.length + ')' : '')]] : []).concat((S.prov ? [['prov', '🗺️ Provincias']] : []).concat([['guild', '🏰 Gremio'], ['rank', '🏆 Ranking'], ['boss', '🌋 Jefe mundial']]));
   let h = hd('🌍 Mundo abierto') + `<div class="tabs">${tabs.map(t => `<button class="tab ${sheet.tab === t[0] ? 'on' : ''}" data-ui="tab:${t[0]}">${t[1]}</button>`).join('')}</div>`;
   const pn = id => { const p = S.players[id]; return p ? (p.gt ? '[' + esc(p.gt) + '] ' : '') + esc(p.name) : '—'; };
   if (S.prot) h += `<div class="card"><b>🛡️ Protección de novato: ${S.prot} turnos</b><div class="hint">Nadie puede atacarte ni conquistar tus ciudades, pero tú tampoco puedes atacar a otros jugadores.</div><button class="btn sm red" data-ui="endprot">Terminar protección</button></div>`;
   if (sheet.tab === 'mis' && S.mis) {
     const M = S.mis, TE = { caza: '🏹', bandidos: '🥷', entrega: '✉️', explorar: '🧭' };
-    const card = (m, act) => `<div class="line" style="flex-wrap:wrap"><div class="g"><b>${TE[m.t] || '📜'} ${esc(m.cn || '')}</b> <span class="dim">· ${esc(m.sn)} · ${'⭐'.repeat(m.tier)}</span><div class="hint" style="margin:2px 0">${esc(m.txt)}</div><div class="hint" style="margin:0">🎁 ${m.rw.xp} XP · ${Object.keys(m.rw.mats).map(k => m.rw.mats[k] + ' ' + (SH.MATS[k] ? SH.MATS[k].n.toLowerCase() : k)).join(', ')} · reputación +${m.rw.rep} · ${act ? 'te quedan' : 'caduca en'} ${Math.max(0, m.left)} turnos</div></div><div>${act ? `${m.tx !== undefined ? `<button class="btn sm" data-ui="gotocart" data-x="${m.tx}" data-y="${m.ty}">📍</button> ` : ''}<button class="btn sm red" data-c='${jattr({ a: 'mis', op: 'drop', id: m.id })}'>Abandonar</button>` : `<button class="btn sm gold" ${M.act.length >= M.max ? 'disabled' : ''} data-c='${jattr({ a: 'mis', op: 'acc', id: m.id })}'>Aceptar</button>`}</div></div>`;
+    const card = (m, act) => `<div class="line" style="flex-wrap:wrap"><div class="g"><b>${TE[m.t] || '📜'} ${esc(m.cn || '')}</b> <span class="dim">· ${esc(m.sn)}${m.by ? ' · 👤 ' + esc(m.by) : ' · ' + '⭐'.repeat(m.tier)}</span><div class="hint" style="margin:2px 0">${esc(m.txt)}</div><div class="hint" style="margin:0">🎁 ${m.rw.xp} XP · ${Object.keys(m.rw.mats).map(k => m.rw.mats[k] + ' ' + (SH.MATS[k] ? SH.MATS[k].n.toLowerCase() : k)).join(', ')} ${m.by ? '' : ' · reputación +' + m.rw.rep} · ${act ? 'te quedan' : 'caduca en'} ${Math.max(0, m.left)} turnos</div></div><div>${act ? `${m.tx !== undefined ? `<button class="btn sm" data-ui="gotocart" data-x="${m.tx}" data-y="${m.ty}">📍</button> ` : ''}<button class="btn sm red" data-c='${jattr({ a: 'mis', op: 'drop', id: m.id })}'>Abandonar</button>` : `<button class="btn sm gold" ${M.act.length >= M.max ? 'disabled' : ''} data-c='${jattr({ a: 'mis', op: 'acc', id: m.id })}'>Aceptar</button>`}</div></div>`;
     h += `<p class="hint">Los reyes encargan trabajos en sus ciudades. Para ver el tablón de una ciudad, pon una unidad junto a ella. Puedes llevar hasta ${M.max} misiones a la vez. Con reputación 6 o más, un rey acepta ser tu aliado.</p>`;
     h += `<h3 class="hint">Tus misiones (${M.act.length}/${M.max})</h3>` + (M.act.length ? M.act.map(m => card(m, true)).join('') : '<p class="hint">Ninguna todavía.</p>');
     h += `<h3 class="hint" style="margin-top:12px">Tablón de la ciudad cercana</h3>` + (M.board.length ? M.board.map(m => card(m, false)).join('') : '<p class="hint">No hay encargos a tu alcance: acércate a una ciudad de un reino con una de tus unidades.</p>');
+
+    const mine = S.cities.filter(c => c.o === S.you);
+    if (mine.length) {
+      const pf = sheet.pf = sheet.pf || { c: mine[0].id, t: 'caza', n: 3, to: 0, k: 'hierro', q: 5 };
+      if (!mine.some(c => c.id === pf.c)) pf.c = mine[0].id;
+      const oth = mine.filter(c => c.id !== pf.c);
+      if (!oth.some(c => c.id === pf.to)) pf.to = oth.length ? oth[0].id : 0;
+      const sel = (key, opts) => `<select data-pf="${key}">${opts.map(o => `<option value="${o[0]}" ${String(pf[key]) === String(o[0]) ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select>`;
+      h += `<h3 class="hint" style="margin-top:12px">📢 Publicar un encargo</h3><div class="card"><p class="hint">Ofrece una misión a otros jugadores. El pago sale ya del almacén de la ciudad y queda guardado: si nadie la cumple, te lo devuelven.</p>`
+        + `<div class="line"><div class="g">Ciudad</div>${sel('c', mine.map(c => [c.id, c.name || ('Ciudad ' + c.id)]))}</div>`
+        + `<div class="line"><div class="g">Tipo</div>${sel('t', [['caza', '🏹 Cazar criaturas'], ['entrega', '✉️ Entrega a otra ciudad tuya']])}</div>`
+        + (pf.t === 'caza' ? `<div class="line"><div class="g">Cuántas criaturas</div><input type="number" data-pf="n" min="1" max="15" value="${pf.n}" style="width:70px"></div>`
+          : `<div class="line"><div class="g">Destino</div>${oth.length ? sel('to', oth.map(c => [c.id, c.name || ('Ciudad ' + c.id)])) : '<span class="dim">necesitas otra ciudad</span>'}</div>`)
+        + `<div class="line"><div class="g">Pago</div>${sel('k', SH.MAT_ORDER.filter(k => !SH.MATS[k].gem).map(k => [k, SH.MATS[k].e + ' ' + SH.MATS[k].n]))}<input type="number" data-pf="q" min="1" max="60" value="${pf.q}" style="width:70px"></div>`
+        + `<button class="btn gold block" data-ui="mispost">Publicar encargo</button></div>`;
+    }
+    if (M.pub && M.pub.length) h += `<h3 class="hint" style="margin-top:12px">Tus encargos publicados (${M.pub.length}/3)</h3>` + M.pub.map(m => `<div class="line" style="flex-wrap:wrap"><div class="g"><b>${esc(m.cn || '')}</b><div class="hint" style="margin:2px 0">${esc(m.txt)}</div><div class="hint" style="margin:0">🎁 ${Object.keys(m.rw.mats).map(k => m.rw.mats[k] + ' ' + (SH.MATS[k] ? SH.MATS[k].n.toLowerCase() : k)).join(', ')} · ${m.taken ? '🏃 lo hace ' + esc(m.taken) : 'sin aceptar · caduca en ' + Math.max(0, m.left) + ' turnos'}</div></div>${m.taken ? '' : `<button class="btn sm red" data-c='${jattr({ a: 'mis', op: 'cancel', id: m.id })}'>Retirar</button>`}</div>`).join('');
     if (M.rep.length) h += `<h3 class="hint" style="margin-top:12px">Reputación</h3>` + M.rep.map(r => `<div class="line"><div class="g"><b>${esc(r.n)}</b></div><b>${r.v}${r.v >= 6 ? ' 🤝' : ''}</b></div>`).join('');
+  } else if (sheet.tab === 'prov' && S.prov) {
+    const P = S.prov, mineP = P.filter(q => q.gv === S.you), pts = S.mine.map(u => [u.x, u.y]).concat(S.cities.filter(c => c.o === S.you).map(c => [c.x, c.y]));
+    const dist = q => pts.length ? Math.min(...pts.map(p => Math.max(Math.abs(p[0] - q.sx), Math.abs(p[1] - q.sy)))) : 0;
+    const line = q => `<div class="line"><div class="g"><b>${esc(q.n)}</b> <span class="dim">· capital ${esc(q.sn)} · ${q.nc} ciudad${q.nc === 1 ? '' : 'es'}</span><div class="hint" style="margin:0">${q.gv !== null && S.players[q.gv] ? '👑 ' + esc(S.players[q.gv].name) + (q.em ? ' · 🏛️ ' + esc(q.em) : '') : 'Gobierna un reino (bot)'}</div></div><button class="btn sm" data-ui="gotocart" data-x="${q.sx}" data-y="${q.sy}">📍</button></div>`;
+    h += `<p class="hint">Una provincia la gobierna quien posee su ciudad capital. El gobernador cobra tributo en su almacén cada ${SH.GOV ? SH.GOV.every : 3} turnos (más con más ciudades en la provincia). Las provincias gobernadas por jugadores se pintan con su color; la línea dorada es la frontera de un reino.</p>`;
+    h += `<h3 class="hint">Tus provincias (${mineP.length})</h3>` + (mineP.length ? mineP.map(line).join('') : '<p class="hint">Ninguna aún: conquista o funda… la capital de una provincia para gobernarla.</p>');
+    const oth = P.filter(q => q.gv !== null && q.gv !== S.you); if (oth.length) h += `<h3 class="hint" style="margin-top:12px">Gobernadas por otros jugadores</h3>` + oth.slice(0, 20).map(line).join('');
+    h += `<h3 class="hint" style="margin-top:12px">Provincias cerca de ti</h3>` + P.filter(q => q.gv === null).sort((a, b) => dist(a) - dist(b)).slice(0, 8).map(line).join('');
   } else if (sheet.tab === 'guild') {
     const gd = S.gd;
     if (gd) {
@@ -1789,6 +1817,8 @@ function worldSheet() {
       h += gd.m.map(id => { const p = S.players[id]; return `<div class="line"><span class="sw" style="background:${p.color}"></span><div class="g"><b>${esc(p.name)}</b> ${id === gd.lead ? '👑' : ''}${id === S.you ? '<span class="tag">tú</span>' : ''}<div class="hint" style="margin:0">${p.units} unidades · ${p.cities} ciudades · ${p.score} pts</div></div>${gd.lead === S.you && id !== S.you ? `<button class="btn sm red" data-ui="gkick:${id}">Expulsar</button>` : ''}</div>`; }).join('');
       if (gd.lead === S.you && gd.m.length < SH.WORLD.guild.max) { const cand = S.players.filter(p => p.id !== S.you && !p.bot && p.alive && !p.gt && !(gd.inv || []).includes(p.id));
         h += `<h3 class="hint">Invitar</h3>` + (gd.inv && gd.inv.length ? `<p class="hint">Pendientes: ${gd.inv.map(pn).join(', ')}</p>` : '') + (cand.length ? cand.slice(0, 30).map(p => `<button class="chip btnlike" data-c='${jattr({ a: 'guild', d: 'invite', to: p.id })}'>${esc(p.name)}</button>`).join('') : '<p class="dim">No hay jugadores libres para invitar.</p>'); }
+      if (gd.emp) h += `<div class="card"><b>🏛️ Imperio ${esc(gd.emp)}</b><div class="hint">Gobernáis ${gd.gov} provincias. Cada gobernador del imperio cobra +1 de tributo.</div></div>`;
+      else if (gd.lead === S.you) h += `<div class="card"><b>🏛️ Proclamar un imperio</b><div class="hint">Requiere que los miembros del gremio gobiernen 3 provincias (ahora ${gd.gov}).</div><button class="btn gold block" ${gd.gov >= 3 ? '' : 'disabled'} data-ui="empire">Proclamar</button></div>`;
       h += `<div style="margin-top:12px"><button class="btn sm red" data-ui="gleave">Dejar el gremio</button></div>`;
     } else {
       if (S.ginv && S.ginv.length) h += `<h3 class="hint">Invitaciones</h3>` + S.ginv.map(i => `<div class="line"><div class="g"><b>[${esc(i.tag)}] ${esc(i.n)}</b><div class="hint" style="margin:0">Líder: ${pn(i.by)}</div></div><button class="btn sm gold" data-c='${jattr({ a: 'guild', d: 'accept', id: i.id })}'>Aceptar</button><button class="btn sm" data-c='${jattr({ a: 'guild', d: 'decline', id: i.id })}'>Rechazar</button></div>`).join('');
@@ -2031,6 +2061,8 @@ $('sheet').addEventListener('click', e => {
   else if (k === 'players') openSheet('players');
   else if (k === 'auto') openSheet('auto');
   else if (k === 'mo') { const bt = $(v); if (!bt) return; if (v === 'nSnd') { bt.click(); renderSheet(); } else { closeSheet(); bt.click(); } }
+  else if (k === 'empire') { const nm = prompt('Nombre del imperio (3-24 letras):', ''); if (nm === null || !nm.trim()) return; act({ a: 'guild', d: 'empire', n: nm.trim() }); }
+  else if (k === 'mispost') { const pf = sheet.pf; if (!pf) return; act({ a: 'mis', op: 'post', c: +pf.c, ty: pf.t, n: +pf.n, to: +pf.to, mats: { [pf.k]: +pf.q } }); }
   else if (k === 'gotocart') { closeSheet(); centerOn(+b.dataset.x, +b.dataset.y); }
   else if (k === 'design') { const u = S.mine.find(x => x.id === +v); if (!u) return; HD = JSON.parse(JSON.stringify(u.hd || Object.assign(ptTraits(u.pt || SH.ptSeed(u.id * 7 + 3), u.sx), { sx: u.sx === 'F' ? 'F' : 'M' }))); openSheet('design', { du: u.id }); }
   else if (k === 'rename') { const u = S.mine.find(x => x.id === selId); if (!u) return; const nm = prompt('Nuevo nombre para esta unidad (máx. 16 letras):', u.name); if (nm !== null && nm.trim()) send({ t: 'cmd', a: 'rename', u: u.id, name: nm }); }
@@ -2493,6 +2525,38 @@ function tcGet(fr) { // devuelve {c, fog} (un solo lienzo), {chunked} (por trozo
   if (TC.vis !== S.vis || !TC.fog) { TC.vis = S.vis; TC.fog = tcFog(); }
   return { c: TC.cv[fr], fog: TC.fog };
 }
+let LAY = null, layReq = null;
+function provGovMap() { const m = {}; for (const P of S.prov || []) if (P.gv !== null && S.players[P.gv]) m[P.i] = S.players[P.gv].color; return m; }
+function bordOverlay() { // capa de fronteras para el zoom lejano: 2 px por casilla, se rehace cada turno
+  const w = S.w, h = S.h0 || S.h, gm = provGovMap(), key = S.turn + '|' + JSON.stringify(gm);
+  if (LAY.ov && LAY.key === key) return LAY.ov;
+  const cv = LAY.ov || document.createElement('canvas'); cv.width = w * 2; cv.height = h * 2; const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height);
+  const pv = k => LAY.pv.charCodeAt(k) - 0x100, st = k => LAY.st.charAt(k);
+  for (let y = 0; y < h; y++) for (let xx = 0; xx < w; xx++) {
+    const k = y * w + xx; if (S.terr[k] === '?' || st(k) === '-') continue;
+    const p = pv(k); if (gm[p]) { x.fillStyle = gm[p] + '40'; x.fillRect(xx * 2, y * 2, 2, 2); }
+    if (xx + 1 < w) { const k2 = k + 1; if (st(k2) !== '-' && S.terr[k2] !== '?') { if (st(k2) !== st(k)) { x.fillStyle = 'rgba(255,230,160,.9)'; x.fillRect(xx * 2 + 1, y * 2, 1, 2); } else if (pv(k2) !== p) { x.fillStyle = 'rgba(255,255,255,.28)'; x.fillRect(xx * 2 + 1, y * 2, 1, 2); } } }
+    if (y + 1 < h) { const k2 = k + w; if (st(k2) !== '-' && S.terr[k2] !== '?') { if (st(k2) !== st(k)) { x.fillStyle = 'rgba(255,230,160,.9)'; x.fillRect(xx * 2, y * 2 + 1, 2, 1); } else if (pv(k2) !== p) { x.fillStyle = 'rgba(255,255,255,.28)'; x.fillRect(xx * 2, y * 2 + 1, 2, 1); } } }
+  }
+  LAY.ov = cv; LAY.key = key; return cv;
+}
+function drawBorders(ox, oy, z, x0, x1, y0, y1) {
+  if (!LAY || LAY.code !== S.code || S.h0 === undefined && !S.prov) return;
+  if (z < 9) { const cv = bordOverlay(); ctx.imageSmoothingEnabled = false; ctx.drawImage(cv, 0, 0, cv.width, cv.height, ox, oy, S.w * z, cv.height / 2 * z); return; }
+  const w = S.w, h = S.h0 || S.h, gm = provGovMap(); ctx.lineCap = 'butt';
+  const st = k => LAY.st.charAt(k), pv = k => LAY.pv.charCodeAt(k) - 0x100, seen = k => S.terr[k] !== '?' && st(k) !== '-';
+  for (let y = y0; y <= Math.min(y1, h - 1); y++) for (let x = x0; x <= x1; x++) {
+    const k = y * w + x; if (!seen(k)) continue; const p = pv(k), X = ox + x * z, Y = oy + y * z;
+    if (gm[p]) { ctx.fillStyle = gm[p] + '33'; ctx.fillRect(X, Y, z + .5, z + .5); }
+    for (const [dx, dy] of [[1, 0], [0, 1]]) {
+      const xx = x + dx, yy = y + dy; if (xx >= w || yy >= h) continue; const k2 = yy * w + xx; if (!seen(k2)) continue;
+      const ds = st(k2) !== st(k), dp = pv(k2) !== p; if (!ds && !dp) continue;
+      ctx.strokeStyle = ds ? 'rgba(255,230,160,.95)' : 'rgba(255,255,255,.4)'; ctx.lineWidth = ds ? Math.max(2, z / 8) : 1; ctx.beginPath();
+      if (dx) { ctx.moveTo(X + z, Y); ctx.lineTo(X + z, Y + z); } else { ctx.moveTo(X, Y + z); ctx.lineTo(X + z, Y + z); }
+      ctx.stroke();
+    }
+  }
+}
 function draw() {
   if (!S || S.status === 'lobby') return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#0a0c11'; ctx.fillRect(0, 0, W, H);
@@ -2566,6 +2630,7 @@ function draw() {
       ctx.globalAlpha = q.imp ? 1 : .6; emoji(R.e, cx, cy, z * .5); ctx.globalAlpha = 1; if (!q.imp && q.o === S.you) emoji('🚧', cx - z * .28, cy - z * .28, z * .26); if (q.ok) { ctx.fillStyle = '#3fbf7f'; ctx.beginPath(); ctx.arc(cx + z * .3, cy - z * .3, z * .1, 0, 7); ctx.fill(); }
     }
   }
+  if (S.prov && LAY) drawBorders(ox, oy, z, x0, x1, y0, y1);
   // ciudades (solar de 3×3 con sus edificios)
   for (const c of S.cities) {
     if (c.cit && S.ct) { const r = S.ct.r, A = S.ct.arena; if (x1 < r.x0 - 4 || x0 > A.x + 5 || y1 < Math.min(r.y0, A.y - 4) - 4 || y0 > r.y1 + 14) continue; }
@@ -2777,7 +2842,7 @@ $('nChat').onclick = () => { openSheet('chat'); chatMark(); chatBadge(); };
 $('sheet').addEventListener('keydown', e => { if (e.target && e.target.id === 'chIn' && e.key === 'Enter') { e.preventDefault(); chatSend(); } });
 $('nSnd').textContent = sndOn ? '🔊' : '🔇';
 $('nSnd').onclick = () => { sndOn = !sndOn; try { localStorage.setItem('ada_snd', sndOn ? '1' : '0'); } catch (e) {} $('nSnd').textContent = sndOn ? '🔊' : '🔇'; if (sndOn) sfx('turn'); toast(sndOn ? 'Sonido activado' : 'Sonido desactivado'); };
-const CLIENT_VER = '2.4.0'; // ADA_BUILD:2.4.0 (debe coincidir con package.json; lo comprueba npm test)
+const CLIENT_VER = '3.1.0'; // ADA_BUILD:3.1.0 (debe coincidir con package.json; lo comprueba npm test)
 async function adaPurge() { // tira la copia guardada de la app y recarga con lo último del servidor
   try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
   location.replace('/?r=' + Date.now());

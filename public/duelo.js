@@ -1,4 +1,4 @@
-/* ADA_BUILD:2.4.0 */
+/* ADA_BUILD:3.1.0 */
 /* Aventura de almas — Duelo en tiempo real (prototipo v1.84; cooperativo de 1 a 4 jugadores desde v1.87).
    Lógica pura (sin DOM): héroes controlados en vivo contra oleadas de enemigos PvE en una arena.
    Se usa en el navegador (duelo.html), en el servidor (duelo-rooms.js, cooperativo) y en Node (pruebas).

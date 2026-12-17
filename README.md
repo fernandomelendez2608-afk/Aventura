@@ -46,6 +46,39 @@ Modo nuevo, más sencillo, tipo Civilization con las reglas de este mundo. Se el
 - **Bots**: investigan solos, reclutan lo mejor que pueden pagar, fundan ciudades y construyen.
 - Archivos: `shared.js` (`S.CIV`), `engine.js`, `public/index.html`; no hay archivos nuevos en la raíz. Prueba: `test/features68.js`.
 
+## v3.1.0 — Coliseo en vivo (fase 2)
+
+- **Gladiador guardado en tu cuenta**: nivel, oro, mochila, equipo, habilidades y subclase se guardan al terminar oleada/partida (invitados no guardan).
+- **Tienda diaria** (6 ofertas, compra y venta al 40 %), **mochila** de 24 objetos con equipar/vender, **respec** (60·nivel de oro).
+- **Torneos** entre jugadores: eliminación 1v1, byes, nivelación al jugador más bajo, trofeos y premio en oro.
+- **Subclases** (nivel 10) e **invocadores**: tecla Q / botón 🐾 para invocar secuaces.
+- Números (precios, oro, premios) son estimaciones sin probar en partidas reales.
+
+## v3.0.0 — Coliseo en vivo (fase 1)
+Nuevo modo en tiempo real, multijugador, inspirado en «Hierro y Arena». Página aparte: `/coliseo` (botón «🏟️ Coliseo en vivo» en el menú principal). El Coliseo por turnos sigue existiendo como «Coliseo clásico».
+- **Salas** de 1 a 8 jugadores con código (como el Duelo cooperativo). El servidor corre la simulación a 30 Hz (`public/coliseo.js`, sala en `coliseo-rooms.js`).
+- **Combate de acción:** ataque con arco de golpe, **esquiva** con invulnerabilidad, **guardia** con escudo (una **parada** justa aturde al atacante), aguante, daño extra por la **espalda** y a enemigos aturdidos/expuestos, tipos de daño tajo/perforante/contundente/mágico con **resistencias y debilidades** (el esqueleto casi ignora lo perforante, sufre lo contundente).
+- **Datos de Aventura de almas:** 16 armas del juego (espada, hacha, katana, lanza, estoque, maza, látigo, guadaña, arcos, ballesta, varita, báculo, orbe…), 6 piezas de equipo y escudo, **clases** (sus bonos de daño, vida, defensa, regeneración, ejecución, vida robada, a distancia…), **habilidades** (daño, salud, defensa, movilidad, médico, doble ataque, alcance, esquiva, contraataque, regeneración, embestida) con sus máximos, **nivel** por experiencia y **criaturas** como enemigos (lobo, bandido, esqueleto, orco, troll, gólem… y jefes cada 5 oleadas: rey lobo, minotauro, hidra, coloso, conde, liche, dragón).
+- **Modos:** *Oleadas* (cooperativo; entre oleadas hay descanso con puntos de habilidad y 3 botines para elegir; los caídos reviven) y *Todos contra todos* (rondas, gana el primero a 3).
+- **Controles:** teclado/ratón (WASD, clic ataca hacia el cursor, clic derecho o Shift guardia, Espacio esquiva, P panel) y celular (joystick, ⚔️ ataca al más cercano, 🛡️, 💨).
+- **Fase 1:** la progresión vive solo dentro de la sala. Pendiente para las siguientes fases: guardar al gladiador en la cuenta, tienda, torneos entre jugadores, subclases, invocadores y más enemigos.
+- Pruebas: `test/features91.js`. Los números de equilibrio (daño, vida, oleadas) son estimaciones; falta jugarlo con gente.
+
+## v2.6.0 — Provincias, gobernadores, imperios y fronteras
+- El importador (`tools/azgaar.js`) ahora exporta también la capa de provincias (`pv`); `world/kersazamin.json` se regeneró (hay que subirlo).
+- Mundo vivo: ~316 provincias, cada una con su ciudad capital. Quien posee esa capital la **gobierna** y cobra tributo en su almacén cada 3 turnos (hasta 6 materiales, según las ciudades de la provincia).
+- Pestaña 🗺️ Provincias en 🌍: tus provincias, las de otros jugadores y las cercanas, con botón 📍.
+- **Imperios**: el líder de un gremio, si los miembros gobiernan 3 provincias, puede proclamar un imperio (+1 de tributo a sus gobernadores). Si bajan de 2 provincias se desmorona.
+- **Fronteras dibujadas**: línea dorada entre reinos, línea tenue entre provincias, y las provincias de jugadores se tiñen de su color. El cliente pide las capas una sola vez (`layers`).
+- Prueba: `test/features90.js`. Números (tributo, mínimos) son estimaciones sin probar con gente real.
+
+## v2.5.0 — Encargos de jugadores
+- Si tienes una ciudad, en 🌍 → 📜 Misiones aparece **Publicar un encargo**: elige ciudad, tipo (cazar criaturas o entrega a otra ciudad tuya, a 6+ casillas) y el pago (un material, hasta 60).
+- El pago sale **al publicar** del almacén de la ciudad y queda en depósito. Quien cumple el encargo lo cobra de ese depósito (más algo de experiencia); no da reputación con los reinos.
+- Si nadie lo acepta y caduca, lo retiras (**Retirar**), el aceptante lo abandona o caduca, o la ciudad cambia de dueño, el pago vuelve al almacén.
+- Máximo 3 encargos publicados a la vez. No puedes aceptar el tuyo. Los otros jugadores lo ven en el tablón de esa ciudad (unidad junto a ella), con tu nombre.
+- Prueba: `test/features89.js`. Números (plazo 45 turnos, pago ≤60, XP) son estimaciones sin probar con gente real.
+
 ## v2.4.0 — Mundo vivo (fase 2): misiones, reputación y alianzas con reyes
 
 - **📜 Misiones** (pestaña nueva en el botón 🌍): cada ciudad de un reino tiene un tablón con hasta 2 encargos. Para verlo y aceptarlos, pon una unidad a 2 casillas de la ciudad. Hasta 3 misiones activas a la vez.
