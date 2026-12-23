@@ -1,5 +1,5 @@
-/* ADA_BUILD:3.1.0 */
-/* Aventura de almas — Coliseo en vivo (v3.1.0).
+/* ADA_BUILD:3.7.0 */
+/* Aventura de almas — Coliseo en vivo (v3.7.0).
    Motor de combate en tiempo real basado en «Hierro y Arena» (ataque con arco, esquiva con invulnerabilidad, guardia con parada,
    aguante, golpes por la espalda y a enemigos expuestos, tajo/perforante/contundente) con los datos de Aventura de almas:
    armas, equipo, clases, habilidades, niveles y criaturas.
@@ -82,6 +82,29 @@
     golem:      { min: 10, atk: ['slam'], res: R(.3, .3, 1.7), big: 2 },
     gargola:    { min: 11, atk: ['lunge', 'swing'], res: R(.4, .5, 1.6) },
     wyvern:     { min: 13, atk: ['lunge', 'swing'], res: R(.8, 1, 1.2) },
+    // fase 3: más criaturas de Aventura de almas
+    lgris:      { min: 1, atk: ['lunge'], res: R(1, 1.3, 1.1) },
+    hormiga:    { min: 2, atk: ['swing'], res: R(1, .9, 1.1) },
+    avispa:     { min: 3, atk: ['lunge'], res: R(1, 1.2, 1) },
+    mantis:     { min: 4, atk: ['swing', 'lunge'], res: R(1.2, 1, .9) },
+    lsomb:      { min: 5, atk: ['lunge', 'swing'], res: R(1, 1.3, 1) },
+    zombierr:   { min: 5, atk: ['swing'], res: R(1, .8, 1.2) },
+    esqguer:    { min: 6, atk: ['swing', 'charge'], res: R(.4, .3, 2), shield: .5 },
+    ciempies:   { min: 6, atk: ['lunge'], res: R(1, 1, 1) },
+    escarab:    { min: 7, atk: ['swing'], res: R(.4, .6, 1.6), shield: .7 },
+    necrofago:  { min: 7, atk: ['lunge', 'swing'], res: R(1, .9, 1.1) },
+    banshee:    { min: 8, atk: ['pillar'], ranged: 1, res: R(1, 1, 1.3) },
+    jabpiedra:  { min: 8, atk: ['charge', 'swing'], res: R(.7, .8, 1.3) },
+    ospardo:    { min: 9, atk: ['swing', 'slam'], res: R(.9, .9, 1), big: 1.2 },
+    lceniza:    { min: 9, atk: ['lunge', 'swing'], res: R(1, 1.2, 1) },
+    lichem:     { min: 10, atk: ['pillar', 'swing'], ranged: 1, res: R(1, 1, 1.3) },
+    rino:       { min: 11, atk: ['charge', 'swing'], res: R(.5, .6, 1.4), big: 1.4, shield: .6 },
+    drake:      { min: 12, atk: ['lunge', 'swing'], res: R(.8, .9, 1.2) },
+    salamandra: { min: 12, atk: ['shoot', 'swing'], ranged: 1, res: R(.9, .9, 1) },
+    lhierro:    { min: 13, atk: ['lunge', 'swing'], res: R(.4, .5, 1.5) },
+    cabmuerte:  { min: 14, atk: ['swing', 'charge', 'spin'], res: R(.5, .5, 1.5), shield: .6 },
+    mamut:      { min: 15, atk: ['slam', 'charge'], res: R(.8, .8, 1.2), big: 1.8 },
+    dracoroca:  { min: 16, atk: ['bigswing', 'lunge'], res: R(.3, .4, 1.6), big: 1.5 },
   };
   const BOSS = { // jefe cada 5 oleadas
     reylobo:    { atk: ['swing', 'lunge', 'spin'], res: R(1, 1.2, 1) },
@@ -91,15 +114,108 @@
     conde:      { atk: ['swing', 'lunge', 'pillar'], res: R(.8, .8, 1.2) },
     liche:      { atk: ['pillar', 'swing'], res: R(1, 1, 1.3), ranged: 1 },
     dragon:     { atk: ['bigswing', 'spin', 'pillar', 'charge'], res: R(.6, .6, 1.1), big: 2 },
+    // fase 3: jefes nuevos. hpx/dmx escalan a las criaturas que no son jefes de por sí; call = llama refuerzos
+    alfa:       { atk: ['lunge', 'swing', 'spin'], res: R(1, 1.1, 1), hpx: 1.7, dmx: 1.25, call: 'lgris' },
+    reina:      { atk: ['swing', 'pillar', 'lunge'], res: R(1, .9, 1.1), hpx: 1.9, dmx: 1.4, call: 'avispa', big: 1.4 },
+    cabmuerte:  { atk: ['swing', 'charge', 'spin', 'pillar'], res: R(.5, .5, 1.5), shield: .6, hpx: 1.9, dmx: 1.3 },
+    behemot:    { atk: ['slam', 'charge', 'swing'], res: R(.7, .7, 1.2), hpx: 1.3, dmx: 1.2, big: 2 },
+    dracoroca:  { atk: ['bigswing', 'lunge', 'slam'], res: R(.3, .4, 1.6), hpx: 2.3, dmx: 1.3, big: 1.8 },
   };
-  const BOSS_ORDER = ['reylobo', 'minotauro', 'hidra', 'coloso', 'conde', 'liche', 'dragon'];
+  const BOSS_ORDER = ['reylobo', 'minotauro', 'hidra', 'coloso', 'conde', 'liche', 'dragon', 'alfa', 'reina', 'cabmuerte', 'behemot', 'dracoroca'];
   const foeOk = id => !!(SH && SH.CREATURES && SH.CREATURES[id]);
 
+  // ---------- campaña: de esclavo a rey (contratos al estilo de Hierro y Arena) ----------
+  const RANKS = ['Esclavo', 'Hombre libre', 'Mercenario', 'Capitán', 'Señor de la guerra', 'Rey'];
+  const RANK_PRICE = [1.6, 1, .95, .9, .85, .8];
+  const CONTRACTS = {
+    fosos:   { n: 'Los fosos', e: '⛓️', rk: 0, waves: 5, off: -3, m: .6, bm: .55, theme: ['goblin', 'bandido', 'lobo', 'serpiente', 'hormiga', 'lgris'], bosses: { 5: 'alfa' }, d: 'Pelea por tu libertad. Solo para esclavos.' },
+    escolta: { n: 'Escolta de caravana', e: '🐪', rk: 1, waves: 5, off: -2, m: .8, bm: .8, theme: ['bandido', 'lobo', 'lgris', 'goblin', 'avispa', 'jabpiedra'], bosses: { 5: 'reylobo' }, d: 'Emboscadas en el camino.' },
+    caceria: { n: 'Cacería de bandidos', e: '🏹', rk: 1, waves: 6, off: 0, m: 1, theme: ['bandido', 'goblin', 'orco', 'lsomb', 'mantis', 'zombierr'], bosses: { 3: 'alfa', 6: 'reylobo' }, d: 'Limpia los bosques de saqueadores.' },
+    asalto:  { n: 'Asalto a la fortaleza', e: '🏰', rk: 2, waves: 8, off: 4, m: 1.8, theme: ['orco', 'troll', 'golem', 'esqguer', 'gargola', 'bandido', 'rino'], bosses: { 4: 'minotauro', 8: 'coloso' }, d: 'Muros, orcos y un coloso. Pide 2 contratos hechos.' },
+    bestias: { n: 'Caza de bestias mayores', e: '🦏', rk: 2, waves: 6, off: 3, m: 1.5, theme: ['ospardo', 'mamut', 'rino', 'jabpiedra', 'lsomb', 'lceniza'], bosses: { 6: 'behemot' }, d: 'Las bestias que nadie se atreve a cazar.' },
+    duelo:   { n: 'Duelo de campeones', e: '⚔️', rk: 3, waves: 4, off: 8, m: 2, theme: ['esqguer', 'cabmuerte', 'rino', 'drake'], bosses: { 2: 'minotauro', 4: 'cabmuerte' }, d: 'Pocos enemigos, todos de élite.' },
+    asedio:  { n: 'Asedio al castillo', e: '🏯', rk: 3, waves: 9, off: 7, m: 2.4, theme: ['golem', 'gargola', 'esqguer', 'orco', 'troll', 'rino'], bosses: { 5: 'coloso', 9: 'conde' }, d: 'Derriba las murallas del conde.' },
+    cripta:  { n: 'Cripta maldita', e: '⚰️', rk: 3, waves: 10, off: 9, m: 3.2, theme: ['esqueleto', 'zombierr', 'necrofago', 'banshee', 'espectro', 'lichem', 'esqguer'], bosses: { 5: 'cabmuerte', 10: 'liche' }, d: 'Un ejército de muertos.' },
+    c1: { n: 'Conquista: Las Marcas del Sur', e: '🚩', rk: 4, conq: 1, waves: 8, off: 13, m: 4, theme: ['lsomb', 'mantis', 'ospardo', 'jabpiedra', 'drake', 'bandido'], bosses: { 4: 'alfa', 8: 'minotauro' }, d: 'Primer territorio.' },
+    c2: { n: 'Conquista: La Costa de Coralshire', e: '🚩', rk: 4, conq: 1, waves: 9, off: 17, m: 5, theme: ['drake', 'salamandra', 'escarab', 'ciempies', 'wyvern', 'serpiente'], bosses: { 5: 'hidra', 9: 'reina' }, d: 'Segundo territorio.' },
+    c3: { n: 'Conquista: El Corazón Imperial', e: '🚩', rk: 4, conq: 1, waves: 10, off: 21, m: 6.5, theme: ['esqguer', 'cabmuerte', 'rino', 'golem', 'lichem', 'gargola'], bosses: { 5: 'cabmuerte', 10: 'conde' }, d: 'Tercer territorio.' },
+    c4: { n: 'Conquista: La Marca Oriental', e: '🚩', rk: 4, conq: 1, waves: 11, off: 25, m: 8, theme: ['mamut', 'rino', 'jabpiedra', 'ospardo', 'lceniza', 'lhierro'], bosses: { 5: 'behemot', 11: 'coloso' }, d: 'Cuarto territorio.' },
+    c5: { n: "Conquista: El Valle de Ras'zhia", e: '👑', rk: 4, conq: 1, waves: 12, off: 29, m: 10, theme: ['dracoroca', 'wyvern', 'salamandra', 'drake', 'cabmuerte', 'lichem', 'mamut'], bosses: { 6: 'dracoroca', 12: 'dragon' }, d: 'El último territorio: el trono.' },
+  };
+  const CT_ORDER = ['fosos', 'escolta', 'caceria', 'bestias', 'asalto', 'duelo', 'asedio', 'cripta', 'c1', 'c2', 'c3', 'c4', 'c5'], CONQ = ['c1', 'c2', 'c3', 'c4', 'c5'];
+  // compañeros mercenarios: aliados con IA que se contratan con oro (rango Mercenario o más) y pelean en las oleadas cooperativas
+  const COMPS = {
+    lancero: { n: 'Lancero', e: '🗡️', c: 'bandido', cost: 120, d: 'Rápido y barato' },
+    bruto:   { n: 'Bruto', e: '🪓', c: 'orco', cost: 260, d: 'Aguanta golpes' },
+    piro:    { n: 'Pirómano', e: '🔥', c: 'salamandra', cost: 380, d: 'Ataca de lejos' },
+    bruja:   { n: 'Hechicera', e: '🔮', c: 'banshee', cost: 520, d: 'Pilares mágicos' },
+    campeon: { n: 'Campeón', e: '🛡️', c: 'esqguer', cost: 700, d: 'Escudo y carga' },
+  };
+  const maxComps = b => Math.max(0, Math.min(3, camp(b).rk - 1));
+  const compCost = (b, id) => Math.round(COMPS[id].cost * (1 + b.lvl / 10));
+  function hireComp(b, id) {
+    const c = camp(b); if (!COMPS[id]) return 'No existe'; if (!c.cmp) c.cmp = [];
+    if (c.cmp.length >= maxComps(b)) return maxComps(b) ? 'No tienes sitio para más compañeros' : 'Necesitas ser Mercenario para contratar';
+    const p = compCost(b, id); if (b.gold < p) return 'No te alcanza el oro'; b.gold -= p; c.cmp.push(id); return null;
+  }
+  function fireComp(b, i) { const c = camp(b); if (!c.cmp || !c.cmp[i]) return 'No existe'; c.cmp.splice(i, 1); return null; }
+  function ensureComps(s) { // al empezar cada oleada: los compañeros caídos vuelven
+    for (const f of players(s)) { if (!f.b.camp || !f.b.camp.cmp) continue;
+      f.b.camp.cmp.forEach((id, i) => { if (s.F.some(x => x.kind === 'm' && x.own === f.pid && x.comp === i + 1 && !x.dead)) return; s.F = s.F.filter(x => !(x.kind === 'm' && x.own === f.pid && x.comp === i + 1));
+        const m = mkMinion(s, f, COMPS[id].c); m.comp = i + 1; m.name = COMPS[id].n; m.maxHp *= 1.3; m.hp = m.maxHp; m.dmg *= 1.15; m.x = clamp(f.x + 14 * (i + 1) * (i % 2 ? -1 : 1), AR.x0 + 6, AR.x1 - 6); s.F.push(m); }); }
+  }
+  const camp = b => b.camp || (b.camp = { rk: 0, done: {}, conq: [] });
+  const goldMul = b => 1 + .05 * camp(b).conq.length;
+  function ctOk(b, id) { // null si este gladiador puede jugar el contrato; si no, el motivo
+    const ct = CONTRACTS[id], c = camp(b); if (!ct) return 'No existe';
+    if (id === 'fosos') return c.rk === 0 ? null : 'Ya eres libre';
+    if (c.rk < ct.rk) return 'Requiere rango ' + RANKS[ct.rk];
+    if (ct.conq) { const i = CONQ.indexOf(id); if (i > 0 && !c.conq.includes(CONQ[i - 1])) return 'Primero conquista el territorio anterior'; }
+    return null;
+  }
+  function ctPrize(ct, L0) { return Math.round(ct.m * (50 * ct.waves * S(L0) * .6 + 80)); }
+  function ctWin(b, id, L0, pm) { // aplica la victoria a la ficha: premio, rango y territorios. Devuelve {prize, msgs}
+    const ct = CONTRACTS[id], c = camp(b), msgs = []; c.done[id] = (c.done[id] || 0) + 1;
+    const prize = Math.round(ctPrize(ct, L0) * goldMul(b) * (pm || 1)); b.gold += prize; const rk0 = c.rk;
+    if (id === 'fosos' && c.rk < 1) { c.rk = 1; msgs.push('¡Has comprado tu libertad! Ahora eres Hombre libre'); }
+    if (c.rk === 1 && (c.done.escolta || 0) + (c.done.caceria || 0) >= 2) { c.rk = 2; msgs.push('¡Los capitanes te contratan: Mercenario!'); }
+    if (id === 'asalto' && c.rk === 2) { c.rk = 3; msgs.push('¡La fortaleza cae! Ascendido a Capitán'); }
+    if (id === 'cripta' && c.rk === 3) { c.rk = 4; msgs.push('¡Cripta purgada! Eres Señor de la guerra'); }
+    if (ct.conq && !c.conq.includes(id)) { c.conq.push(id); msgs.push('¡Territorio conquistado! (+5% de oro para siempre)'); }
+    if (c.conq.length >= 5 && c.rk === 4) { c.rk = 5; msgs.push('¡Todo el reino es tuyo: eres REY!'); }
+    return { prize, msgs, rk: c.rk, up: c.rk > rk0 };
+  }
+  function loadCamp(o, b) { // ficha de campaña guardada → válida. Sin campaña guardada: quien ya jugó se considera libre
+    const c = camp(b), n = (v, lo, hi) => clamp(Math.floor(+v || 0), lo, hi);
+    if (o && o.camp && typeof o.camp === 'object') {
+      c.rk = n(o.camp.rk, 0, 5); for (const id of CT_ORDER) if (o.camp.done && o.camp.done[id]) c.done[id] = n(o.camp.done[id], 0, 9999);
+      c.conq = CONQ.filter(id => Array.isArray(o.camp.conq) && o.camp.conq.includes(id));
+      c.cmp = (Array.isArray(o.camp.cmp) ? o.camp.cmp : []).filter(id => COMPS[id]).slice(0, maxComps(b));
+      const fl = o.camp.flag; if (fl && typeof fl.c === 'string' && /^[A-Z0-9]{3,8}$/.test(fl.c) && Number.isInteger(fl.k) && fl.k >= 0 && fl.k < 1000) c.flag = { c: fl.c, k: fl.k };
+    } else c.rk = (b.lvl > 1 || b.xp > 0 || b.gold > 0 || b.inv.length) ? 1 : 0;
+  }
+
+  // ---------- arenas con trampas y eventos especiales ----------
+  const ARENAS = {
+    clasica: { n: 'Arena clásica', e: '🏟️', col: '#c9a874', d: 'Sin trampas.' },
+    pinchos: { n: 'Fosa de pinchos', e: '🗡️', col: '#9a9ea6', d: 'Pinchos que salen del suelo: avisan 1 s antes y hieren a todos.', trap: { every: 2.4, r: 15, warn: 1.1, k: .28, aim: .5 } },
+    volcan:  { n: 'Volcán', e: '🌋', col: '#8a5645', d: 'Géiseres de fuego más grandes y frecuentes.', trap: { every: 1.6, r: 20, warn: 1, k: .3, aim: .35 } },
+  };
+  const EVENTS = { elite: { n: '¡Élites!', e: '⭐', d: 'Enemigos élite: el doble de duros, el triple de recompensa' }, horda: { n: '¡Horda!', e: '🐀', d: 'Muchos más enemigos, pero más frágiles' },
+    lluvia: { n: '¡Lluvia de fuego!', e: '☄️', d: 'Caen llamas del cielo sobre todos' }, luna: { n: '¡Luna roja!', e: '🌕', d: 'Enemigos más rápidos y fuertes, recompensas ×1,5' } };
+  const STORM = { every: 1.1, r: 17, warn: .9, k: .22, aim: .5 };
+  function trapTick(s, dt, tr) { // una trampa marcada en el suelo; hiere a todos los que sigan dentro cuando se activa
+    s.trapT = (s.trapT === undefined ? 3 : s.trapT) - dt; if (s.trapT > 0) return; const rr = s.rng; s.trapT = tr.every * (.7 + .6 * rr());
+    const fs = s.F.filter(f => !f.dead && !f.wait && f.team !== 9), pl = players(s).filter(f => !f.dead && !f.wait), avg = pl.length ? pl.reduce((a, f) => a + f.maxHp, 0) / pl.length : 50;
+    let x = AR.x0 + 10 + rr() * (AR.x1 - AR.x0 - 20), y = AR.y0 + 10 + rr() * (AR.y1 - AR.y0 - 20);
+    if (fs.length && rr() < tr.aim) { const t = fs[Math.floor(rr() * fs.length)]; x = t.x; y = t.y; }
+    s.hz.push({ k: 'trap', x, y, r: tr.r, t: 0, warn: tr.warn, act: .25, dmg: avg * tr.k, from: s.env, fired: false });
+  }
   // ---------- jugadores ----------
   const mkItem = (k, t) => ({ k, t: clamp(t | 0, 0, MAXTIER) });
   function newBuild(cls, weapon) {
     cls = CLS.includes(cls) ? cls : CLS[0]; weapon = WP[weapon] ? weapon : 'espada';
-    const b = { cls, sub: null, gold: 0, inv: [], tr: 0, lvl: 1, xp: 0, pts: 0, sk: {}, w: mkItem(weapon, 0), sh: WP[weapon].two || WP[weapon].rng ? null : 0, g: {} };
+    const b = { cls, sub: null, gold: 0, inv: [], tr: 0, lvl: 1, xp: 0, pts: 0, sk: {}, w: mkItem(weapon, 0), sh: WP[weapon].two || WP[weapon].rng ? null : 0, g: {}, camp: { rk: 0, done: {}, conq: [] } };
     for (const k of GEAR_SLOTS) b.g[k] = (k === 'pechera' || k === 'casco' || k === 'botas' || k === 'pantalones') ? 0 : -1;
     return b;
   }
@@ -141,7 +257,7 @@
   }
   function summon(s, f) {
     const ids = sumsOf(f.b.cls); if (!ids || f.sumCd > 0 || f.stam < 18) return;
-    const mine = s.F.filter(x => x.kind === 'm' && x.own === f.pid && !x.dead), max = 2 + Math.floor((f.lvOv || f.b.lvl) / 15);
+    const mine = s.F.filter(x => x.kind === 'm' && x.own === f.pid && !x.dead && !x.comp), max = 2 + Math.floor((f.lvOv || f.b.lvl) / 15);
     f.sumCd = 4; if (mine.length >= max) { emit(s, 't', f.x, f.y - 20, 'Máximo de invocaciones', 5); return; }
     f.stam -= 18; f.sdel = .6; f.sumN = (f.sumN || 0) + 1; f.f2 = f.sumN * 2.1; const m = mkMinion(s, f, ids[(f.sumN - 1) % ids.length]); s.F.push(m); emit(s, 'k', m.x, m.y, 2); emit(s, 't', f.x, f.y - 20, '¡' + m.name + '!', 3);
   }
@@ -150,13 +266,15 @@
     return { vx: 0, vy: 0, kx: 0, ky: 0, st: 'idle', t: 0, tmax: 0, atk: null, hit: new Set(), locked: false, inv: 0, flash: 0, blocking: false, blockT: 0, sdel: 0, cdt: .4 + rr() * .7, sd: rr() < .5 ? 1 : -1, sw: .5 + rr(),
       buf: { a: 0, d: 0 }, dead: false, exposed: 0, face: 0, xpv: 0, since: 9, ctr: 0, dbl2: 0 };
   }
-  function mkEnemy(s, id, E, x, y, boss) {
+  function mkEnemy(s, id, E, x, y, boss, elite) {
     const c = SH.CREATURES[id], pr = (boss ? BOSS : FOES)[id] || { atk: ['swing'], res: R(1, 1, 1) }, sc = S(E) * (boss ? 1.25 : 1), tm = s.tm;
     const big = pr.big || (boss ? 1.6 : 0), f = fstate(s);
     const atk = pr.atk.map(k => Object.assign({}, A[k]));
-    Object.assign(f, { id: s.fid++, team: 1, kind: 'e', eid: id, name: c.n, lvl: E, x, y, r: 5 + (big ? Math.min(5, big * 2.5) : 0), face: Math.PI, boss: !!boss, big, maxHp: c.hp * .68 * sc * (boss ? 1.4 : 1) * tm.hp, dmg: c.dmg * .55 * sc,
+    Object.assign(f, { id: s.fid++, team: 1, kind: 'e', eid: id, name: c.n, lvl: E, x, y, r: 5 + (big ? Math.min(5, big * 2.5) : 0), face: Math.PI, boss: !!boss, big, maxHp: c.hp * .68 * sc * (boss ? 1.4 * (pr.hpx || 1) * (s.ct && s.ct.bm || 1) : 1) * tm.hp, dmg: c.dmg * .55 * sc * (boss ? (pr.dmx || 1) * (s.ct && s.ct.bm || 1) : 1), call: boss ? pr.call || null : null, callT: 9,
       spd: (20 + c.mov * 13) * (1 + Math.min(E, 300) * .0015) * (big ? .75 : 1), type: pr.atk.includes('pillar') ? 'fuego' : 'tajo', res: pr.res, prot: 0, blk: pr.shield || 0, shielded: !!pr.shield, ranged: !!pr.ranged, turn: big ? 2.5 : (pr.shield ? 3.5 : 6),
       wuMul: clamp(1 - E * .0008, .6, 1), atks: atk, xpv: c.xp * .55 * S(E) * (boss ? 1.5 : 1) * .5 });
+    const ev = s.evt; if (elite) { f.elite = true; f.maxHp *= 2.2; f.dmg *= 1.3; f.xpv *= 2.5; f.r += 1; f.name = '★ ' + f.name; }
+    if (ev === 'horda') f.maxHp *= .75; else if (ev === 'luna') { f.spd *= 1.2; f.dmg *= 1.2; f.xpv *= 1.5; }
     f.hp = f.maxHp; return f;
   }
 
@@ -164,8 +282,10 @@
   const teamMul = n => ({ cnt: 1 + .55 * (n - 1), hp: 1 + .3 * (n - 1) });
   function create(seed, opts) {
     opts = opts || {}; const ps = opts.players || [], n = Math.max(1, ps.length), mode = opts.mode === 'ffa' ? 'ffa' : opts.mode === 'torneo' ? 'torneo' : 'coop';
-    const s = { seed: seed | 0, rng: mulberry(seed | 0 || 1), t: 0, mode, n, F: [], pj: [], hz: [], ev: [], fid: 1, wave: 0, phase: 'intro', pt: 3, over: null, kills: 0, tm: teamMul(n), score: {}, round: 0, offers: {}, rest: 0 };
-    ps.forEach((p, i) => { const f = mkPlayer(s, i, p.name || 'Gladiador ' + (i + 1), p.build || newBuild(p.cls, p.weapon), mode === 'coop' ? 0 : i + 2); s.F.push(f); s.score[i] = 0; });
+    const arena = ARENAS[opts.arena] ? opts.arena : 'clasica';
+    const s = { arena, env: { x: 0, y: 0, team: 9, kind: 'env', dealt: 0 }, evt: null, seed: seed | 0, rng: mulberry(seed | 0 || 1), t: 0, mode, n, F: [], pj: [], hz: [], ev: [], fid: 1, wave: 0, phase: 'intro', pt: 3, over: null, kills: 0, tm: teamMul(n), score: {}, round: 0, offers: {}, rest: 0 };
+    if (mode === 'coop' && opts.contract && CONTRACTS[opts.contract] && ps.every(p => p.build && !ctOk(p.build, opts.contract))) { s.ct = CONTRACTS[opts.contract]; s.ctId = opts.contract; s.L0 = Math.max(1, Math.round(ps.reduce((a, p) => a + p.build.lvl, 0) / n)); }
+    ps.forEach((p, i) => { const f = mkPlayer(s, i, p.name || 'Gladiador ' + (i + 1), p.build || newBuild(p.cls, p.weapon), mode === 'coop' ? 0 : i + 2); f.patron = p.patron || 1; s.F.push(f); s.score[i] = 0; });
     if (mode === 'ffa') { s.phase = 'intro'; s.pt = 3; s.round = 1; placeFfa(s); }
     if (mode === 'torneo') { // todos pelean con el nivel del más bajo: gana la habilidad, no las horas de juego
       const lo = Math.min(...s.F.map(f => f.b.lvl)); for (const f of s.F) { f.lvOv = lo; refresh(f); f.hp = f.maxHp; }
@@ -184,16 +304,31 @@
   const nearest = (s, f) => { let b = null, bd = 1e9; for (const t of s.F) if (!t.dead && t.team !== f.team) { const d = (t.x - f.x) ** 2 + (t.y - f.y) ** 2; if (d < bd) { bd = d; b = t; } } return b; };
 
   function pickWave(s, w) { // lista de enemigos de la oleada w
+    if (s.ct) { // contrato de la campaña: enemigos del tema, nivel según el grupo y jefes en las oleadas marcadas
+      const ct = s.ct, rr = s.rng, E = ctLevel(s, w), out = [], bid = ct.bosses[w]; if (bid && foeOk(bid)) out.push({ id: bid, boss: 1 });
+      const pool = ct.theme.filter(foeOk), n = Math.round((2 + w * .9) * s.tm.cnt * (bid ? .6 : 1));
+      for (let i = 0; i < Math.min(n, 40); i++) out.push({ id: pool[Math.floor(rr() * pool.length)] });
+      return { E, list: out };
+    }
     const E = enemyLevel(w), rr = s.rng, out = [];
     if (w % 5 === 0) { const id = BOSS_ORDER[(w / 5 - 1) % BOSS_ORDER.length]; if (foeOk(id)) out.push({ id, boss: 1 }); }
     const pool = Object.keys(FOES).filter(k => foeOk(k) && FOES[k].min <= w), n = Math.round((2 + w * 1.15) * s.tm.cnt * (w % 5 === 0 ? .6 : 1));
     for (let i = 0; i < Math.min(n, 40); i++) out.push({ id: pool[Math.floor(rr() * pool.length)] });
     return { E, list: out };
   }
+  const ctLevel = (s, w) => Math.max(1, Math.round(s.L0 + s.ct.off + (w - 1) * .7));
   const enemyLevel = w => Math.max(1, Math.round(1 + (w - 1) * 1.25));
   function startWave(s) {
-    s.wave++; s.phase = 'fight'; s.queue = pickWave(s, s.wave); s.spawnT = 0; s.waveTot = s.queue.list.length; s.pend = s.queue.list.slice();
-    emit(s, 'say', s.wave % 5 === 0 ? '¡JEFE! Oleada ' + s.wave : 'Oleada ' + s.wave);
+    s.wave++; s.phase = 'fight'; s.evt = null;
+    if (s.wave >= 3 && !(s.ct ? s.ct.bosses[s.wave] : s.wave % 5 === 0) && s.rng() < .4) { const ks = Object.keys(EVENTS); s.evt = ks[Math.floor(s.rng() * ks.length)]; }
+    s.queue = pickWave(s, s.wave); applyEvt(s, s.queue.list); if (s.mode === 'coop') ensureComps(s); s.spawnT = 0; s.waveTot = s.queue.list.length; s.pend = s.queue.list.slice();
+    emit(s, 'say', s.ct ? (s.ct.bosses[s.wave] ? '¡JEFE! ' : '') + 'Oleada ' + s.wave + '/' + s.ct.waves : s.wave % 5 === 0 ? '¡JEFE! Oleada ' + s.wave : 'Oleada ' + s.wave);
+  }
+  function applyEvt(s, list) {
+    const ev = s.evt; if (!ev) return; const rr = s.rng, norm = list.filter(u => !u.boss);
+    if (ev === 'elite') { const n = Math.min(norm.length, s.wave >= 10 ? 3 : 2); for (let i = 0; i < n; i++) norm[Math.floor(rr() * norm.length)].elite = 1; }
+    else if (ev === 'horda') { const add = Math.min(Math.round(norm.length * .6), 40 - list.length); for (let i = 0; i < add; i++) list.push({ id: norm[Math.floor(rr() * norm.length)].id }); }
+    emit(s, 'say', EVENTS[ev].e + ' ' + EVENTS[ev].n);
   }
   function spawnTick(s, dt) {
     if (!s.pend || !s.pend.length) return;
@@ -201,17 +336,17 @@
     if (s.spawnT > 0 || live >= 5 + s.n * 3) return;
     s.spawnT = .5 + s.rng() * .6;
     const u = s.pend.shift(), side = s.rng(), x = side < .55 ? AR.x1 - 10 : side < .8 ? AR.x0 + 10 : 60 + s.rng() * 200, y = side < .8 ? AR.y0 + 20 + s.rng() * (AR.y1 - AR.y0 - 40) : AR.y0 + 8;
-    s.F.push(mkEnemy(s, u.id, s.queue.E, x, y, u.boss)); emit(s, 'k', x, y, 2);
+    s.F.push(mkEnemy(s, u.id, s.queue.E, x, y, u.boss, u.elite)); emit(s, 'k', x, y, 2);
   }
   function makeOffers(s, f) { // tres botines para elegir al terminar la oleada
-    const w = s.wave, rr = s.rng, tier = clamp(Math.floor((w - 1) / 2) + (rr() < .35 ? 1 : 0), 0, MAXTIER), out = [];
+    const w = s.wave, rr = s.rng, tier = clamp((s.ct ? Math.floor((ctLevel(s, w) - 1) / 2.5) : Math.floor((w - 1) / 2)) + (rr() < .35 ? 1 : 0), 0, MAXTIER), out = [];
     out.push({ t: 'w', k: WEAPON_KINDS[Math.floor(rr() * WEAPON_KINDS.length)], q: tier });
     out.push({ t: 'g', k: GEAR_SLOTS[Math.floor(rr() * GEAR_SLOTS.length)], q: tier });
     out.push(rr() < .5 ? { t: 's', k: 'escudo', q: tier } : { t: 'g', k: GEAR_SLOTS[Math.floor(rr() * GEAR_SLOTS.length)], q: tier });
     return out;
   }
   function endWave(s) {
-    s.phase = 'rest'; s.pt = 22; s.offers = {};
+    s.phase = 'rest'; s.pt = 22; s.offers = {}; s.evt = null; restEvent(s);
     for (const f of players(s)) {
       if (f.dead) { f.dead = false; f.down = false; f.hp = f.maxHp * .5; f.st = 'idle'; }
       f.hp = Math.min(f.maxHp, f.hp + f.maxHp * .4); f.stam = f.maxSt; f.vx = f.vy = 0; f.atk = null; f.st = 'idle'; f.t = 0; f.blocking = false; f.inv = 0;
@@ -219,6 +354,25 @@
     }
     for (const m of s.F) if (m.kind === 'm') { m.dead = false; m.hp = m.maxHp; m.st = 'idle'; m.atk = null; }
     s.pj = []; s.hz = []; emit(s, 'say', '¡Oleada ' + s.wave + ' superada!');
+  }
+  function restEvent(s) { // a veces pasa algo entre oleadas
+    if (s.mode !== 'coop' || s.rng() > .4) return; const ps = players(s), k = Math.floor(s.rng() * 3);
+    if (k === 0) { for (const f of ps) { f.hp = f.maxHp; f.stam = f.maxSt; } emit(s, 'say', '🧙 Un curandero os atiende: ¡vida completa!'); }
+    else if (k === 1) { for (const f of ps) f.b.gold += Math.round((30 + 15 * s.wave) * goldMul(f.b)); emit(s, 'say', '💰 Encontráis un botín abandonado'); }
+    else { for (const f of ps) gainXp(s, f, Math.round(xpNext(f.b.lvl) * .35)); emit(s, 'say', '🥋 Un veterano os entrena: ¡experiencia!'); }
+  }
+  function winCt(s) {
+    const cp = {}; for (const f of players(s)) { cp[f.pid] = ctWin(f.b, s.ctId, s.L0, f.patron); f.hp = Math.min(f.maxHp, f.hp + f.maxHp * .4); }
+    s.over = { win: true, ct: s.ctId, wave: s.wave, camp: cp }; emit(s, 'say', '¡CONTRATO CUMPLIDO!');
+  }
+  function bossAi(s, f, dt) { // furia por debajo del 40 % de vida y refuerzos de los jefes que llaman a los suyos
+    if (!f.rage && f.hp < f.maxHp * .4) { f.rage = 1; f.spd *= 1.18; f.wuMul *= .85; emit(s, 't', f.x, f.y - 26, '¡Enfurece!', 4); }
+    if (f.call && s.phase === 'fight') {
+      f.callT -= dt; if (f.callT > 0) return; f.callT = 14;
+      if (s.F.filter(x => x.team === 1 && !x.dead && x.eid === f.call).length >= 4 || !foeOk(f.call)) return;
+      for (let i = 0; i < 2; i++) { const a = s.rng() * 6.283; s.F.push(mkEnemy(s, f.call, Math.max(1, (s.queue ? s.queue.E : f.lvl) - 1), clamp(f.x + Math.cos(a) * 24, AR.x0 + 6, AR.x1 - 6), clamp(f.y + Math.sin(a) * 24, AR.y0 + 6, AR.y1 - 6))); }
+      emit(s, 't', f.x, f.y - 30, '¡Llama refuerzos!', 4);
+    }
   }
   function gainXp(s, f, v) {
     const b = f.b; b.xp += v;
@@ -262,7 +416,7 @@
     if (t.kind === 'p') { t.down = true; const ka = att && (att.kind === 'p' ? att : att.kind === 'm' ? players(s).find(p => p.pid === att.own) : null); if (ka) ka.kills++; return; }
     if (t.kind === 'm') return;
     s.kills++; const k = att && (att.kind === 'p' ? att : att.kind === 'm' ? players(s).find(p => p.pid === att.own) : null); if (k) k.kills++;
-    for (const f of players(s)) if (!f.dead) { gainXp(s, f, t.xpv * (f === k ? 1 : .35)); f.b.gold += Math.round(t.xpv * (f === k ? .9 : .45)); }
+    for (const f of players(s)) if (!f.dead) { gainXp(s, f, t.xpv * (f === k ? 1 : .35)); f.b.gold += Math.round(t.xpv * (f === k ? .9 : .45) * goldMul(f.b)); }
   }
   function arc(s, f, a, dmg) {
     let any = false;
@@ -377,13 +531,15 @@
     for (const f of s.F) {
       if (f.dead) continue; passive(s, f, dt);
       stepState(s, f, dt); if (f.dead) continue;
+      if (f.boss && f.kind === 'e') bossAi(s, f, dt);
       if (f.kind === 'p') playerCtl(s, f, (inps && inps[f.pid]) || {}, dt); else ai(s, f, dt);
     }
+    if (s.phase === 'fight') { const ar = ARENAS[s.arena]; if (ar && ar.trap && (s.mode !== 'torneo' || s.br.m)) trapTick(s, dt, ar.trap); else if (s.evt === 'lluvia') trapTick(s, dt, STORM); }
     physics(s, dt); hazards(s, dt); projectiles(s, dt);
     if (s.mode === 'coop') {
       spawnTick(s, dt);
       if (!alivePl(s).length) { s.over = { win: false, wave: s.wave }; emit(s, 'say', 'HAN CAÍDO'); return; }
-      if (s.phase === 'fight' && (!s.pend || !s.pend.length) && !s.F.some(f => f.team === 1 && !f.dead)) endWave(s);
+      if (s.phase === 'fight' && (!s.pend || !s.pend.length) && !s.F.some(f => f.team === 1 && !f.dead)) { if (s.ct && s.wave >= s.ct.waves) winCt(s); else endWave(s); }
     } else if (s.mode === 'torneo') tourCheck(s, dt);
     else {
       const al = alivePl(s);
@@ -426,7 +582,7 @@
     for (let i = 0; i < 3; i++) out.push({ t: 'w', k: WEAPON_KINDS[Math.floor(rr() * WEAPON_KINDS.length)], q: q() });
     for (let i = 0; i < 2; i++) out.push({ t: 'g', k: GEAR_SLOTS[Math.floor(rr() * GEAR_SLOTS.length)], q: q() });
     out.push({ t: 's', k: 'escudo', q: q() });
-    return out.map((o, i) => Object.assign(o, { i, p: price(o), gone: b.shop.bought.includes(i) }));
+    const pm = RANK_PRICE[camp(b).rk]; return out.map((o, i) => Object.assign(o, { i, p: Math.round(price(o) * pm), gone: b.shop.bought.includes(i) }));
   }
   function buyItem(b, seed, i) {
     const o = shopOffers(b, seed)[i | 0]; if (!o) return 'No válido'; if (o.gone) return 'Ya lo compraste';
@@ -453,9 +609,13 @@
     const cost = 60 * b.lvl; if (b.gold < cost) return 'Cuesta ' + cost + ' de oro'; let n = 0; for (const k in b.sk) n += b.sk[k]; if (!n && !b.sub) return 'No hay nada que reiniciar';
     b.gold -= cost; b.pts += n; b.sk = {}; b.sub = null; return null;
   }
+  function campSummary(b) {
+    const c = camp(b);
+    return { cmp: (c.cmp || []).map(id => ({ id, n: COMPS[id].n, e: COMPS[id].e })), cmax: maxComps(b), hire: c.rk >= 2 ? Object.keys(COMPS).map(id => Object.assign({ id, p: compCost(b, id) }, COMPS[id])) : [], rk: c.rk, rn: RANKS[c.rk], pm: RANK_PRICE[c.rk], conq: c.conq.length, gm: goldMul(b), cts: CT_ORDER.filter(id => id !== 'fosos' || c.rk === 0).map(id => { const t = CONTRACTS[id]; return { id, n: t.n, e: t.e, d: t.d, waves: t.waves, rk: t.rk, ok: ctOk(b, id), done: c.done[id] || 0, conq: !!(t.conq && c.conq.includes(id)), prize: ctPrize(t, b.lvl) }; }) };
+  }
   function summary(b, seed) {
     const c = SH.CLASSES[b.cls] || {}, d = derive(b);
-    return { cls: b.cls, sub: b.sub, lvl: b.lvl, xp: b.xp, xpn: xpNext(b.lvl), pts: b.pts, gold: b.gold, tr: b.tr || 0, sk: b.sk, w: b.w, sh: b.sh, g: b.g, inv: b.inv, shop: shopOffers(b, seed), sublv: SUBLV, subs: c.sub ? Object.keys(c.sub).map(k => ({ id: k, n: c.sub[k].n, e: c.sub[k].e, d: c.sub[k].d })) : [], sums: sumsOf(b.cls), respec: 60 * b.lvl,
+    return { cls: b.cls, sub: b.sub, lvl: b.lvl, xp: b.xp, xpn: xpNext(b.lvl), pts: b.pts, gold: b.gold, tr: b.tr || 0, sk: b.sk, w: b.w, sh: b.sh, g: b.g, inv: b.inv, shop: shopOffers(b, seed), sublv: SUBLV, subs: c.sub ? Object.keys(c.sub).map(k => ({ id: k, n: c.sub[k].n, e: c.sub[k].e, d: c.sub[k].d })) : [], sums: sumsOf(b.cls), respec: 60 * b.lvl, camp: campSummary(b),
       st: { hp: Math.round(d.mhp), dmg: Math.round(d.dmg), prot: Math.round(d.prot * 100), spd: Math.round(d.spd) } };
   }
   function loadBuild(o) { // ficha guardada en la cuenta → ficha válida (nunca se confía en lo guardado)
@@ -466,9 +626,9 @@
     for (const k of GEAR_SLOTS) b.g[k] = Math.floor(n(o.g && o.g[k], -1, MAXTIER));
     const c = SH.CLASSES[b.cls]; if (o.sub && c.sub && c.sub[o.sub] && b.lvl >= SUBLV) b.sub = o.sub;
     b.inv = (Array.isArray(o.inv) ? o.inv : []).slice(0, MAXINV).filter(x => x && ['w', 'g', 's'].includes(x.t) && (x.t === 'w' ? WP[x.k] : x.t === 'g' ? GEAR[x.k] : x.k === 'escudo')).map(x => ({ t: x.t, k: x.k, q: Math.floor(n(x.q, 0, MAXTIER)) }));
-    return b;
+    loadCamp(o, b); return b;
   }
-  const saveBuild = b => JSON.parse(JSON.stringify({ cls: b.cls, sub: b.sub, lvl: b.lvl, xp: b.xp, pts: b.pts, gold: b.gold, tr: b.tr || 0, sk: b.sk, w: b.w, sh: b.sh, g: b.g, inv: b.inv }));
+  const saveBuild = b => JSON.parse(JSON.stringify({ cls: b.cls, sub: b.sub, lvl: b.lvl, xp: b.xp, pts: b.pts, gold: b.gold, tr: b.tr || 0, sk: b.sk, w: b.w, sh: b.sh, g: b.g, inv: b.inv, camp: camp(b) }));
   // ---------- elecciones entre oleadas ----------
   function spendB(b, k) {
     if (!SKILL_ON.includes(k)) return 'No válido'; if (b.pts <= 0) return 'No tienes puntos'; if ((b.sk[k] || 0) >= capOf(k)) return 'Esa habilidad ya está al máximo';
@@ -480,5 +640,5 @@
     giveLoot(f.b, of[i]); s.offers[pid] = null; refresh(f); return null;
   }
   const label = o => o ? (o.t === 'w' ? (SH.KINDS[o.k] ? SH.KINDS[o.k].n : o.k) : o.t === 's' ? 'Escudo' : (SH.KINDS[o.k] ? SH.KINDS[o.k].n : o.k)) + ' de ' + TIERS[o.q].n : '';
-  return { spendB, price, sellPrice, shopOffers, buyItem, equipItem, sellItem, chooseSub, respecBuild, summary, loadBuild, saveBuild, giveLoot, SUBLV, MAXINV, sumsOf, SKILL_TXT, W, H, AR, WP, WEAPON_KINDS, GEAR, GEAR_SLOTS, TIERS, CLS, SKILL_ON, TYPES, FOES, BOSS, BOSS_ORDER, S, xpNext, create, step, newBuild, derive, refresh, spend, takeLoot, label, capOf, mkEnemy, hit, players, alivePl, mkItem, enemyLevel, r1 };
+  return { camp, COMPS, hireComp, fireComp, maxComps, compCost, ARENAS, EVENTS, RANKS, CONTRACTS, CT_ORDER, ctOk, ctWin, campSummary, spendB, price, sellPrice, shopOffers, buyItem, equipItem, sellItem, chooseSub, respecBuild, summary, loadBuild, saveBuild, giveLoot, SUBLV, MAXINV, sumsOf, SKILL_TXT, W, H, AR, WP, WEAPON_KINDS, GEAR, GEAR_SLOTS, TIERS, CLS, SKILL_ON, TYPES, FOES, BOSS, BOSS_ORDER, S, xpNext, create, step, newBuild, derive, refresh, spend, takeLoot, label, capOf, mkEnemy, hit, players, alivePl, mkItem, enemyLevel, r1 };
 });

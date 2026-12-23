@@ -109,9 +109,11 @@ function newCode() {
 const newToken = () => crypto.randomBytes(18).toString('hex');
 const send = (c, o) => { try { c.send(JSON.stringify(o)); } catch (e) { /* conexión cerrada */ } };
 function playerOf(g, token) { return token ? g.players.find(p => p.token === token) : null; }
+/* ---------- enlace Coliseo ↔ mundo vivo (v3.7.0): ver worldlink.js ---------- */
+const { worldsOf, worldRep, worldFame } = require('./worldlink.js').make({ games, playerOf, E, broadcast: g => broadcast(g) });
 function bind(c, g, p) { conns.set(c, { code: g.code, pid: p.id, tok: p.token }); }
 function joined(c, g, p, token) {
-  const a = accOf.get(c); if (a) accounts.link(a.d, g.code, token, p.name).catch(() => {});
+  const a = accOf.get(c); if (a) accounts.link(a.d, g.code, token, p.name).then(() => worldFame(a.d)).catch(() => {});
   send(c, { t: 'joined', code: g.code, token, pid: p.id, name: p.name, vapid: vapid ? vapid.pub : null });
 }
 function pushState(c) {
@@ -283,7 +285,7 @@ function onMessage(c, text, ip) {
   if (!m || typeof m.t !== 'string') return;
   if (m.t === 'acc') { onAccount(c, m, ip || '?'); return; }
   if (m.t === 'dl') { DL.handle(c, m); return; } // Duelo cooperativo (v1.87)
-  if (m.t === 'co') { CO.handle(c, m, { d: () => (accOf.get(c) || {}).d || null, save: d => accounts.save(d) }); return; } // Coliseo en vivo (v3.0.0)
+  if (m.t === 'co') { const dOf = () => (accOf.get(c) || {}).d || null; CO.handle(c, m, { d: dOf, save: d => accounts.save(d), worlds: () => worldsOf(dOf()), rep: (code, kid, n) => worldRep(dOf(), code, kid, n), fame: () => worldFame(dOf()) }); return; } // Coliseo en vivo (v3.0.0)
   if (m.t === 'gc') { // chat global (v1.88)
     GC.handle(c, m, { ip, game: (code, tok) => { const g = games.get(code), p = g && playerOf(g, tok); return g && p && g.status === 'lobby' ? { n: g.players.length, max: E.maxPlayers(g) } : null; } }); return;
   }

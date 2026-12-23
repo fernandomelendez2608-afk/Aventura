@@ -46,6 +46,50 @@ Modo nuevo, más sencillo, tipo Civilization con las reglas de este mundo. Se el
 - **Bots**: investigan solos, reclutan lo mejor que pueden pagar, fundan ciudades y construyen.
 - Archivos: `shared.js` (`S.CIV`), `engine.js`, `public/index.html`; no hay archivos nuevos en la raíz. Prueba: `test/features68.js`.
 
+## v3.7.0 — Coliseo ↔ mundo vivo
+
+- **Bandera**: en la sala del Coliseo eliges un reino de *tu* partida del mundo vivo (si tu cuenta tiene una). Ganar un contrato bajo su bandera te da **+2 de reputación** con ese reino en el mundo (+3 en una conquista); ganar un torneo o duelo a muerte, +1.
+- **Patrocinio**: con reputación ≥3 con tu reino, los premios de los contratos suben un 10 %; con ≥6, un 25 %. Un reino que te odia (≤-10) no te deja elegir su bandera.
+- **Fama en el mundo**: tu rango del Coliseo trae **hierro cada turno a tu primera ciudad** del mundo: Mercenario +1, Capitán +2, Señor de la guerra +3, Rey +4, más +1 por cada territorio conquistado.
+- Hace falta iniciar sesión con tu cuenta y tener la partida del mundo vinculada a ella. Archivo nuevo: `worldlink.js` (¡súbelo!).
+- Los números (rentas, bonos) son estimaciones; el enlace se ha probado con partidas simuladas, no con una partida larga real.
+
+## v3.6.0 — Coliseo en vivo: mejoras para el móvil
+
+- **Cámara con zoom** que te sigue sin salirse de la arena (Lejos / Cerca / Muy cerca; en el móvil empieza en «Cerca», la arena se ve hasta ~2 veces más grande en vertical). Flechas rojas en el borde señalan a los enemigos que quedan fuera de pantalla.
+- **Auto-ataque** (activado por defecto en táctil): atacas solo cuando hay un enemigo a tu alcance; tú solo te mueves, esquivas y cubres.
+- **⚙️ Ajustes** dentro de la partida (se guardan en el navegador): zoom, auto-ataque, botones pequeños y gráficos ligeros (menos resolución y sin detalles del suelo, para móviles flojos).
+- **Menos peso en pantalla**: HUD más bajo y fino, botones algo más pequeños con la opción de reducirlos más.
+- Todo probado solo en un móvil simulado (iPhone 13 en el navegador), no en un teléfono real.
+
+## v3.5.0 — Coliseo en vivo (fase 5): campaña ampliada
+
+- **3 contratos nuevos** (13 en total): *Caza de bestias mayores* (Mercenario), *Duelo de campeones* y *Asedio al castillo* (Capitán). Dan oro y fama; no cambian de rango.
+- **Mapa de campaña** en la sala: la cadena de contratos con ✅ hechos, 🟡 disponibles y 🔒 bloqueados.
+- **Compañeros mercenarios** (rango Mercenario o más): Lancero, Bruto, Pirómano, Hechicera y Campeón, que contratas con oro en el panel de la sala o del descanso. Caben 1 (Mercenario), 2 (Capitán) o 3 (Señor de la guerra o Rey). Pelean con IA en las oleadas cooperativas, vuelven si caen y se guardan en tu cuenta.
+- **Encuentros en el descanso** entre oleadas (~40 %): curandero (vida completa), botín abandonado (oro) o un veterano que te entrena (experiencia).
+- Corregido: el contrato de la Marca Oriental listaba un jefe como enemigo normal.
+- Costes, fuerza de los compañeros y recompensas son estimaciones sin probar en partidas reales.
+
+## v3.4.0 — Mundo vivo: reputación y consecuencias
+
+- **Romper la paz con un reino** baja tu reputación con él en 8, y **tomar una de sus ciudades** la baja en 5 (mínimo -20). Los encargos siguen subiéndola.
+- Con reputación de **-10 o menos** (😠) el reino rechaza tus propuestas de paz hasta que la recuperes con misiones.
+- La lista de reputación del tablón muestra los valores negativos. Los valores (8 / 5 / -10) son estimaciones sin probar en partidas largas.
+
+## v3.3.0 — Coliseo en vivo (fase 4): arenas con trampas y eventos
+
+- **Arenas** (el anfitrión elige en la sala, en cualquier modo): *Arena clásica*, *Fosa de pinchos* y *Volcán*. Las trampas se marcan en el suelo ~1 s antes y hieren a todos los que estén dentro, jugadores y enemigos.
+- **Eventos especiales** en las oleadas cooperativas (desde la 3, ~40 % de probabilidad, nunca en oleadas de jefe): ⭐ Élites (el doble de vida, ×2,5 de recompensa), 🐀 Horda (más enemigos y más frágiles), ☄️ Lluvia de fuego y 🌕 Luna roja (enemigos más rápidos y fuertes, recompensas ×1,5). Se muestran en la barra superior.
+- Las cifras de daño de trampas y recompensas son estimaciones sin probar en partidas reales.
+
+## v3.2.0 — Coliseo en vivo (fase 3): campaña y más enemigos
+
+- **Campaña por contratos** (elige el contrato en la sala, modo cooperativo): empiezas de **Esclavo** (precios ×1,6) y peleas *Los fosos* para comprar tu libertad; después **Hombre libre → Mercenario** (2 contratos: Escolta de caravana, Cacería de bandidos) **→ Capitán** (Asalto a la fortaleza) **→ Señor de la guerra** (Cripta maldita) **→ Rey** (5 conquistas: Marcas del Sur, Costa de Coralshire, Corazón Imperial, Marca Oriental, Valle de Ras'zhia; cada territorio da +5 % de oro para siempre).
+- El rango y los territorios se guardan en la cuenta. Todos los jugadores de la sala deben cumplir el rango del contrato. Los enemigos escalan con el nivel medio del grupo.
+- **22 criaturas nuevas** de Aventura de almas y **5 jefes nuevos** (Alfa sangriento, Reina de la colmena, Caballero de la muerte, Behemot, Draco de roca). Los jefes se **enfurecen** por debajo del 40 % de vida y algunos **llaman refuerzos**.
+- Fichas antiguas con progreso cuentan como «Hombre libre». Dificultad, premios y precios son estimaciones sin probar en partidas reales.
+
 ## v3.1.0 — Coliseo en vivo (fase 2)
 
 - **Gladiador guardado en tu cuenta**: nivel, oro, mochila, equipo, habilidades y subclase se guardan al terminar oleada/partida (invitados no guardan).

@@ -169,6 +169,9 @@ function releasePlayer(g, pid) {
 
 /* ---------- diplomacia ---------- */
 const pkey = (a, b) => a < b ? a + '-' + b : b + '-' + a;
+// reputación con los reinos: sube con las misiones; baja al romper la paz con un reino o al tomar sus ciudades. Con -10 o menos el reino rechaza la paz
+const REP_WAR = 8, REP_CITY = 5, REP_MIN = -20, REP_HATE = -10;
+function repHit(g, pid, kid, n) { const p = g.players[pid]; if (!p || p.ruler || kid === undefined || kid === null) return; p.rep = p.rep || {}; p.rep[kid] = Math.max(REP_MIN, (p.rep[kid] || 0) - n); }
 function pactOf(g, a, b) { return (g.dip && g.dip[pkey(a, b)]) || null; }
 function evPair(g, a, b, text, nt) {
   ev(g, text, [a, b], 'dip', nt);
@@ -228,6 +231,7 @@ function doDip(g, p, m) {
     if (cur === 'alianza') { g.dip[key] = 'paz'; evPair(g, p.id, to.id, `💔 ${p.name} rompe la alianza con ${to.name}: vuelven a la paz.`, 'pact'); return { msg: 'Alianza rota (siguen en paz)' }; }
     if (g.brk[key] !== undefined) return 'Ya anunciaste la ruptura';
     g.brk[key] = g.turn + 2;
+    if (to.ruler !== undefined && to.ruler !== null && !p.ruler) { repHit(g, p.id, to.ruler, REP_WAR); const s = g.states.find(x => x.i === to.ruler); ev(g, `📉 Tu reputación con ${s ? s.n : 'el reino'} cae a ${p.rep[to.ruler]} por romper la paz.`, [p.id], 'sys'); }
     if (g.cfg.mode === 'civ') { evPair(g, p.id, to.id, `⚔️ ${p.name} declara la guerra a ${to.name}. Empieza en 2 turnos.`, 'pact'); return { msg: 'Guerra declarada: empieza en 2 turnos' }; }
     evPair(g, p.id, to.id, `⚔️ ${p.name} rompe la paz con ${to.name}. La guerra empieza en 2 turnos.`, 'pact');
     return { msg: 'Paz rota: la guerra empieza en 2 turnos' };
@@ -338,7 +342,7 @@ function botDiplomacy(g) {
     if (to.auto && pr.k !== 'paz') continue; // un humano ausente no firma alianzas: espera a que vuelva
     const pb = to.bot ? botCfg(g, to).pb : (S.PERS[pers] || S.PERS.equilibrado).b, mem = to.bot ? botMem(to, pr.from) : { gr: 0, fv: 0 };
     ok = !recent && mem.gr < 5 && rng(g) < Math.max(0.02, Math.min(0.97, (pr.k === 'paz' ? pb.paz : pb.ali) + 0.07 * mem.fv - 0.1 * mem.gr));
-    if (to.ruler) ok = pr.k === 'paz' || ((g.players[pr.from].rep || {})[to.ruler] || 0) >= 6; // un rey solo se alía con quien tiene reputación (misiones)
+    if (to.ruler) ok = pr.k === 'paz' ? ((g.players[pr.from].rep || {})[to.ruler] || 0) > REP_HATE : ((g.players[pr.from].rep || {})[to.ruler] || 0) >= 6; // un rey solo se alía con quien tiene reputación (misiones)
     g.props.splice(g.props.indexOf(pr), 1);
     const asker = g.players[pr.from];
     if (ok) { applyPact(g, pr.from, pr.to, pr.k); if (to.bot && !asker.bot) botTalk(g, to, 'pact_ok', { n: asker.name }, true); }
@@ -2176,6 +2180,7 @@ function capture(g, u, c) {
     for (const m in c.st.m) c.st.m[m] = Math.floor(c.st.m[m] / 2);
     c.st.it = c.st.it.filter(() => rng(g) < 0.5);
   }
+  if (prev !== null && g.players[prev] && g.players[prev].ruler !== undefined && g.players[prev].ruler !== null) repHit(g, u.o, g.players[prev].ruler, REP_CITY); // tomar una ciudad de un reino
   const first = prev === null && !c.lt; // primera captura de una ciudad neutral: botín
   c.owner = u.o; delete c.wh; delete c.sg;
   relinkStores(g);
@@ -3149,8 +3154,15 @@ function cityIncome(g, c) { // materiales por turno (fracciones) según terreno 
   for (const m in inc) inc[m] *= mult * cvm * (king && m === 'hueso' ? I.rey : 1);
   return inc;
 }
+const FAME_HIERRO = [0, 0, 1, 2, 3, 4]; // renta por turno según el rango del Coliseo (v3.7.0), +1 por territorio conquistado
+function fameTick(g) {
+  for (const p of g.players) { if (!p.alive || !p.fame) continue; const n = (FAME_HIERRO[p.fame.rk] || 0) + (p.fame.conq || 0); if (n <= 0) continue;
+    const cap = g.cities.find(c => c.owner === p.id); if (!cap) continue; cap.st.m.hierro = (cap.st.m.hierro || 0) + n;
+    if (g.turn % 5 === 0) ev(g, `🏟️ Tu fama del Coliseo (${['Esclavo', 'Hombre libre', 'Mercenario', 'Capitán', 'Señor de la guerra', 'Rey'][p.fame.rk]}) trae ${n} de hierro a ${cap.name}.`, [p.id], 'city'); }
+}
 function incomeTick(g) {
   if (!g.cities) return;
+  fameTick(g);
   for (const c of g.cities) {
     if (c.owner === null || !g.players[c.owner] || !g.players[c.owner].alive) continue;
     if (siegeOn(g) && (c.sg || 0) >= 1) continue; // ciudad en cerco: no produce
@@ -6139,7 +6151,7 @@ function deserialize(s) {
   return g;
 }
 
-module.exports = { civFood, civFoodTick, civSetNation, civAssignNations, civCalc, civPick, trimPlayers, maxPlayers, civFxOf, civCost, civResearch, civFound, civAvail, civTick, civEra, civSci, civSiteOk, citEvent, dayNightTick,
+module.exports = { ev, fameTick, capture, civFood, civFoodTick, civSetNation, civAssignNations, civCalc, civPick, trimPlayers, maxPlayers, civFxOf, civCost, civResearch, civFound, civAvail, civTick, civEra, civSci, civSiteOk, citEvent, dayNightTick,
   citPlan, aura, creaturesTurn, citSpawn, citLeft,
   rndLvTest: (g, t, x, y) => rndLv(g, t, x, y), createGame, addPlayer, addBot, joinWorld, removePlayer, startGame, cmd, advanceTurn, snapshot, serialize, deserialize,
   refreshUnits, newUnit, doMove, doAttack, score, COLORS, COLOR_NAMES, eff, cstats, visFor, idx, touch,

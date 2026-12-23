@@ -1801,7 +1801,7 @@ function worldSheet() {
         + `<button class="btn gold block" data-ui="mispost">Publicar encargo</button></div>`;
     }
     if (M.pub && M.pub.length) h += `<h3 class="hint" style="margin-top:12px">Tus encargos publicados (${M.pub.length}/3)</h3>` + M.pub.map(m => `<div class="line" style="flex-wrap:wrap"><div class="g"><b>${esc(m.cn || '')}</b><div class="hint" style="margin:2px 0">${esc(m.txt)}</div><div class="hint" style="margin:0">🎁 ${Object.keys(m.rw.mats).map(k => m.rw.mats[k] + ' ' + (SH.MATS[k] ? SH.MATS[k].n.toLowerCase() : k)).join(', ')} · ${m.taken ? '🏃 lo hace ' + esc(m.taken) : 'sin aceptar · caduca en ' + Math.max(0, m.left) + ' turnos'}</div></div>${m.taken ? '' : `<button class="btn sm red" data-c='${jattr({ a: 'mis', op: 'cancel', id: m.id })}'>Retirar</button>`}</div>`).join('');
-    if (M.rep.length) h += `<h3 class="hint" style="margin-top:12px">Reputación</h3>` + M.rep.map(r => `<div class="line"><div class="g"><b>${esc(r.n)}</b></div><b>${r.v}${r.v >= 6 ? ' 🤝' : ''}</b></div>`).join('');
+    if (M.rep.length) h += `<h3 class="hint" style="margin-top:12px">Reputación</h3>` + M.rep.map(r => `<div class="line"><div class="g"><b>${esc(r.n)}</b></div><b>${r.v}${r.v >= 6 ? " 🤝" : r.v <= -10 ? " 😠" : ""}</b></div>`).join('');
   } else if (sheet.tab === 'prov' && S.prov) {
     const P = S.prov, mineP = P.filter(q => q.gv === S.you), pts = S.mine.map(u => [u.x, u.y]).concat(S.cities.filter(c => c.o === S.you).map(c => [c.x, c.y]));
     const dist = q => pts.length ? Math.min(...pts.map(p => Math.max(Math.abs(p[0] - q.sx), Math.abs(p[1] - q.sy)))) : 0;
@@ -2842,7 +2842,7 @@ $('nChat').onclick = () => { openSheet('chat'); chatMark(); chatBadge(); };
 $('sheet').addEventListener('keydown', e => { if (e.target && e.target.id === 'chIn' && e.key === 'Enter') { e.preventDefault(); chatSend(); } });
 $('nSnd').textContent = sndOn ? '🔊' : '🔇';
 $('nSnd').onclick = () => { sndOn = !sndOn; try { localStorage.setItem('ada_snd', sndOn ? '1' : '0'); } catch (e) {} $('nSnd').textContent = sndOn ? '🔊' : '🔇'; if (sndOn) sfx('turn'); toast(sndOn ? 'Sonido activado' : 'Sonido desactivado'); };
-const CLIENT_VER = '3.1.0'; // ADA_BUILD:3.1.0 (debe coincidir con package.json; lo comprueba npm test)
+const CLIENT_VER = '3.7.0'; // ADA_BUILD:3.7.0 (debe coincidir con package.json; lo comprueba npm test)
 async function adaPurge() { // tira la copia guardada de la app y recarga con lo último del servidor
   try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
   location.replace('/?r=' + Date.now());
