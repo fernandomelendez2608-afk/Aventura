@@ -18,7 +18,7 @@ const PUB = path.join(__dirname, 'public');
 const SAVE_EVERY = +process.env.SAVE_EVERY_MS || 30000; // como mucho un guardado por partida cada 30 s (los cambios de turno se guardan enseguida)
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
 // archivos de la web que también se aceptan en la raíz (por si se subió el proyecto sin carpetas)
-const ROOT_FILES = new Set(['index.html', 'vigia.html', 'duelo.html', 'duelo.js', 'coliseo.html', 'coliseo.js', 'sprites.js', 'shared.js', 'engine.js', 'botchat.js', 'sw.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']);
+const ROOT_FILES = new Set(['index.html', 'vigia.html', 'duelo.html', 'duelo.js', 'coliseo.html', 'coliseo.js', 'tierras.html', 'tierras.js', 'sprites.js', 'shared.js', 'engine.js', 'botchat.js', 'sw.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']);
 const RETRY_MS = +process.env.RETRY_MS || 60000;
 const SUBJECT = process.env.VAPID_SUBJECT || (/^https:\/\//.test(process.env.RENDER_EXTERNAL_URL || '') ? process.env.RENDER_EXTERNAL_URL : 'mailto:admin@example.com');
 
@@ -26,6 +26,7 @@ const { local, remote } = makeStores(process.env, DATA_DIR);
 const games = new Map();   // código -> partida
 const DL = require('./duelo-rooms.js');
 const CO = require('./coliseo-rooms.js');
+const TR = require('./tierras-rooms.js');
 const GC = require('./globalchat.js');
 const conns = new Map();   // conexión -> { code, pid, tok }
 let remoteLoaded = !remote;
@@ -285,6 +286,7 @@ function onMessage(c, text, ip) {
   if (!m || typeof m.t !== 'string') return;
   if (m.t === 'acc') { onAccount(c, m, ip || '?'); return; }
   if (m.t === 'dl') { DL.handle(c, m); return; } // Duelo cooperativo (v1.87)
+  if (m.t === 'tr') { const dOf = () => (accOf.get(c) || {}).d || null; TR.handle(c, m, { d: dOf, save: d => accounts.save(d) }); return; } // Tierras Rotas (v3.8.0)
   if (m.t === 'co') { const dOf = () => (accOf.get(c) || {}).d || null; CO.handle(c, m, { d: dOf, save: d => accounts.save(d), worlds: () => worldsOf(dOf()), rep: (code, kid, n) => worldRep(dOf(), code, kid, n), fame: () => worldFame(dOf()) }); return; } // Coliseo en vivo (v3.0.0)
   if (m.t === 'gc') { // chat global (v1.88)
     GC.handle(c, m, { ip, game: (code, tok) => { const g = games.get(code), p = g && playerOf(g, tok); return g && p && g.status === 'lobby' ? { n: g.players.length, max: E.maxPlayers(g) } : null; } }); return;
@@ -492,7 +494,7 @@ const server = http.createServer(async (req, res) => {
     return res.end(JSON.stringify({ ok: true, now: Date.now(), conns: [...conns.keys()].filter(c => c.open).length, games: gamesInfo(), store: storeInfo(), push: !!vapid }));
   }
   if (p === '/api/version') { // además de la versión, dice de qué versión es cada archivo de public/ que se está sirviendo (para detectar subidas incompletas)
-    const files = {}; for (const f of ['index.html', 'duelo.html', 'duelo.js', 'coliseo.html', 'coliseo.js']) { try { const m = /ADA_BUILD:(\d+\.\d+\.\d+)/.exec(fs.readFileSync(path.join(PUB, f), 'utf8')); files[f] = m ? m[1] : null; } catch (e) { files[f] = null; } }
+    const files = {}; for (const f of ['index.html', 'duelo.html', 'duelo.js', 'coliseo.html', 'coliseo.js', 'tierras.html', 'tierras.js']) { try { const m = /ADA_BUILD:(\d+\.\d+\.\d+)/.exec(fs.readFileSync(path.join(PUB, f), 'utf8')); files[f] = m ? m[1] : null; } catch (e) { files[f] = null; } }
     res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(JSON.stringify({ version: require('./package.json').version, files }));
   }
   if (p === '/api/backup' || p === '/api/restore') {
@@ -509,7 +511,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'text/plain' }); return res.end('Restauradas ' + n + ' partidas');
     } catch (e) { res.writeHead(400); return res.end('JSON inválido'); }
   }
-  let f = p === '/' ? '/index.html' : p === '/vigia' ? '/vigia.html' : p === '/duelo' ? '/duelo.html' : p === '/coliseo' ? '/coliseo.html' : p;
+  let f = p === '/' ? '/index.html' : p === '/vigia' ? '/vigia.html' : p === '/duelo' ? '/duelo.html' : p === '/coliseo' ? '/coliseo.html' : p === '/tierras' ? '/tierras.html' : p;
   f = path.normalize(f).replace(/^(\.\.[/\\])+/, '').replace(/\\/g, '/');
   const base = f.replace(/^\//, '');
   const candidates = ROOT_FILES.has(base) ? [path.join(__dirname, base), path.join(PUB, base)] : [path.join(PUB, f)];
@@ -528,7 +530,7 @@ const server = http.createServer(async (req, res) => {
 WS.attach(server, (c, req) => {
   const ip = String((req && req.headers && req.headers['x-forwarded-for']) || (req && req.socket && req.socket.remoteAddress) || '?').split(',')[0].trim();
   c.on('message', t => onMessage(c, t, ip));
-  c.on('close', () => { conns.delete(c); accOf.delete(c); DL.close(c); CO.close(c); GC.close(c); });
+  c.on('close', () => { conns.delete(c); accOf.delete(c); DL.close(c); CO.close(c); TR.close(c); GC.close(c); });
 });
 
 /* ---------- reloj de turnos, guardado y "mantener despierto" ---------- */
@@ -571,6 +573,7 @@ const bootP = (async function boot() {
     if (!remoteLoaded) console.error('Se arranca con lo que hay en disco; se reintentará cada minuto.');
   }
   await ensureVapid().catch(e => console.error('Avisos no disponibles:', e.message));
+  await TR.init({ get: k => accStore.getMeta(k), set: (k, v) => accStore.setMeta(k, v) }).catch(e => console.error('Tierras Rotas no pudo arrancar:', e && e.message));
   console.log('Partidas cargadas:', games.size, '· guardado en', remote ? 'la nube (Upstash)' : 'disco local (se pierde si Render reinicia)', '· avisos', vapid ? 'listos' : 'no disponibles');
   server.listen(PORT, () => console.log('Aventura de almas escuchando en el puerto', PORT));
 })();

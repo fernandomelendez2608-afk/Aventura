@@ -46,6 +46,46 @@ Modo nuevo, más sencillo, tipo Civilization con las reglas de este mundo. Se el
 - **Bots**: investigan solos, reclutan lo mejor que pueden pagar, fundan ciudades y construyen.
 - Archivos: `shared.js` (`S.CIV`), `engine.js`, `public/index.html`; no hay archivos nuevos en la raíz. Prueba: `test/features68.js`.
 
+## v3.11.0 — Tierras Rotas · fase 4: refugios, ranking y chat
+
+- **Refugio** 🏕️ (uno por héroe, fuera del pueblo): cuesta 25 madera, 25 piedra y 6 hierro. Cura a quien esté cerca, aleja a las criaturas y tiene un almacén de materiales que solo abre su dueño (150/300/600 según el nivel 1–3). Si el dueño muere, lo guardado queda en una bolsa saqueable. Se borra tras 14 días sin entrar.
+- **Ranking**: héroes vivos más fuertes y Salón de la fama (los 10 mejores caídos). Se ve en la pantalla de inicio y en la mochila.
+- **Chat del mundo** 💬 para todos los jugadores (140 letras, 1 mensaje cada ~1.2 s) con avisos: muertes, jefes derrotados y refugios nuevos.
+- Archivos que cambian: `tierras-rooms.js`, `public/tierras.js`, `public/tierras.html` (más la carpeta `public` completa).
+
+## v3.10.0 — Tierras Rotas · fase 3: guaridas y misiones
+
+- **8 guaridas** (mazmorras al aire libre) en el Bosque y la Desolación, marcadas con un círculo rojo ☠️ en el mapa y con puntos rojos en el minimapa: Cubil del Alfa, Nido de la Reina, Cripta del Conde, Forja del Coloso, Cueva del Dragón de Roca, Trono del Caballero Muerto, Foso del Behemot y Cima del Dragón de Ceniza. Cada una tiene un **jefe** (de nivel +3 de la zona) y **5 élites** de escolta; no desaparecen aunque no haya nadie cerca.
+- Al vencer al jefe sale un **cofre 🧰** (dura 10 min) con 4 objetos, oro y materiales (hierro, madera, piedra). La guarida se reinicia a los **15 min**.
+- **Tablón del pueblo 🪧**: 6 misiones al día, iguales para todos y distintas cada día (hora real): 3 de **caza** (fácil, media y difícil), 2 de **recolección** (se entregan con materiales) y 1 de **guarida** (vencer a su jefe; da un objeto además). Máximo 3 misiones activas; cada misión se puede cumplir una vez al día. Las aceptas y entregas en el pueblo desde la mochila 🎒; el progreso de la primera sale bajo tu barra de vida. Premios: oro y un % de la experiencia que necesitas para subir de nivel (así sirven a cualquier nivel).
+- Los compañeros cercanos también cuentan para las misiones de caza y de guarida.
+- Las misiones activas y las cumplidas hoy se guardan con tu héroe. Los archivos son los mismos de antes (`tierras-rooms.js`, `public/tierras.html`, `public/tierras.js`); sube todo el zip con `public`.
+- Sin probar en celular real. Los premios, la dificultad de las guaridas (con un héroe de nivel 1 son mortales) y los tiempos son estimaciones. Pendiente (fase 4): bases pequeñas, ranking de héroes y chat.
+
+## v3.9.0 — Tierras Rotas · fase 2: supervivencia
+
+- **Hambre 🍖 y sed 💧**: bajan con el tiempo (sed en ~15 min, hambre en ~25 min). En 0 pierdes vida sin parar, no te curas y se puede morir de hambre o sed (muerte permanente, con tumba).
+- **Recursos**: ~300 árboles 🌲, rocas 🪨, minerales de hierro ⛏️ (no en la pradera), arbustos de bayas 🫐 y charcos 💧 repartidos por el mundo; se agotan y reaparecen (1,5-4 min). Botón del mapa (o tecla E) para recolectar y beber. El pozo del pueblo no se seca. La carne 🥩 cae de las criaturas.
+- **Comer**: bayas (+10), carne cruda (+10), carne asada (+35 y cura 10 %), ración del pueblo (💰15, +45).
+- **Fogata 🔥** (5 madera + 3 piedra, 10 min, máx. 3 por jugador): cura 4 %/s a quien está al lado, permite asar carne y evita que aparezcan criaturas a menos de 130 px. No espanta a las que ya te persiguen.
+- **Noche 🌙**: el día dura 8 min (los últimos ~2,4 son noche). De noche hay ~60 % más criaturas, un nivel más y más élites; la pantalla se oscurece con luz alrededor de tu héroe, las fogatas y el pueblo. El reloj solo avanza mientras haya jugadores.
+- **Herrería del pueblo ⚒️**: fabrica arma o piezas del siguiente material (Hierro, Acero, Acero Negro) con madera, piedra y hierro (por nivel: 2 madera, 4·n piedra, 3·n hierro).
+- Los materiales y tu hambre/sed se guardan con tu héroe y **los materiales también van a la tumba** (tope 99 de cada uno).
+- Mismos archivos de la v3.8.0 (sube todo el zip, con `public`); `tierras-rooms.js`, `public/tierras.html` y `public/tierras.js` cambian. Sin probar en celular real; las cifras (ritmo de hambre/sed, costes, cantidades) son estimaciones. Pendiente (fases 3-4): mazmorras y misiones, bases y ranking.
+
+## v3.8.0 — Tierras Rotas (mundo único con muerte permanente) · fase 1
+
+Modo nuevo en `/tierras` (botón en el menú principal). **Un solo mundo para todos, sin códigos**: entras con tu cuenta y apareces en el pueblo.
+
+- **Mundo**: 2400×2400. Pueblo de Ceniza (seguro, con tienda y descanso rápido) en el centro y tres anillos: Pradera (nivel ~1-6), Bosque Oscuro (~6-15) y **Desolación** (15+, con **PvP** y 4 jefes del mundo que reaparecen a los 10 min). Las criaturas son las del Coliseo/Aventura de almas, aparecen cerca de ti y no entran al pueblo.
+- **Muerte permanente**: si tu héroe muere, **se borra de tu cuenta**. Todo lo que llevaba (arma, armadura, escudo, mochila y oro) queda en una **tumba** (1 h) que cualquiera puede saquear (botón 🪦 o tecla E). Tu cuenta guarda un cementerio con tus héroes caídos y el menú muestra las últimas lápidas del mundo.
+- **PvP solo en la Desolación**; en el pueblo nadie puede herirte; en la Pradera y el Bosque los jugadores no se dañan entre sí.
+- Botín: las criaturas dejan a veces una bolsa 🎒 (más seguro en élites y jefes). Tienda del día, subclases y habilidades como en el Coliseo.
+- Si te desconectas con enemigos cerca, tu héroe se queda 20 s dormido (no se puede huir desconectando).
+- El mundo solo corre mientras haya jugadores; las tumbas y el cementerio se guardan (con Upstash no se pierden al reiniciar Render). Tu héroe vive en tu cuenta: hace falta iniciar sesión.
+- Archivos nuevos que **hay que subir**: `tierras-rooms.js` (raíz) y `public/tierras.html`, `public/tierras.js`. También cambian `server.js`, `public/coliseo.js` e `index.html`.
+- Sin probar en un celular real ni con muchos jugadores a la vez; los números (niveles por zona, botín, vida de criaturas) son estimaciones. Pendiente (fases 2-4): hambre y sed, recolectar y fabricar, noche, mazmorras y misiones, bases y ranking.
+
 ## v3.7.0 — Coliseo ↔ mundo vivo
 
 - **Bandera**: en la sala del Coliseo eliges un reino de *tu* partida del mundo vivo (si tu cuenta tiene una). Ganar un contrato bajo su bandera te da **+2 de reputación** con ese reino en el mundo (+3 en una conquista); ganar un torneo o duelo a muerte, +1.

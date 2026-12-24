@@ -1,5 +1,5 @@
-/* ADA_BUILD:3.7.0 */
-/* Aventura de almas — Coliseo en vivo (v3.7.0).
+/* ADA_BUILD:3.11.0 */
+/* Aventura de almas — Coliseo en vivo (v3.11.0).
    Motor de combate en tiempo real basado en «Hierro y Arena» (ataque con arco, esquiva con invulnerabilidad, guardia con parada,
    aguante, golpes por la espalda y a enemigos expuestos, tajo/perforante/contundente) con los datos de Aventura de almas:
    armas, equipo, clases, habilidades, niveles y criaturas.
@@ -9,7 +9,8 @@
   if (typeof module === 'object' && module.exports) module.exports = factory(require('../shared.js')); else root.Coliseo = factory(root.SH);
 })(typeof self !== 'undefined' ? self : this, function (SH) {
   'use strict';
-  const W = 320, H = 192, AR = { x0: 14, y0: 22, x1: 306, y1: 178 };
+  const W = 320, H = 192, AR0 = { x0: 14, y0: 22, x1: 306, y1: 178 };
+  const AR = AR0;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const S = L => Math.pow(1 + L / 5, 1.15);                       // escala de poder por nivel (como Hierro y Arena)
   const xpNext = L => Math.floor(20 + 4 * Math.pow(L, 1.3));
@@ -301,7 +302,7 @@
   const players = s => s.F.filter(f => f.kind === 'p');
   const alivePl = s => players(s).filter(f => !f.dead);
   const emit = (s, ...a) => { if (s.ev.length < 120) s.ev.push(a); };
-  const nearest = (s, f) => { let b = null, bd = 1e9; for (const t of s.F) if (!t.dead && t.team !== f.team) { const d = (t.x - f.x) ** 2 + (t.y - f.y) ** 2; if (d < bd) { bd = d; b = t; } } return b; };
+  const nearest = (s, f) => { let b = null, bd = 1e9; for (const t of s.F) if (!t.dead && t.team !== f.team && !(s.nohit && s.nohit(f, t))) { const d = (t.x - f.x) ** 2 + (t.y - f.y) ** 2; if (d < bd) { bd = d; b = t; } } return b; };
 
   function pickWave(s, w) { // lista de enemigos de la oleada w
     if (s.ct) { // contrato de la campaña: enemigos del tema, nivel según el grupo y jefes en las oleadas marcadas
@@ -401,7 +402,7 @@
     const r = t.res[type] === undefined ? 1 : t.res[type]; m *= r; if (r >= 1.3) tags.push('DÉBIL'); else if (r <= .6) tags.push('RESISTE');
     m *= 1 - (o.env ? t.prot * .5 : t.prot);
     const dmg = Math.max(.5, base * m);
-    t.hp -= dmg; t.flash = .12; att.dealt = (att.dealt || 0) + dmg; t.taken = (t.taken || 0) + dmg;
+    t.hp -= dmg; t.flash = .12; t.by = att.from || att; att.dealt = (att.dealt || 0) + dmg; t.taken = (t.taken || 0) + dmg;
     if (att.d && att.d.vida) att.hp = Math.min(att.maxHp, att.hp + dmg * att.d.vida);
     if (!o.env) { const k = Math.min(130, Math.max(30, dmg / t.maxHp * 260)) * (t.big ? .4 : 1); t.kx -= Math.cos(ang) * k; t.ky -= Math.sin(ang) * k; }
     if (dmg >= t.maxHp * .22 && !tags.includes('BLOQUEO') && !o.env) stagger(t, .4);
@@ -415,13 +416,14 @@
     t.dead = true; t.dtime = s.t; t.hp = 0; t.st = 'dead'; t.vx = t.vy = 0; t.blocking = false; emit(s, 'k', t.x, t.y, 1);
     if (t.kind === 'p') { t.down = true; const ka = att && (att.kind === 'p' ? att : att.kind === 'm' ? players(s).find(p => p.pid === att.own) : null); if (ka) ka.kills++; return; }
     if (t.kind === 'm') return;
+    if (s.onKill) return s.onKill(s, t, att);
     s.kills++; const k = att && (att.kind === 'p' ? att : att.kind === 'm' ? players(s).find(p => p.pid === att.own) : null); if (k) k.kills++;
     for (const f of players(s)) if (!f.dead) { gainXp(s, f, t.xpv * (f === k ? 1 : .35)); f.b.gold += Math.round(t.xpv * (f === k ? .9 : .45) * goldMul(f.b)); }
   }
   function arc(s, f, a, dmg) {
     let any = false;
     for (const t of s.F) {
-      if (t.dead || t.team === f.team || f.hit.has(t)) continue;
+      if (t.dead || t.team === f.team || f.hit.has(t) || (s.nohit && s.nohit(f, t))) continue;
       const dx = t.x - f.x, dy = t.y - f.y, d = Math.hypot(dx, dy);
       if (d - t.r > a.range + 1) continue;
       if (Math.abs(angDiff(f.face, Math.atan2(dy, dx))) > (a.arc || 100) * Math.PI / 360 + Math.atan2(t.r, Math.max(d, 1))) continue;
@@ -436,7 +438,7 @@
     if (f.emb > 0) { m += d.emb; f.emb = 0; }
     return m;
   }
-  function aoe(s, f, cx, cy, rad, dmg) { for (const t of s.F) if (!t.dead && t.team !== f.team && !f.hit.has(t) && Math.hypot(t.x - cx, t.y - cy) <= rad + t.r * .6) { f.hit.add(t); hit(s, f, t, dmg, f.type, { env: true }); } }
+  function aoe(s, f, cx, cy, rad, dmg) { for (const t of s.F) if (!t.dead && t.team !== f.team && !f.hit.has(t) && !(s.nohit && s.nohit(f, t)) && Math.hypot(t.x - cx, t.y - cy) <= rad + t.r * .6) { f.hit.add(t); hit(s, f, t, dmg, f.type, { env: true }); } }
   function onAct(s, f, a) {
     const dmg = f.dmg * (a.dm || 1), k = a.k; f.since = 0;
     if (k === 'swing') { arc(s, f, a, dmg); emit(s, 'a', f.x, f.y, f.face, a.range, a.arc || 100, f.team === 0 ? 0 : 1); if (f.d && f.d.dbl && !f.dbl2) f.dbl2 = .16; }
@@ -457,7 +459,7 @@
       if (f.kind !== 'p') { const T = nearest(s, f); if (T && !f.locked) { if (f.t < f.tmax * .5) f.face = turnTo(f.face, Math.atan2(T.y - f.y, T.x - f.x), f.turn * 1.4 * dt); else f.locked = true; } }
       if (f.t >= f.tmax) { f.st = 'act'; f.t = 0; f.tmax = a.act || .1; onAct(s, f, a); }
     } else if (f.st === 'act') {
-      if (a && (a.k === 'lunge' || a.k === 'charge')) { const sp = a.dist / f.tmax; f.vx = Math.cos(f.face) * sp; f.vy = Math.sin(f.face) * sp; for (const t of s.F) if (!t.dead && t.team !== f.team && !f.hit.has(t) && Math.hypot(t.x - f.x, t.y - f.y) < f.r + t.r + 3) { f.hit.add(t); hit(s, f, t, f.dmg * (a.dm || 1), f.type, { melee: 1 }); } }
+      if (a && (a.k === 'lunge' || a.k === 'charge')) { const sp = a.dist / f.tmax; f.vx = Math.cos(f.face) * sp; f.vy = Math.sin(f.face) * sp; for (const t of s.F) if (!t.dead && t.team !== f.team && !f.hit.has(t) && !(s.nohit && s.nohit(f, t)) && Math.hypot(t.x - f.x, t.y - f.y) < f.r + t.r + 3) { f.hit.add(t); hit(s, f, t, f.dmg * (a.dm || 1), f.type, { melee: 1 }); } }
       if (f.t >= f.tmax) { f.st = 'rec'; f.t = 0; f.tmax = a ? a.rec : .3; f.vx = f.vy = 0; }
     } else if (f.st === 'rec') {
       if (f.dbl2 > 0) { f.dbl2 -= dt; if (f.dbl2 <= 0 && f.atk && f.atk.k === 'swing') { f.hit = new Set(); arc(s, f, f.atk, f.dmg * .6); emit(s, 'a', f.x, f.y, f.face, f.atk.range, f.atk.arc || 100, 0); } }
@@ -494,7 +496,7 @@
     f.vx = mx * f.spd; f.vy = my * f.spd;
   }
   function physics(s, dt) {
-    const Aa = s.F.filter(f => !f.dead), k = Math.exp(-10 * dt);
+    const Aa = s.F.filter(f => !f.dead), k = Math.exp(-10 * dt), AR = s.AR || AR0;
     for (const f of Aa) { f.x += (f.vx + f.kx) * dt; f.y += (f.vy + f.ky) * dt; f.kx *= k; f.ky *= k; f.x = clamp(f.x, AR.x0 + f.r, AR.x1 - f.r); f.y = clamp(f.y, AR.y0 + f.r, AR.y1 - f.r); }
     for (let i = 0; i < Aa.length; i++) for (let j = i + 1; j < Aa.length; j++) {
       const a = Aa[i], b = Aa[j]; if (a.st === 'roll' || b.st === 'roll') continue;
@@ -503,13 +505,13 @@
     }
   }
   function hazards(s, dt) {
-    for (const h of s.hz) { h.t += dt; if (h.t >= h.warn && !h.fired) { h.fired = true; for (const t of s.F) if (!t.dead && t.team !== h.from.team && Math.hypot(t.x - h.x, t.y - h.y) <= h.r + t.r * .6) hit(s, h.from, t, h.dmg, 'fuego', { env: true }); emit(s, 'ring', h.x, h.y, h.r, 2); } }
+    for (const h of s.hz) { h.t += dt; if (h.t >= h.warn && !h.fired) { h.fired = true; for (const t of s.F) if (!t.dead && t.team !== h.from.team && !(s.nohit && s.nohit(h.from, t)) && Math.hypot(t.x - h.x, t.y - h.y) <= h.r + t.r * .6) hit(s, h.from, t, h.dmg, 'fuego', { env: true }); emit(s, 'ring', h.x, h.y, h.r, 2); } }
     s.hz = s.hz.filter(h => h.t < h.warn + h.act);
   }
   function projectiles(s, dt) {
     for (const p of s.pj) {
-      p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; if (p.x < AR.x0 || p.x > AR.x1 || p.y < AR.y0 || p.y > AR.y1) p.life = 0;
-      for (const t of s.F) { if (t.dead || t.team === p.team || t.inv > 0 || Math.hypot(t.x - p.x, t.y - p.y) >= t.r + 2) continue; hit(s, { x: p.x - p.vx * .02, y: p.y - p.vy * .02, team: p.team, hp: undefined, d: p.from && p.from.d, kind: p.from && p.from.kind }, t, p.dmg, p.type, { proj: 1 }); p.life = 0; break; }
+      const AR = s.AR || AR0; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; if (p.x < AR.x0 || p.x > AR.x1 || p.y < AR.y0 || p.y > AR.y1) p.life = 0;
+      for (const t of s.F) { if (t.dead || t.team === p.team || t.inv > 0 || Math.hypot(t.x - p.x, t.y - p.y) >= t.r + 2 || (s.nohit && p.from && s.nohit(p.from, t, p))) continue; hit(s, { x: p.x - p.vx * .02, y: p.y - p.vy * .02, team: p.team, hp: undefined, d: p.from && p.from.d, kind: p.from && p.from.kind, from: p.from }, t, p.dmg, p.type, { proj: 1 }); p.life = 0; break; }
     }
     s.pj = s.pj.filter(p => p.life > 0);
   }
@@ -640,5 +642,5 @@
     giveLoot(f.b, of[i]); s.offers[pid] = null; refresh(f); return null;
   }
   const label = o => o ? (o.t === 'w' ? (SH.KINDS[o.k] ? SH.KINDS[o.k].n : o.k) : o.t === 's' ? 'Escudo' : (SH.KINDS[o.k] ? SH.KINDS[o.k].n : o.k)) + ' de ' + TIERS[o.q].n : '';
-  return { camp, COMPS, hireComp, fireComp, maxComps, compCost, ARENAS, EVENTS, RANKS, CONTRACTS, CT_ORDER, ctOk, ctWin, campSummary, spendB, price, sellPrice, shopOffers, buyItem, equipItem, sellItem, chooseSub, respecBuild, summary, loadBuild, saveBuild, giveLoot, SUBLV, MAXINV, sumsOf, SKILL_TXT, W, H, AR, WP, WEAPON_KINDS, GEAR, GEAR_SLOTS, TIERS, CLS, SKILL_ON, TYPES, FOES, BOSS, BOSS_ORDER, S, xpNext, create, step, newBuild, derive, refresh, spend, takeLoot, label, capOf, mkEnemy, hit, players, alivePl, mkItem, enemyLevel, r1 };
+  return { _i: { bossAi, fstate, mkPlayer, mkEnemy, mkMinion, stepState, playerCtl, ai, passive, hazards, projectiles, emit, gainXp, nearest, mulberry, summon, clamp, angDiff, kill }, camp, COMPS, hireComp, fireComp, maxComps, compCost, ARENAS, EVENTS, RANKS, CONTRACTS, CT_ORDER, ctOk, ctWin, campSummary, spendB, price, sellPrice, shopOffers, buyItem, equipItem, sellItem, chooseSub, respecBuild, summary, loadBuild, saveBuild, giveLoot, SUBLV, MAXINV, sumsOf, SKILL_TXT, W, H, AR, WP, WEAPON_KINDS, GEAR, GEAR_SLOTS, TIERS, CLS, SKILL_ON, TYPES, FOES, BOSS, BOSS_ORDER, S, xpNext, create, step, newBuild, derive, refresh, spend, takeLoot, label, capOf, mkEnemy, hit, players, alivePl, mkItem, enemyLevel, r1 };
 });

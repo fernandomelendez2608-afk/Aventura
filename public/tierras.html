@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0f1118">
+<!-- ADA_BUILD:3.11.0 -->
+<title>Tierras Rotas · Aventura de almas</title>
+<style>
+
+html,body{margin:0;height:100%;background:#0f1118;color:#ece7d8;font:16px/1.35 system-ui,-apple-system,sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;left:0;right:0;top:0;padding:max(4px,env(safe-area-inset-top)) 10px 0;display:flex;flex-direction:column;gap:2px;pointer-events:none;font-weight:700;font-size:12px;text-shadow:0 1px 3px #000}
+.hud .r{display:flex;gap:8px;align-items:center}.hud .bar{flex:1;height:9px;background:#2a2230;border-radius:7px;overflow:hidden;border:1px solid #000}
+.hud .bar i{display:block;height:100%;width:100%}#hHp{background:linear-gradient(#e5484d,#a62b30)}#hSt{background:linear-gradient(#e6c64d,#a8862a)}#hXp{background:linear-gradient(#6aa6ff,#3a64c0)}
+#stick{position:absolute;left:0;bottom:0;width:50%;height:55%}
+#knob{position:absolute;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;background:rgba(236,231,216,.18);border:2px solid rgba(236,231,216,.45);pointer-events:none;display:none}
+#knob b{position:absolute;left:50%;top:50%;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;background:rgba(236,231,216,.55)}
+.btn{position:absolute;border-radius:50%;border:2px solid rgba(236,231,216,.5);background:rgba(20,22,30,.55);color:#fff;font-size:26px;display:none;align-items:center;justify-content:center;touch-action:none}
+.btn small{position:absolute;bottom:-2px;font-size:10px;opacity:.85}.btn.on{background:rgba(90,150,230,.6)}
+body.touch .btn.t{display:flex}body.touch #bU.hid{display:none}
+#bA{right:max(16px,env(safe-area-inset-right));bottom:max(30px,env(safe-area-inset-bottom));width:92px;height:92px;font-size:36px;background:rgba(229,72,77,.45)}
+#bD{right:124px;bottom:max(24px,env(safe-area-inset-bottom));width:64px;height:64px}
+#bB{right:30px;bottom:140px;width:64px;height:64px}
+body.sm .btn{transform:scale(.8);transform-origin:bottom right}body.sm #bP,body.sm #bS{transform-origin:top right}
+#bS{left:8px;top:54px;width:36px;height:36px;font-size:17px;display:none;pointer-events:auto;z-index:4}
+#sPop{position:absolute;left:8px;top:94px;z-index:4;display:none;flex-direction:column;gap:5px;background:rgba(12,14,20,.94);border:1px solid #5a4a30;border-radius:10px;padding:8px}#sPop button{background:#2a2433;color:#ece7d8;border:1px solid #5a4a30;border-radius:8px;padding:8px 10px;font:600 13px system-ui;text-align:left}
+#bP{right:12px;top:70px;width:56px;height:56px;display:flex;font-size:22px}
+#bP i{position:absolute;top:-6px;right:-6px;background:#e5484d;border-radius:10px;font:700 12px system-ui;padding:1px 6px;font-style:normal}
+.ov{z-index:5;position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;background:rgba(10,10,16,.86);padding:16px;text-align:center;overflow:auto}
+.ov h1{margin:0;font:700 28px Georgia,serif;color:#e6b450}
+.ov>:first-child{margin-top:auto}.ov>:last-child{margin-bottom:auto}
+.ov.sheet{background:rgba(10,10,16,.92)}
+.cards{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:600px;flex-shrink:0}.ov>*{flex-shrink:0}
+.card{min-width:104px;background:#1a1d27;border:1px solid #3a3f55;border-radius:12px;padding:9px 8px;cursor:pointer;font-size:13px}
+.card.on{border-color:#e6b450;background:#2a2417}.card .e{font-size:28px}.card b{display:block;margin:2px 0}.card span{font-size:12px;color:#b9b4a4}
+.go{background:#e6b450;color:#1a1306;border:0;border-radius:10px;padding:12px 22px;font:700 17px system-ui;cursor:pointer}
+.gb2{background:#2a2f40;color:#ece7d8}.go:disabled{opacity:.4}
+a{color:#e6b450}.hint{color:#b9b4a4;font-size:14px;max-width:440px}
+.in{background:#1a1d27;border:1px solid #3a3f55;border-radius:10px;color:#ece7d8;padding:11px 12px;font:16px system-ui;width:200px;text-align:center;box-sizing:border-box}
+.row{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+.pc{background:#1a1d27;border:1px solid #3a3f55;border-radius:12px;padding:6px 10px;font-size:13px;text-align:left}.pc.off{opacity:.45}
+table.res{border-collapse:collapse;font-size:14px;margin:4px auto}table.res td,table.res th{padding:3px 10px;border-bottom:1px solid #3a3f55}
+.gl{background:#14161f;border:1px solid #3a3f55;border-radius:12px;padding:8px 10px;text-align:left;font-size:13px;margin-top:6px}.gl h3{margin:2px 0 6px;font-size:14px;color:#e6b450}.it{display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid #262a38}.it b{flex:1;font-weight:600}.it button{background:#2a2f40;color:#ece7d8;border:1px solid #3a3f55;border-radius:7px;padding:3px 8px;font:600 12px system-ui}.it button.y{background:#e6b450;color:#1a1306;border:0}.it button:disabled{opacity:.35}
+.sk{display:flex;align-items:center;gap:6px;background:#1a1d27;border:1px solid #3a3f55;border-radius:10px;padding:5px 8px;font-size:13px;width:250px;text-align:left}.sk b{flex:1}.sk button{background:#e6b450;border:0;border-radius:7px;font-weight:700;width:30px;height:28px}.sk button:disabled{opacity:.3}
+#mm{position:absolute;right:8px;top:54px;width:72px;height:72px;border-radius:50%;border:2px solid rgba(236,231,216,.5);background:#0008;pointer-events:none;display:none;z-index:2}
+#toast{position:absolute;left:50%;top:84px;transform:translateX(-50%);background:rgba(12,14,20,.92);border:1px solid #e6b450;border-radius:10px;padding:8px 14px;font-weight:700;font-size:14px;display:none;z-index:6;max-width:80%;text-align:center}
+#bC{left:8px;top:150px;width:36px;height:36px;font-size:17px;display:none;pointer-events:auto;z-index:4}#chat{position:absolute;left:8px;top:192px;width:min(290px,72vw);z-index:4;pointer-events:none;font-size:12px;text-shadow:0 1px 2px #000}#chat .ln{background:rgba(12,14,20,.55);border-radius:6px;padding:2px 6px;margin-top:2px;word-break:break-word}#chat .sy{color:#e6b450}#chat .ln.old{display:none}#chat.open .ln.old{display:block}#chat.open{max-height:34vh;overflow-y:auto;pointer-events:auto}#cIn{display:none;position:absolute;left:8px;top:152px;width:min(246px,60vw);z-index:5;margin-left:42px}#cIn input{width:100%;box-sizing:border-box;padding:7px;border-radius:8px;border:1px solid #3a3f55;background:#14161f;color:#fff;font-size:14px}
+#bP{top:134px!important}#bS{top:112px!important}#bL{display:none;top:204px!important}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<canvas id="mm" width="96" height="96"></canvas>
+<div class="hud" id="hud" style="display:none"><div class="r"><span id="hTop">—</span><span style="flex:1"></span><span id="hLv">Nv 1</span></div>
+  <div class="r"><div class="bar"><i id="hHp"></i></div></div><div class="r"><div class="bar" style="height:5px"><i id="hSt"></i></div></div><div class="r"><div class="bar" style="height:3px"><i id="hXp"></i></div></div><div class="r" id="hSv" style="font-weight:700"></div><div class="r" id="hQ" style="font-size:12px;color:#d9d2b8"></div><div class="r" id="hWarn" style="color:#ff7a66"></div></div>
+<div id="toast"></div>
+<div id="stick"></div><div id="knob"><b></b></div>
+<div class="btn t" id="bA">⚔️</div><div class="btn t" id="bD">💨<small>Esquiva</small></div><div class="btn t" id="bB">🛡️<small>Guardia</small></div>
+<div class="btn t" id="bU" style="right:30px;bottom:214px;width:64px;height:64px;display:none">🐾<small>Invocar</small></div>
+<div class="btn" id="bC">💬</div><div id="cIn"><input id="cTx" maxlength="140" placeholder="Escribe y pulsa Enter…" autocomplete="off"></div><div id="chat"></div><div class="btn" id="bS">⚙️</div><div id="sPop"></div><div class="btn" id="bP">🎒<i id="bPn">0</i></div><div class="btn" id="bL" style="right:12px;top:134px;width:64px;height:64px;font-size:26px;background:rgba(230,180,80,.55)">🪦<small>Saquear</small></div><canvas id="nt" style="display:none"></canvas>
+<div class="ov" id="ovStart" style="display:flex"><h1>💀 Tierras Rotas</h1>
+  <p class="hint">Un <b>único mundo</b> para todos, siempre abierto. Sobrevive, sube de nivel y adéntrate en tierras cada vez más peligrosas. <b>Si tu héroe muere, lo pierdes para siempre</b>: su equipo y su oro quedan en una <b>tumba</b> que cualquiera puede saquear. El <b>pueblo</b> es seguro; en la <b>Desolación</b> (lejos del pueblo) también te pueden atacar otros jugadores.</p>
+  <p class="hint" id="sMsg">Conectando…</p>
+  <div id="sHero" style="display:none;width:100%;max-width:520px"></div>
+  <div id="sNew" style="display:none;width:100%;max-width:600px"><input class="in" id="cName" maxlength="14" placeholder="Nombre de tu héroe"><div class="hint">Clase</div><div class="cards" id="lCls"></div><div class="hint">Arma</div><div class="cards" id="lWp"></div><button class="go" id="bEnter2">Entrar al mundo</button></div>
+  <div id="sRank" class="hint" style="max-width:520px;text-align:left"></div>
+  <div id="sCem" class="hint" style="max-width:520px"></div><p class="hint"><a href="/">← Volver al juego</a></p></div>
+<div class="ov" id="ovDead"><h1>☠️ Has muerto</h1><p id="dTxt" class="hint"></p><button class="go" id="dBack">Crear un nuevo héroe</button></div>
+<div class="ov sheet" id="ovBag" style="justify-content:flex-start"><h1 id="bagH">Tu héroe</h1><div id="bagB" style="width:100%;max-width:460px"></div><button class="go gb2" id="bagClose">Cerrar</button><button class="go gb2" id="bagLeave" style="padding:8px 16px;font-size:14px">Salir del mundo</button></div>
+<script src="/shared.js"></script>
+<script src="/sprites.js"></script>
+<script src="/coliseo.js"></script>
+<script src="/tierras.js"></script>
+<script>
+(() => {
+  'use strict';
+  const SH = window.SH, C = window.Coliseo, TR = window.Tierras, SP = window.ADA_SPR, $ = id => document.getElementById(id), cv = $('cv'), ctx = cv.getContext('2d'), mm = $('mm'), mx2 = mm.getContext('2d');
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  let dpr = 1, T = 3, ox = 0, oy = 0, net = null, run = false, S = null, touch = false, pick = { cls: null, weapon: null };
+  const inp = { mx: 0, my: 0, atk: false, block: false, d: 0, sm: 0 }, keys = {}, mouse = { x: 0, y: 0, on: false };
+  const PL_COL = ['#3b5fc0', '#b8382f', '#2f8f4e', '#c98a1e', '#8a4fc0', '#1f9aa8', '#c0507a', '#7a7a86'];
+  const dark = (hex, f) => { const n = parseInt(hex.slice(1), 16); return 'rgb(' + Math.round((n >> 16) * f) + ',' + Math.round((n >> 8 & 255) * f) + ',' + Math.round((n & 255) * f) + ')'; };
+  const coarse = !!(matchMedia && matchMedia('(pointer:coarse)').matches), TOPH = 50;
+  let set = { zoom: 0, auto: coarse, small: false, light: false };
+  try { Object.assign(set, JSON.parse(localStorage.getItem('ada_tr_set') || '{}')); } catch (e) { }
+  const saveSet = () => { try { localStorage.setItem('ada_tr_set', JSON.stringify(set)); } catch (e) { } document.body.classList.toggle('sm', !!set.small); resize(); };
+  function resize() { dpr = Math.min(set.light ? 1 : coarse ? 1.5 : 2, devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; camera(); }
+  function camera() { // la cámara sigue a tu héroe por todo el mundo
+    const vw = innerWidth; T = Math.max(1.6, vw / 300 * [1, 1.4, 1.8][set.zoom | 0]); if (innerHeight > vw) T = Math.max(T, innerHeight / 420);
+    const cx = net && net.mp ? net.mp.x : TR.CX, cy = net && net.mp ? net.mp.y : TR.CY, vh = innerHeight - TOPH;
+    ox = vw / 2 - cx * T; oy = TOPH + vh / 2 - cy * T;
+  }
+  document.body.classList.toggle('sm', !!set.small);
+  addEventListener('resize', resize); resize();
+  const show = id => { for (const k of ['ovStart', 'ovDead']) $(k).style.display = k === id ? 'flex' : 'none'; };
+  const cname = k => (SH.CLASSES[k] ? SH.CLASSES[k].e + ' ' + SH.CLASSES[k].n : k);
+  const toast = (m, ms) => { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => { t.style.display = 'none'; }, ms || 2600); };
+
+  // ---------- red ----------
+  function nsend(o) { if (net && net.ws && net.ws.readyState === 1) net.ws.send(JSON.stringify(Object.assign({ t: 'tr' }, o))); }
+  function netOpen() {
+    net = net || { snaps: [], desc: {} };
+    const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host); net.ws = ws;
+    ws.onopen = () => { const sess = store.get('ada_sess'); if (sess) { ws.send(JSON.stringify({ t: 'acc', a: 'resume', sess })); net.t = setTimeout(() => nsend({ a: 'hello' }), 3000); } else nsend({ a: 'hello' }); };
+    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m.t === 'tr') onNet(m); else if (m.t === 'acc' && m.a === 'resume') { clearTimeout(net.t); net.user = m.ok && m.user ? m.user : null; nsend({ a: 'hello' }); } };
+    ws.onclose = () => { if (net && net.ws === ws) { if (run) { run = false; $('hud').style.display = 'none'; $('mm').style.display = 'none'; $('bP').style.display = 'none'; show('ovStart'); $('sMsg').textContent = 'Conexión perdida. Recarga la página para volver al mundo (tu héroe sigue vivo unos segundos si hay peligro cerca).'; } else $('sMsg').textContent = 'Conexión perdida. Recarga la página.'; } };
+  }
+  function onNet(m) {
+    if (m.a === 'err') { $('sMsg').textContent = m.m; toast(m.m); return; }
+    if (m.a === 'msg') { toast(m.m); return; }
+    if (m.a === 'chat') { chatAdd(m); return; }
+    if (m.a === 'rank') { net.rank = m; if (bagOpen) bagUi(); return; }
+    if (m.a === 'kicked') { run = false; $('hud').style.display = 'none'; show('ovStart'); $('sMsg').textContent = 'Tu héroe entró desde otro dispositivo.'; return; }
+    if (m.a === 'left') { run = false; $('hud').style.display = 'none'; $('mm').style.display = 'none'; closeBag(); show('ovStart'); nsend({ a: 'hello' }); return; }
+    if (m.a === 'hello') return helloUi(m);
+    if (m.a === 'init') { chatLog.length = 0; (m.chat || []).forEach(x => chatLog.push(x)); chatShow(); net.snaps = []; net.desc = {}; net.mp = null; S = null; net.fx = []; net.fl = {}; net.lastHp = {}; net.me = m.me; show(null); $('hud').style.display = ''; $('mm').style.display = 'block'; resize(); if (!run) { run = true; last = performance.now(); requestAnimationFrame(loop); } return; }
+    if (m.a === 'dead') {
+      run = false; $('hud').style.display = 'none'; $('mm').style.display = 'none'; $('bP').style.display = 'none'; $('bL').style.display = 'none'; closeBag(); $('bS').style.display = 'none'; $('sPop').style.display = 'none';
+      const r = m.rec, mins = Math.max(1, Math.round(r.life / 60));
+      $('dTxt').innerHTML = `<b>${esc(r.n)}</b> (${esc(cname(r.cls))}, nivel ${r.lvl}) cayó a manos de <b>${esc(r.by)}</b> tras ${mins} min de vida y ${m.kills} bajas.<br>Su equipo y su oro quedaron en una <b>tumba</b> cerca de <b>(${m.x}, ${m.y})</b>: cualquiera puede saquearla.<br>Tu héroe ya no existe. Puedes crear otro y, si quieres, intentar recuperar lo perdido.`;
+      show('ovDead'); return;
+    }
+    if (m.a === 's') onSnap(m);
+  }
+  const chatLog = []; let chatOpen = false;
+  function chatAdd(m) { chatLog.push(m); if (chatLog.length > 40) chatLog.shift(); m.seen = performance.now(); chatShow(); }
+  function chatShow() {
+    const el = $('chat'), now = performance.now(), last = chatLog.slice(-(chatOpen ? 40 : 4));
+    el.innerHTML = last.map(m => { const old = !chatOpen && now - (m.seen || 0) > 14000 && m.seen; return `<div class="ln ${m.sys ? 'sy' : ''} ${old ? 'old' : ''}">${m.sys ? esc(m.m) : '<b>' + esc(m.n) + ':</b> ' + esc(m.m)}</div>`; }).join('');
+    el.classList.toggle('open', chatOpen); if (chatOpen) el.scrollTop = el.scrollHeight;
+  }
+  setInterval(() => { if (!chatOpen) chatShow(); }, 3000);
+  function chatSend() { const t = $('cTx').value.trim(); if (t) nsend({ a: 'chat', m: t }); $('cTx').value = ''; }
+  function helloUi(m) {
+    show('ovStart'); $('sNew').style.display = $('sHero').style.display = 'none';
+    $('sMsg').textContent = !m.ready ? 'El mundo se está despertando…' : !m.acct ? 'Para jugar necesitas iniciar sesión en el juego principal: tu héroe vive en tu cuenta.' : m.online + ' jugador' + (m.online === 1 ? '' : 'es') + ' en el mundo ahora.';
+    if (m.ready && m.acct && m.has) { $('sHero').style.display = ''; $('sHero').innerHTML = `<div class="gl"><h3>Tu héroe: ${esc(m.hero.name)}</h3>${esc(cname(m.hero.cls))} · nivel ${m.hero.lvl}</div><button class="go" id="bEnter">Entrar al mundo</button>`; $('bEnter').onclick = () => nsend({ a: 'enter' }); }
+    else if (m.ready && m.acct) {
+      $('sNew').style.display = '';
+      $('lCls').innerHTML = C.CLS.map(k => `<div class="card ${pick.cls === k ? 'on' : ''}" data-cls="${k}" style="min-width:96px"><div class="e">${SH.CLASSES[k].e}</div><b>${esc(SH.CLASSES[k].n)}</b><span>${esc(SH.CLASSES[k].d || '')}</span></div>`).join('');
+      $('lWp').innerHTML = C.WEAPON_KINDS.map(k => `<div class="card ${pick.weapon === k ? 'on' : ''}" data-wp="${k}" style="min-width:84px"><div class="e">${SH.KINDS[k].e}</div><b>${esc(SH.KINDS[k].n)}</b><span>${esc(C.TYPES[C.WP[k].t])}${C.WP[k].rng ? ' · a distancia' : ''}</span></div>`).join('');
+    }
+    $('sRank').innerHTML = rankHtml(m.rank);
+    const row = r => `<div>☠️ <b>${esc(r.n)}</b> (${esc(cname(r.cls))} nv ${r.lvl}) — ${esc(r.by)}</div>`;
+    $('sCem').innerHTML = (m.mine && m.mine.length ? '<b>Tus héroes caídos</b>' + m.mine.map(row).join('') : '') + (m.cem && m.cem.length ? '<br><b>Últimas lápidas del mundo</b>' + m.cem.map(row).join('') : '');
+  }
+  $('bEnter2').onclick = () => { const n = $('cName').value.trim(); if (!n || !pick.cls || !pick.weapon) { $('sMsg').textContent = 'Escribe un nombre y elige clase y arma'; return; } store.set('ada-tr-name', n); nsend({ a: 'enter', name: n, cls: pick.cls, weapon: pick.weapon }); };
+  $('dBack').onclick = () => { show('ovStart'); nsend({ a: 'hello' }); };
+  $('cName').value = store.get('ada-tr-name') || '';
+
+  // ---------- mochila ----------
+  const iname = o => (o.t === 's' ? '🛡️ ' : ((SH.KINDS[o.k] || {}).e || '') + ' ') + C.label(o), icol = o => C.TIERS[o.q].c;
+  let bagOpen = false, bagKey = '';
+  function closeBag() { bagOpen = false; $('ovBag').style.display = 'none'; }
+  const skHtml = gl => C.SKILL_ON.map(k => { const s = SH.SKILLS[k], v = (gl.sk && gl.sk[k]) || 0; return `<div class="sk" style="width:auto;margin:3px 0"><b>${esc(s.n)} <small style="color:#b9b4a4">${v}/${s.cap}</small><br><small style="color:#b9b4a4;font-weight:400">${esc(C.SKILL_TXT[k] || '')}</small></b><button data-op="skill" data-k="${k}" ${gl.pts > 0 && v < s.cap ? '' : 'disabled'}>+</button></div>`; }).join('');
+  const cn = k => (SH.CREATURES[k] && SH.CREATURES[k].n) || k, lairName = k => { const l = TR.LAIRS.find(x => x.id === k); return l ? l.n : k; };
+  const qLabel = q => q.t === 'caza' ? 'Caza ' + cn(q.k) : q.t === 'recolecta' ? 'Reúne ' + (MN[q.k] || q.k).replace(/^\S+ /, '') : 'Vence al jefe: ' + lairName(q.k);
+  const MN = { madera: '🪵 Madera', piedra: '🪨 Piedra', hierro: '⛓️ Hierro', bayas: '🫐 Bayas', carne: '🥩 Carne cruda', asada: '🍖 Carne asada' };
+  function questHtml(gl) {
+    const me = (S && S.me) || {}, town = gl.town, act = me.q || [], ms = me.mats || {};
+    let h = `<div class="gl"><h3>📜 Misiones (${act.length}/${TR.MAX_QUESTS})</h3>`;
+    h += act.length ? act.map(q => { const pr = q.t === 'recolecta' ? Math.min(ms[q.k] | 0, q.n) : q.p, done = pr >= q.n; return `<div class="it"><b>${esc(qLabel(q))}<br><small style="color:${done ? '#8fe3a0' : '#b9b4a4'};font-weight:400">${pr}/${q.n} · 💰${q.g} + experiencia${q.t === 'guarida' ? ' + objeto' : ''}</small></b><button class="y" data-q="turn" data-id="${q.id}" ${done && town ? '' : 'disabled'}>Entregar</button><button data-q="drop" data-id="${q.id}">✕</button></div>`; }).join('') : '<small>No llevas ninguna. Acepta misiones en el tablón del pueblo.</small>';
+    h += '</div>';
+    if (town && me.bd) h += `<div class="gl"><h3>🪧 Tablón del pueblo (cambia cada día)</h3>` + (me.bd.length ? me.bd.map(q => `<div class="it"><b>${esc(qLabel(q))}${q.t !== 'guarida' ? ' ×' + q.n : ''}<br><small style="color:#b9b4a4;font-weight:400">💰${q.g} + experiencia${q.t === 'guarida' ? ' + objeto raro' : ''}</small></b><button class="y" data-q="accept" data-id="${q.id}" ${act.length >= TR.MAX_QUESTS ? 'disabled' : ''}>Aceptar</button></div>`).join('') : '<small>Hoy ya no quedan misiones para ti. Vuelve mañana.</small>') + '</div>';
+    return h;
+  }
+  function survHtml(gl) {
+    const me = (S && S.me) || {}, ms = me.mats || {}, has = (c) => Object.keys(c).every(k => (ms[k] | 0) >= c[k]), town = gl.town, list = Object.keys(ms).filter(k => ms[k] > 0);
+    let h = `<div class="gl"><h3>Supervivencia · 🍖 ${me.hg} · 💧 ${me.th}</h3>` + (list.length ? list.map(k => `<span style="margin-right:10px">${MN[k] || k} <b>${ms[k]}</b></span>`).join('') : '<small>Sin materiales. Recolecta árboles, rocas, minerales y bayas (botón del mapa o tecla E); la carne cae de las criaturas.</small>');
+    h += '<div class="row" style="margin-top:6px;flex-wrap:wrap">';
+    for (const k of ['bayas', 'asada', 'carne']) if (ms[k] > 0) h += `<button class="y" data-sv="eat" data-k="${k}">Comer ${k === 'asada' ? 'asada (+35)' : k === 'bayas' ? 'bayas (+10)' : 'cruda (+10)'}</button>`;
+    h += `<button data-sv="ration" ${town && gl.gold >= 15 ? '' : 'disabled'}>Ración 💰15 (+45)</button><button data-sv="craft" data-r="fogata" ${has({ madera: 5, piedra: 3 }) ? '' : 'disabled'}>🔥 Fogata (5🪵 3🪨)</button><button data-sv="craft" data-r="asar" ${ms.carne > 0 ? '' : 'disabled'}>Asar carne (junto a fogata)</button></div>`;
+    h += '<small>Bebe en pozos y charcos 💧 (el pozo del pueblo nunca se seca). La fogata cura y evita que aparezcan criaturas cerca durante 10 min.</small></div>';
+    if (town) {
+      h += '<div class="gl"><h3>⚒️ Herrería del pueblo</h3><small>Fabrica equipo con madera, piedra y hierro.</small>';
+      const nx = cur => Math.min(3, Math.max(1, (cur === undefined ? -1 : cur) + 1));
+      for (const q of [1, 2, 3]) { const c = { madera: 2, piedra: 4 * q, hierro: 3 * q }, ok = has(c), tn = C.TIERS[q].n, cs = `${c.madera}🪵 ${c.piedra}🪨 ${c.hierro}⛓️`;
+        if ((gl.w.t | 0) < q && q === nx(gl.w.t | 0)) h += `<div class="it"><b>Arma de ${esc(tn)}<br><small style="color:#b9b4a4;font-weight:400">${cs}</small></b><button class="y" data-sv="craft" data-r="forja:arma:${q}" ${ok ? '' : 'disabled'}>Fabricar</button></div>`;
+        for (const sl of C.GEAR_SLOTS) if ((gl.g[sl] === undefined ? -1 : gl.g[sl]) < q && q === nx(gl.g[sl])) h += `<div class="it"><b>${esc((SH.KINDS[sl] || {}).n || sl)} de ${esc(tn)}<br><small style="color:#b9b4a4;font-weight:400">${cs}</small></b><button class="y" data-sv="craft" data-r="forja:pieza:${sl}:${q}" ${ok ? '' : 'disabled'}>Fabricar</button></div>`; }
+      h += '</div>';
+    }
+    return h;
+  }
+  function rankHtml(r) {
+    if (!r) return ''; const row = (x, i) => `<div>${i + 1}. <b>${esc(x.n)}</b> · ${esc(cname(x.cls))} nv ${x.lvl} · ⚔️ ${x.kills | 0}${x.by ? ' · ☠️ ' + esc(x.by) : ''}</div>`;
+    return '<b>🏆 Héroes vivos más fuertes</b>' + (r.live.length ? r.live.map(row).join('') : '<div>Nadie en el mundo ahora</div>') + '<br><b>🪦 Salón de la fama (los mejores que han caído)</b>' + (r.hof.length ? r.hof.map(row).join('') : '<div>Aún nadie ha caído</div>');
+  }
+  function baseHtml(gl) {
+    const me = (S && S.me) || {}, ms = me.mats || {}, hb = me.hb, town = gl.town, has = c => Object.keys(c).every(k => (ms[k] | 0) >= c[k]);
+    let h = '<div class="gl"><h3>🏕️ Tu refugio</h3>';
+    if (!hb) { h += `<small>Un campamento propio fuera del pueblo: cura a quien esté cerca, aleja a las criaturas y guarda tus materiales (nadie más puede tocarlos). Solo uno por héroe; si mueres, lo guardado queda en una bolsa.</small><div class="row" style="margin-top:6px"><button class="y" data-bs="craft" ${!town && has(TR.BASE_COST) ? '' : 'disabled'}>Levantar aquí (25🪵 25🪨 6⛓️)</button></div>${town ? '<small>No se puede en el pueblo.</small>' : ''}</div>`; return h; }
+    h += `<small>Nivel ${hb.lv} · almacén ${hb.tot}/${hb.cap} · en (${hb.x},${hb.y}) ${hb.near ? '· <b style="color:#8fe3a0">estás aquí</b>' : '· acércate para usarlo'}</small>`;
+    const ks = Object.keys(TR.MATS).filter(k => (hb.mats[k] | 0) > 0 || (ms[k] | 0) > 0);
+    for (const k of ks) h += `<div class="it"><b>${MN[k] || k} guardado ${hb.mats[k] | 0} · llevas ${ms[k] | 0}</b><button data-bs="dep" data-k="${k}" ${hb.near && ms[k] > 0 ? '' : 'disabled'}>Guardar</button><button data-bs="ret" data-k="${k}" ${hb.near && hb.mats[k] > 0 ? '' : 'disabled'}>Sacar</button></div>`;
+    h += '<div class="row" style="margin-top:6px;flex-wrap:wrap">' + (hb.up ? `<button class="y" data-bs="up" ${hb.near && has(hb.up) ? '' : 'disabled'}>Mejorar (${Object.keys(hb.up).map(k => hb.up[k] + (MN[k] || k)).join(' ')})</button>` : '') + `<button data-bs="down" ${hb.near ? '' : 'disabled'}>Desmontar</button></div></div>`;
+    return h;
+  }
+  function bagHtml(gl) {
+    const town = gl.town;
+    let h = `<div class="gl"><h3>${(SH.CLASSES[gl.cls] || {}).e || ''} ${esc((SH.CLASSES[gl.cls] || {}).n || '')}${gl.sub ? ' · ' + esc(((SH.CLASSES[gl.cls].sub || {})[gl.sub] || {}).n || '') : ''} · Nv ${gl.lvl} · 💰 ${gl.gold}</h3>Arma: <b>${esc(C.label({ t: 'w', k: gl.w.k, q: gl.w.t }))}</b> · ${Object.keys(gl.g).filter(k => gl.g[k] >= 0).map(k => (SH.KINDS[k] || {}).n + ' ' + C.TIERS[gl.g[k]].n).join(', ') || 'sin armadura'}${gl.sh !== null && gl.sh >= 0 ? ' · Escudo ' + C.TIERS[gl.sh].n : ''}</div>`;
+    if (gl.pts > 0) h += `<div class="gl"><h3>Habilidades (${gl.pts} puntos)</h3>${skHtml(gl)}</div>`;
+    if (!gl.sub && gl.subs.length) h += `<div class="gl"><h3>Subclase ${gl.lvl >= gl.sublv ? '' : '(al nivel ' + gl.sublv + ')'}</h3>` + gl.subs.map(s => `<div class="it"><b>${s.e} ${esc(s.n)}<br><small style="color:#b9b4a4;font-weight:400">${esc(s.d)}</small></b><button class="y" data-op="sub" data-id="${s.id}" ${gl.lvl >= gl.sublv && town ? '' : 'disabled'}>Elegir</button></div>`).join('') + (town ? '' : '<small>Solo en el pueblo</small>') + '</div>';
+    h += `<div class="gl"><h3>Mochila (${gl.inv.length}/${C.MAXINV})</h3>` + (gl.inv.length ? gl.inv.map((o, i) => `<div class="it"><b style="color:${icol(o)}">${esc(iname(o))}</b><button class="y" data-op="equip" data-i="${i}">Equipar</button><button data-op="sell" data-i="${i}" ${town ? '' : 'disabled'}>Vender 💰${C.sellPrice(o)}</button></div>`).join('') : '<small>Vacía. Lo que encuentres y lo que saquees de las tumbas aparece aquí.</small>') + (town ? '' : '<small>Vender solo en el pueblo</small>') + '</div>';
+    if (town) {
+      h += `<div class="gl"><h3>Tienda del pueblo (cambia cada día)</h3>` + gl.shop.map(o => `<div class="it"><b style="color:${icol(o)}">${esc(iname(o))}</b><button class="y" data-op="buy" data-i="${o.i}" ${o.gone || gl.gold < o.p || gl.inv.length >= C.MAXINV ? 'disabled' : ''}>${o.gone ? 'Vendido' : '💰 ' + o.p}</button></div>`).join('') + '</div>';
+      h += `<div class="row" style="margin-top:6px"><button class="go gb2" style="padding:6px 12px;font-size:13px" data-op="respec">Reiniciar habilidades (💰 ${gl.respec})</button></div>`;
+    }
+    return questHtml(gl) + survHtml(gl) + baseHtml(gl) + `<div class="gl" style="font-size:12px">${rankHtml(net.rank)}</div>` + h;
+  }
+  function bagUi() { const gl = net.gl; if (!gl) return; const k = JSON.stringify(gl) + JSON.stringify(S && S.me ? [S.me.mats, S.me.hg, S.me.th, S.me.q, S.me.bd, S.me.hb] : 0) + JSON.stringify(net.rank || 0); if (k === bagKey) return; bagKey = k; $('bagB').innerHTML = bagHtml(gl); $('bagH').textContent = (net.name || 'Tu héroe'); }
+  function openBag() { bagOpen = true; nsend({ a: 'rank' }); bagKey = ''; $('ovBag').style.display = 'flex'; bagUi(); }
+  $('bC').onclick = () => { chatOpen = !chatOpen; $('cIn').style.display = chatOpen ? 'block' : 'none'; chatShow(); if (chatOpen) $('cTx').focus(); };
+  $('cTx').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') chatSend(); }); $('cTx').addEventListener('keyup', e => e.stopPropagation());
+  $('bP').onclick = () => bagOpen ? closeBag() : openBag(); $('bagClose').onclick = closeBag;
+  $('bagLeave').onclick = () => nsend({ a: 'leave' });
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-cls],[data-wp],[data-op],[data-sv],[data-q],[data-bs]'); if (!b) return;
+    if (b.dataset.bs) { if (b.dataset.bs === 'craft') nsend({ a: 'sv', o: 'craft', r: 'base' }); else if (b.dataset.bs !== 'down' || confirm('¿Desmontar el refugio? Lo guardado queda en una bolsa en el suelo.')) nsend({ a: 'base', o: b.dataset.bs, k: b.dataset.k, n: b.dataset.bs === 'dep' || b.dataset.bs === 'ret' ? 20 : 0 }); return; }
+    if (b.dataset.q) { nsend({ a: 'q', o: b.dataset.q, id: +b.dataset.id }); return; }
+    if (b.dataset.sv) { nsend({ a: 'sv', o: b.dataset.sv, k: b.dataset.k, r: b.dataset.r }); return; }
+    if (b.dataset.op) { nsend({ a: 'op', o: b.dataset.op, i: +b.dataset.i, k: b.dataset.k, id: b.dataset.id }); return; }
+    if (b.dataset.cls) { pick.cls = b.dataset.cls; for (const x of document.querySelectorAll('[data-cls]')) x.classList.toggle('on', x === b); }
+    if (b.dataset.wp) { pick.weapon = b.dataset.wp; for (const x of document.querySelectorAll('[data-wp]')) x.classList.toggle('on', x === b); }
+  });
+
+  // ---------- estado ----------
+  function onSnap(m) {
+    m.rt = performance.now(); const sn = net.snaps; sn.push(m); if (sn.length > 6) sn.shift(); S = m;
+    if (m.me && m.me.gl) net.gl = m.me.gl; else if (m.me && net.gl) m.me.gl = net.gl;
+    for (const d of m.nf) net.desc[d.id] = d;
+    for (const e of m.ev) net.fx.push({ at: m.rt, e });
+    const live = {}; for (const r of m.f) { live[r[0]] = 1; const h = net.lastHp[r[0]]; if (h !== undefined && r[4] < h) net.fl[r[0]] = m.rt + 120; net.lastHp[r[0]] = r[4]; }
+    for (const id in net.lastHp) if (!live[id]) delete net.lastHp[id];
+    const mine = m.f.find(r => net.desc[r[0]] && net.desc[r[0]].kd === 'p' && net.desc[r[0]].pid === net.me);
+    if (mine) { if (!net.mp) net.mp = { x: mine[1], y: mine[2] }; net.mine = mine; net.name = net.desc[mine[0]].nm; }
+    hud(m); if (bagOpen) bagUi();
+  }
+  let nearT = null, nearN = null; const NODE_E = { arbol: '🌲', roca: '🪨', hierro: '⛏️', bayas: '🫐', agua: '💧' };
+  function hud(m) {
+    const me = m.me, r = net.mine; if (!me || !r) return;
+    $('hTop').textContent = me.zn + (me.town ? '' : ' · peligro ~' + me.zl) + ' · (' + Math.round(me.x) + ',' + Math.round(me.y) + ') · 👥 ' + m.on;
+    $('hLv').textContent = (SH.CLASSES[me.cls] ? SH.CLASSES[me.cls].e : '') + ' Nv ' + me.lvl + ' · 💰 ' + me.gold;
+    $('hWarn').textContent = me.pvp ? '⚠️ Zona PvP: otros jugadores pueden atacarte' : me.town ? '🏠 Zona segura: tienda y descanso' : ''; $('hWarn').style.color = me.pvp ? '#ff7a66' : '#8fe3a0';
+    $('bU').style.display = me.sums && touch ? 'flex' : 'none';
+    $('hHp').style.width = Math.max(0, r[4] / r[5] * 100) + '%'; $('hSt').style.width = me.stam + '%'; $('hXp').style.width = Math.min(100, me.xp / me.xpn * 100) + '%';
+    if (net.zn !== undefined && net.zn !== me.zn) toast((me.pvp ? '⚠️ ' : '') + 'Entras en: ' + me.zn + (me.town ? '' : ' · peligro ~' + me.zl), 3200); net.zn = me.zn;
+    $('bPn').textContent = me.pts; $('bP').style.display = 'flex'; $('bC').style.display = 'flex';
+    const lo = v => v < 20 ? '#ff6a5a' : v < 45 ? '#ffd25a' : '#8fe3a0'; $('hSv').innerHTML = `<span style="color:${lo(me.hg)}">🍖 ${me.hg}</span> &nbsp; <span style="color:${lo(me.th)}">💧 ${me.th}</span>` + (me.hg <= 0 || me.th <= 0 ? ' <span style="color:#ff6a5a">¡Te estás muriendo de ' + (me.hg <= 0 && me.th <= 0 ? 'hambre y sed' : me.hg <= 0 ? 'hambre' : 'sed') + '!</span>' : '') + (m.dk > .5 ? ' &nbsp; 🌙 Noche' : '');
+    const qa = (me.q || [])[0]; $('hQ').textContent = qa ? '📜 ' + qLabel(qa) + ' ' + (qa.t === 'recolecta' ? Math.min((me.mats || {})[qa.k] | 0, qa.n) : qa.p) + '/' + qa.n + (me.q.length > 1 ? ' (+' + (me.q.length - 1) + ')' : '') : '';
+    nearN = null; { let nd = 900; if (net.mp) for (const n of m.nd) { if (!n[4]) continue; const d = (n[2] - net.mp.x) ** 2 + (n[3] - net.mp.y) ** 2; if (d < nd) { nd = d; nearN = n; } } }
+    nearT = null; let bd = 900; if (net.mp) for (const t of m.tb) { const d = (t[2] - net.mp.x) ** 2 + (t[3] - net.mp.y) ** 2; if (d < bd) { bd = d; nearT = t; } }
+    $('bL').style.display = nearT || nearN ? 'flex' : 'none';
+    if (nearT) { $('bL').firstChild.textContent = '🪦'; $('bL').lastChild.textContent = nearT[1] ? 'Botín' : 'Saquear'; } else if (nearN) { $('bL').firstChild.textContent = NODE_E[nearN[1]]; $('bL').lastChild.textContent = nearN[1] === 'agua' ? 'Beber' : 'Recolectar'; }
+  }
+  const doLoot = () => { if (nearT) nsend({ a: 'loot', id: nearT[0] }); else if (nearN) nsend({ a: 'harvest', id: nearN[0] }); };
+  $('bL').addEventListener('pointerdown', e => { e.preventDefault(); doLoot(); }); let hv = 0; setInterval(() => { if (run && nearN && !nearT && keys.KeyE && Date.now() - hv > 450) { hv = Date.now(); doLoot(); } }, 100);
+
+  const ZN = ['Lejos', 'Cerca', 'Muy cerca'];
+  function setUi() { const p = $('sPop'); p.innerHTML = `<button data-s="zoom">🔍 Zoom: ${ZN[set.zoom | 0]}</button><button data-s="auto">🤖 Auto-ataque: ${set.auto ? 'Sí' : 'No'}</button><button data-s="small">👆 Botones: ${set.small ? 'Pequeños' : 'Normales'}</button><button data-s="light">🔋 Gráficos: ${set.light ? 'Ligeros' : 'Normales'}</button>`; }
+  $('bS').addEventListener('click', () => { const p = $('sPop'); if (p.style.display === 'flex') p.style.display = 'none'; else { setUi(); p.style.display = 'flex'; } });
+  $('sPop').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; const k = b.dataset.s; if (k === 'zoom') set.zoom = ((set.zoom | 0) + 1) % 3; else set[k] = !set[k]; saveSet(); setUi(); });
+  // ---------- controles ----------
+  const stick = $('stick'), knob = $('knob'); let sid = null, sx = 0, sy = 0;
+  const setTouch = () => { if (!touch) { touch = true; document.body.classList.add('touch'); } };
+  stick.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; setTouch(); sid = e.pointerId; sx = e.clientX; sy = e.clientY; knob.style.display = 'block'; knob.style.left = sx + 'px'; knob.style.top = sy + 'px'; knob.firstElementChild.style.transform = ''; stick.setPointerCapture(e.pointerId); });
+  stick.addEventListener('pointermove', e => { if (e.pointerId !== sid) return; let dx = e.clientX - sx, dy = e.clientY - sy; const d = Math.hypot(dx, dy), m = 50; if (d > m) { dx = dx / d * m; dy = dy / d * m; } inp.mx = dx / m; inp.my = dy / m; knob.firstElementChild.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; });
+  const stop = e => { if (e.pointerId !== sid) return; sid = null; inp.mx = inp.my = 0; knob.style.display = 'none'; };
+  stick.addEventListener('pointerup', stop); stick.addEventListener('pointercancel', stop);
+  const hold = (id, on, off) => { const b = $(id); b.addEventListener('pointerdown', e => { e.preventDefault(); setTouch(); b.setPointerCapture(e.pointerId); b.classList.add('on'); on(); }); const f = () => { b.classList.remove('on'); off && off(); }; b.addEventListener('pointerup', f); b.addEventListener('pointercancel', f); };
+  hold('bU', () => { inp.sm = 1; }); hold('bA', () => { inp.atk = true; }, () => { inp.atk = false; }); hold('bB', () => { inp.block = true; }, () => { inp.block = false; }); hold('bD', () => { inp.d = 1; });
+  addEventListener('keydown', e => { if (/INPUT/.test(e.target.tagName)) return; keys[e.code] = true; if (e.code === 'Space') { inp.d = 1; e.preventDefault(); } if (e.code === 'KeyJ') inp.atk = true; if (e.code === 'KeyQ') inp.sm = 1; if (e.code === 'KeyE') doLoot(); if (e.code === 'KeyB' && run) bagOpen ? closeBag() : openBag(); if (e.code === 'ShiftLeft' || e.code === 'KeyK') inp.block = true; });
+  addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'KeyJ') inp.atk = false; if (e.code === 'ShiftLeft' || e.code === 'KeyK') inp.block = false; });
+  cv.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') { mouse.on = true; if (e.button === 2) inp.block = true; else inp.atk = true; } });
+  addEventListener('pointerup', e => { if (e.pointerType === 'mouse') { inp.atk = false; if (e.button === 2) inp.block = false; } });
+  cv.addEventListener('contextmenu', e => e.preventDefault()); addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = true; } });
+  let ls = 0, lk = '', nfDist = 1e9;
+  function nearestFoe() { // en el celular se apunta solo al enemigo más cercano (a otros jugadores solo en la zona PvP)
+    const m = net.mp, sn = S; if (!m || !sn || !sn.me) return null; let b = null, bd = 1e9, myT = (net.desc[net.mine && net.mine[0]] || {}).team;
+    for (const r of sn.f) { const d = net.desc[r[0]]; if (!d || (r[7] & 4) || d.team === myT) continue; if (d.kd !== 'e' && !(sn.me.pvp)) continue; const q = (r[1] - m.x) ** 2 + (r[2] - m.y) ** 2; if (q < bd) { bd = q; b = r; } }
+    nfDist = b ? Math.sqrt(bd) : 1e9;
+    return b ? Math.atan2(b[2] - m.y, b[1] - m.x) : null;
+  }
+  function sendInput(now) {
+    if (!net || !net.mp) return;
+    let mx = inp.mx, my = inp.my; if (!sid) { mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0); my = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0); const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; } }
+    inp.rmx = mx; inp.rmy = my;
+    let aim = null; if (!touch && mouse.on) aim = Math.atan2((mouse.y - oy) / T - net.mp.y, (mouse.x - ox) / T - net.mp.x); else { aim = nearestFoe(); if (aim === null && (mx || my)) aim = Math.atan2(my, mx); }
+    mx = Math.round(mx * 20) / 20; my = Math.round(my * 20) / 20; const wp = C.WP[(net.gl && net.gl.w && net.gl.w.k) || 'espada'] || {}, auto = set.auto && touch && !inp.block && nfDist < (wp.rng ? 95 : 40), atk = inp.atk || auto, aq = aim === null ? null : Math.round(aim * 20) / 20, key = mx + ',' + my + ',' + aq + ',' + atk + ',' + inp.block;
+    if (inp.d || inp.sm || (key !== lk && now - ls > 40) || now - ls > 250) { nsend({ a: 'in', mx, my, aim: aq, atk: atk ? 1 : 0, block: inp.block ? 1 : 0, d: inp.d, sm: inp.sm }); inp.d = 0; inp.sm = 0; lk = key; ls = now; }
+  }
+  function predict(dt) {
+    const mp = net.mp, r = net.mine; if (!mp || !r || !S) return; const st = r[6], spd = S.me ? S.me.spd : 84;
+    const k = (st === 0) ? (r[7] & 1 ? .55 : 1) : st === 1 ? .4 : st === 2 ? .15 : st === 3 ? .4 : 0;
+    if (k > 0) { mp.x += (inp.rmx || 0) * spd * k * dt; mp.y += (inp.rmy || 0) * spd * k * dt; }
+    const ex = r[1] - mp.x, ey = r[2] - mp.y, d = Math.hypot(ex, ey), a = d > 30 || st === 4 || st === 5 || st === 6 ? .5 : .12; if (d > 60) { mp.x = r[1]; mp.y = r[2]; } else { mp.x += ex * a; mp.y += ey * a; }
+    mp.x = Math.max(5, Math.min(TR.WW - 5, mp.x)); mp.y = Math.max(5, Math.min(TR.WH - 5, mp.y));
+  }
+
+  // ---------- dibujo ----------
+  const imgs = new Map();
+  function spImg(layers, dyn) {
+    const key = layers.join('+') + '|' + (dyn ? JSON.stringify(dyn) : ''); let c = imgs.get(key); if (c) return c;
+    c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d');
+    for (const nm of layers) { const rows = SP.SPR[nm]; if (!rows) continue; rows.forEach((r, y) => { for (let i = 0; i < 16; i++) { const ch = r[i]; if (!ch || ch === '.') continue; const col = (dyn && dyn[ch]) || SP.SPR_PAL[ch]; if (!col) continue; x.fillStyle = col; x.fillRect(i, y, 1, 1); } }); }
+    imgs.set(key, c); return c;
+  }
+  function sprite(layers, cx, cy, size, dyn, flip, alpha) {
+    if (!SP || !SP.SPR[layers[0]]) return false;
+    const img = spImg(layers, dyn); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = alpha === undefined ? 1 : alpha;
+    if (flip) { ctx.save(); ctx.translate(cx, 0); ctx.scale(-1, 1); ctx.drawImage(img, -size / 2, cy - size / 2, size, size); ctx.restore(); } else ctx.drawImage(img, cx - size / 2, cy - size / 2, size, size);
+    ctx.globalAlpha = 1; return true;
+  }
+  const X = x => ox + x * T, Y = y => oy + y * T;
+  const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  function floor() {
+    ctx.fillStyle = '#0a0c11'; ctx.fillRect(0, 0, innerWidth, innerHeight);
+    ctx.fillStyle = TR.ZONES[3].col; ctx.fillRect(X(0), Y(0), TR.WW * T, TR.WH * T);
+    for (const [i, r] of [[2, TR.R2], [1, TR.R1], [0, TR.TOWN_R]]) { ctx.fillStyle = TR.ZONES[i].col; ctx.beginPath(); ctx.arc(X(TR.CX), Y(TR.CY), r * T, 0, 7); ctx.fill(); }
+    if (!set.light) { // matas y piedras repartidas, solo para que se note el movimiento
+      const cs = 36, x0 = Math.floor((-ox / T) / cs) - 1, x1 = Math.ceil(((innerWidth - ox) / T) / cs) + 1, y0 = Math.floor((-oy / T) / cs) - 1, y1 = Math.ceil(((innerHeight - oy) / T) / cs) + 1;
+      for (let gx = x0; gx <= x1; gx++) for (let gy = y0; gy <= y1; gy++) { const h = hash(gx, gy); if (h > .55) continue; const wx = (gx + hash(gy, gx)) * cs, wy = (gy + hash(gx + 7, gy)) * cs; if (wx < 0 || wy < 0 || wx > TR.WW || wy > TR.WH) continue; const z = TR.zoneOf(wx, wy).id; if (z === 'pueblo') continue; ctx.fillStyle = z === 'pradera' ? 'rgba(20,50,16,.5)' : z === 'bosque' ? 'rgba(8,24,12,.6)' : 'rgba(50,30,24,.6)'; ctx.fillRect(X(wx), Y(wy), T * 2, T * 3); if (h < .1) { ctx.fillStyle = 'rgba(110,110,110,.5)'; ctx.fillRect(X(wx) + T * 3, Y(wy), T * 3, T * 2); } }
+    }
+    ctx.strokeStyle = '#2b2218'; ctx.lineWidth = 3 * T; ctx.beginPath(); ctx.arc(X(TR.CX), Y(TR.CY), TR.TOWN_R * T, 0, 7); ctx.stroke();
+    ctx.fillStyle = '#8a6a3a'; for (const [bx, by, w, h] of [[-60, -50, 36, 24], [26, -56, 32, 22], [-30, 30, 44, 24], [42, 20, 26, 26]]) { ctx.fillRect(X(TR.CX + bx), Y(TR.CY + by), w * T, h * T); ctx.fillStyle = '#5a3d1e'; ctx.fillRect(X(TR.CX + bx), Y(TR.CY + by), w * T, 5 * T); ctx.fillStyle = '#8a6a3a'; }
+    ctx.strokeStyle = 'rgba(255,60,40,.35)'; ctx.lineWidth = 2 * T; ctx.setLineDash([8 * T, 6 * T]); ctx.beginPath(); ctx.arc(X(TR.CX), Y(TR.CY), TR.R2 * T, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+  }
+  const FXC = ['#ffffff', '#ff7a66', '#ffb347', '#ffe066', '#9fe3ff', '#c9d4e0', '#ffd25a'];
+  function interp(now) {
+    const sn = net.snaps; if (sn.length < 1) return null; const tt = now - 110; let a = sn[0], b = sn[sn.length - 1];
+    for (let i = sn.length - 1; i > 0; i--) if (sn[i - 1].rt <= tt) { a = sn[i - 1]; b = sn[i]; break; }
+    if (a === b) return { f: b.f, k: 1, a: b, b }; const k = Math.max(0, Math.min(1.2, (tt - a.rt) / Math.max(1, b.rt - a.rt))); return { a, b, k };
+  }
+  function minimap() {
+    const g = mx2, s = 96 / TR.WW; g.clearRect(0, 0, 96, 96); g.fillStyle = TR.ZONES[3].col; g.fillRect(0, 0, 96, 96);
+    for (const [i, r] of [[2, TR.R2], [1, TR.R1], [0, TR.TOWN_R]]) { g.fillStyle = TR.ZONES[i].col; g.beginPath(); g.arc(48, 48, r * s, 0, 7); g.fill(); }
+    g.fillStyle = '#ffd25a'; g.beginPath(); g.arc(48, 48, 2.5, 0, 7); g.fill(); g.fillStyle = '#ff4a3a'; for (const l of TR.LAIRS) { g.fillRect(l.x * s - 2, l.y * s - 2, 4, 4); }
+    if (S) for (const b of S.bsd || []) { g.fillStyle = '#6fe08a'; g.fillRect(b[1] * s - 2, b[2] * s - 2, 4, 4); }
+    if (S) for (const t of S.tb) { g.fillStyle = t[1] ? '#fff' : '#ff5a4a'; g.fillRect(t[2] * s - 1, t[3] * s - 1, 3, 3); }
+    if (net.mp) { g.fillStyle = '#4dd0ff'; g.beginPath(); g.arc(net.mp.x * s, net.mp.y * s, 3, 0, 7); g.fill(); g.strokeStyle = '#000'; g.stroke(); }
+  }
+  function draw(now) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.textBaseline = 'alphabetic'; camera(); const hv = $('hud').style.display === 'none'; $('bS').style.display = hv ? 'none' : 'flex'; if (hv) { $('bC').style.display = 'none'; $('chat').style.display = 'none'; $('cIn').style.display = 'none'; } else $('chat').style.display = ''; floor(); minimap(); const it = interp(now); if (!it || !S) return; const pa = {}; if (it.a !== it.b) for (const r of it.a.f) pa[r[0]] = r;
+    for (const t of S.tb) { ctx.font = (t[1] ? 9 : 12) * T + 'px "Segoe UI Emoji","Apple Color Emoji",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(t[1] ? (t[4] === 'Cofre' ? '🧰' : '🎒') : '🪦', X(t[2]), Y(t[3])); if (!t[1]) { ctx.font = 'bold ' + Math.max(9, 4.5 * T) + 'px system-ui'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.fillStyle = '#ece7d8'; ctx.strokeText(t[4] + ' · nv ' + t[5], X(t[2]), Y(t[3]) - 9 * T); ctx.fillText(t[4] + ' · nv ' + t[5], X(t[2]), Y(t[3]) - 9 * T); } ctx.textBaseline = 'alphabetic'; }
+    for (const l of TR.LAIRS) { if (Math.abs(l.x - net.mp.x) > 420 || Math.abs(l.y - net.mp.y) > 420) continue; ctx.strokeStyle = 'rgba(170,40,40,.55)'; ctx.lineWidth = 3; ctx.setLineDash([6 * T, 4 * T]); ctx.beginPath(); ctx.arc(X(l.x), Y(l.y), 70 * T, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.font = 16 * T + 'px "Segoe UI Emoji","Apple Color Emoji",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.globalAlpha = .55; ctx.fillText('☠️', X(l.x), Y(l.y)); ctx.globalAlpha = 1; ctx.font = 'bold ' + Math.max(10, 5 * T) + 'px system-ui'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.fillStyle = '#ff9a8a'; ctx.strokeText(l.n, X(l.x), Y(l.y) - 76 * T); ctx.fillText(l.n, X(l.x), Y(l.y) - 76 * T); ctx.textBaseline = 'alphabetic'; }
+    for (const n of S.nd) { ctx.globalAlpha = n[4] ? 1 : .3; ctx.font = (n[1] === 'arbol' ? 13 : 9) * T + 'px "Segoe UI Emoji","Apple Color Emoji",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(NODE_E[n[1]], X(n[2]), Y(n[3])); }
+    for (const b of S.bsd || []) { ctx.globalAlpha = 1; ctx.strokeStyle = 'rgba(140,220,150,.3)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(b[1]), Y(b[2]), TR.BASE_R * T, 0, 7); ctx.stroke(); ctx.font = (16 + b[3] * 3) * T + 'px "Segoe UI Emoji","Apple Color Emoji",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.fillText('🏕️', X(b[1]), Y(b[2])); ctx.font = '700 ' + 10 * T + 'px sans-serif'; ctx.fillStyle = '#cfe9d0'; ctx.fillText('Refugio de ' + b[4] + ' · nv ' + b[3], X(b[1]), Y(b[2]) - 22 * T); }
+    ctx.globalAlpha = 1; for (const f of S.fr) { ctx.font = 11 * T + 'px "Segoe UI Emoji","Apple Color Emoji",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🔥', X(f[1]), Y(f[2])); ctx.strokeStyle = 'rgba(255,170,60,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(f[1]), Y(f[2]), TR.FIRE_R * T, 0, 7); ctx.stroke(); } ctx.textBaseline = 'alphabetic';
+    const rows = it.b.f.slice().sort((p, q) => p[2] - q[2]), pvp = S.me && S.me.pvp;
+    for (const hz of S.hz) { ctx.strokeStyle = 'rgba(255,90,60,.9)'; ctx.fillStyle = 'rgba(255,90,60,' + (.12 + hz[3] / 400) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(hz[0]), Y(hz[1]), hz[2] * T, 0, 7); ctx.fill(); ctx.stroke(); }
+    for (const r of rows) {
+      const d = net.desc[r[0]]; if (!d) continue; const q = pa[r[0]], mine = d.kd === 'p' && d.pid === net.me;
+      let x = r[1], y = r[2]; if (q) { const k = Math.min(1, it.k); x = q[1] + (r[1] - q[1]) * k; y = q[2] + (r[2] - q[2]) * k; }
+      if (mine && net.mp) { x = net.mp.x; y = net.mp.y; }
+      const dead = r[7] & 4, st = r[6], sz = Math.max(18, d.r * 4.2) * T * (d.kd === 'e' ? 1 + d.big * .12 : 1), flip = Math.cos(r[3]) < -.2, fl = net.fl[r[0]] > now;
+      ctx.fillStyle = '#0005'; ctx.beginPath(); ctx.ellipse(X(x), Y(y) + d.r * T * .9, d.r * T * 1.1, d.r * T * .45, 0, 0, 7); ctx.fill();
+      const alpha = dead ? .35 : (r[7] & 2 ? .45 : 1), cy = Y(y) - d.r * T * .5 + (st === 6 ? d.r * T * .8 : 0);
+      if (d.kd === 'p') {
+        const col = PL_COL[(d.team - 2) % 8], dyn = { T: col, t: dark(col, .6), H: '#9aa0ac', h: '#5d6270', C: '#9aa0ac', D: '#5d6270' };
+        if (!sprite(['unit', 'w_' + (r[9] || 'espada')], X(x), cy, sz, dyn, flip, alpha)) { ctx.font = sz + 'px serif'; ctx.textAlign = 'center'; ctx.fillText('🛡️', X(x), cy); }
+      } else {
+        const sp = SP && SP.creSpr ? SP.creSpr(d.sp) : d.sp, look = SP && SP.CRE_LOOK && SP.CRE_LOOK[d.sp], s2 = sz * (look && look.s ? Math.min(1.5, look.s) : 1);
+        if (!sprite([sp], X(x), cy, s2, look && look.d, flip, alpha)) { const c = SH.CREATURES[d.sp]; ctx.globalAlpha = alpha; ctx.font = s2 + 'px "Segoe UI Emoji","Apple Color Emoji",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(c ? c.e : '👾', X(x), cy); ctx.globalAlpha = 1; ctx.textBaseline = 'alphabetic'; }
+      }
+      if (fl && !dead) { ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.beginPath(); ctx.arc(X(x), cy, sz * .38, 0, 7); ctx.fill(); }
+      if (!dead && st === 1 && d.kd === 'e') { ctx.strokeStyle = 'rgba(255,60,60,' + (.4 + r[10] / 160) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(x), Y(y), (d.r + 5 + r[10] / 12) * T, 0, 7); ctx.stroke(); }
+      if (!dead && r[7] & 1) { ctx.strokeStyle = '#9fc4e8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(X(x), Y(y), (d.r + 4) * T, r[3] - 1.1, r[3] + 1.1); ctx.stroke(); }
+      if (!dead && d.el) { ctx.strokeStyle = '#ffd34a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(X(x), Y(y) + d.r * T * .4, d.r * T * 1.5, 0, 7); ctx.stroke(); }
+      if (!dead) { const bw = Math.max(16, d.r * 3.2) * T, by = Y(y) - d.r * T * 2.6 - (d.kd === 'p' ? 5 * T : 0); ctx.fillStyle = '#000a'; ctx.fillRect(X(x) - bw / 2, by, bw, 3 * T / 1.2); ctx.fillStyle = d.kd === 'e' ? (d.boss ? '#d94fff' : '#e5484d') : mine || d.pid === net.me ? '#5ad17a' : pvp ? '#ff9a3c' : '#5ad17a'; ctx.fillRect(X(x) - bw / 2, by, bw * Math.max(0, r[4] / Math.max(1, r[5])), 3 * T / 1.2); }
+      if (d.kd === 'p' || d.boss || d.el) { ctx.font = 'bold ' + Math.max(10, 5 * T) + 'px system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.fillStyle = mine ? '#ffd25a' : d.kd === 'p' ? '#ece7d8' : '#e8a0ff'; const ty = Y(y) - d.r * T * 2.6 - 6 * T - 2, tx = (mine ? '▼ ' : '') + d.nm + ' ' + r[8]; ctx.strokeText(tx, X(x), ty); ctx.fillText(tx, X(x), ty); }
+    }
+    for (const p of S.pj) { ctx.fillStyle = p[2] ? '#9fe3ff' : '#f1e6c4'; ctx.beginPath(); ctx.arc(X(p[0]), Y(p[1]), 2.2 * T, 0, 7); ctx.fill(); }
+    const live = []; for (const f of net.fx) { const age = (now - f.at) / 1000, e = f.e; if (age > 1.1) continue; live.push(f);
+      if (e[0] === 'd') { ctx.font = 'bold ' + (e[5] ? 9 : 7) * T + 'px system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.fillStyle = FXC[e[4]] || '#fff'; const yy = Y(e[2]) - age * 14 * T; ctx.strokeText(e[3], X(e[1]), yy); ctx.fillText(e[3], X(e[1]), yy); }
+      else if (e[0] === 't') { ctx.font = 'bold ' + 7 * T + 'px system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = '#000'; ctx.fillStyle = FXC[e[4]] || '#fff'; const yy = Y(e[2]) - age * 12 * T; ctx.strokeText(e[3], X(e[1]), yy); ctx.fillText(e[3], X(e[1]), yy); }
+      else if (e[0] === 'a' && age < .16) { ctx.strokeStyle = e[6] ? '#ffb0a0' : '#fff'; ctx.globalAlpha = 1 - age / .16; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(X(e[1]), Y(e[2]), e[4] * T, e[3] - e[5] * Math.PI / 360, e[3] + e[5] * Math.PI / 360); ctx.stroke(); ctx.globalAlpha = 1; }
+      else if (e[0] === 'ring' && age < .3) { ctx.strokeStyle = FXC[e[4]] || '#fff'; ctx.globalAlpha = 1 - age / .3; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(X(e[1]), Y(e[2]), e[3] * T * (.6 + age), 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
+      else if (e[0] === 'k' && age < .4) { ctx.fillStyle = '#b3262a'; for (let i = 0; i < 8; i++) { const a = i * .785 + e[1], rr = age * 40 * T; ctx.fillRect(X(e[1]) + Math.cos(a) * rr, Y(e[2]) + Math.sin(a) * rr - age * 10, 2 * T, 2 * T); } } }
+    net.fx = live;
+    const dkv = window.__dk !== undefined ? window.__dk : S.dk; if (dkv > 0) { // noche: oscuridad con luz alrededor de tu héroe, las fogatas y el pueblo
+      const nc = $('nt'), w2 = cv.width, h2 = cv.height; if (nc.width !== w2 || nc.height !== h2) { nc.width = w2; nc.height = h2; } const g = nc.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, innerWidth, innerHeight); g.fillStyle = 'rgba(4,7,22,' + (.78 * dkv) + ')'; g.fillRect(0, 0, innerWidth, innerHeight); g.globalCompositeOperation = 'destination-out';
+      const hole = (wx, wy, r) => { const gr = g.createRadialGradient(X(wx), Y(wy), r * T * .25, X(wx), Y(wy), r * T); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.beginPath(); g.arc(X(wx), Y(wy), r * T, 0, 7); g.fill(); };
+      if (net.mp) hole(net.mp.x, net.mp.y, 85); for (const f of S.fr) hole(f[1], f[2], 105); for (const b of S.bsd || []) hole(b[1], b[2], 120); hole(TR.CX, TR.CY, TR.TOWN_R + 40);
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(nc, 0, 0); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    if (S.me && S.me.pvp) { ctx.strokeStyle = 'rgba(255,60,40,.55)'; ctx.lineWidth = 6; ctx.strokeRect(3, TOPH + 3, innerWidth - 6, innerHeight - TOPH - 6); }
+  }
+  let last = 0;
+  function loop(now) {
+    if (!run) return; const dt = Math.min(.1, (now - last) / 1000); last = now;
+    predict(dt); sendInput(now); draw(now); requestAnimationFrame(loop);
+  }
+  window.__tr = { force: o => { if ('dk' in o) window.__dk = o.dk; }, onNet: m => { net = net || { snaps: [], desc: {} }; onNet(m); } };
+  if (matchMedia('(pointer:coarse)').matches) setTouch();
+  $('bP').style.display = 'none'; netOpen();
+})();
+</script>
+</body>
+</html>

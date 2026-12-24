@@ -212,6 +212,7 @@ body.sheetopen #nav{display:none} /* con una hoja abierta no tapan los botones +
     <div class="card"><h3>⚔️ Duelo <small class="dim">(prototipo)</small></h3>
       <p class="hint" style="margin-top:0">Un solo héroe en tiempo real contra oleadas de enemigos. Se juega solo y sin conexión, sin partida ni amigos.</p>
       <a class="btn block gold" href="/coliseo" style="text-align:center;text-decoration:none">🏟️ Coliseo en vivo (multijugador)</a>
+      <a class="btn block gold" href="/tierras" style="text-align:center;text-decoration:none">💀 Tierras Rotas (mundo único, muerte permanente)</a>
       <a class="btn block" href="/duelo" style="text-align:center;text-decoration:none">Jugar al Duelo</a>
     </div>
     <div class="card hidden" id="hSlots"><h3 id="hSlotT">Partida en curso</h3>
@@ -2842,7 +2843,7 @@ $('nChat').onclick = () => { openSheet('chat'); chatMark(); chatBadge(); };
 $('sheet').addEventListener('keydown', e => { if (e.target && e.target.id === 'chIn' && e.key === 'Enter') { e.preventDefault(); chatSend(); } });
 $('nSnd').textContent = sndOn ? '🔊' : '🔇';
 $('nSnd').onclick = () => { sndOn = !sndOn; try { localStorage.setItem('ada_snd', sndOn ? '1' : '0'); } catch (e) {} $('nSnd').textContent = sndOn ? '🔊' : '🔇'; if (sndOn) sfx('turn'); toast(sndOn ? 'Sonido activado' : 'Sonido desactivado'); };
-const CLIENT_VER = '3.7.0'; // ADA_BUILD:3.7.0 (debe coincidir con package.json; lo comprueba npm test)
+const CLIENT_VER = '3.11.0'; // ADA_BUILD:3.11.0 (debe coincidir con package.json; lo comprueba npm test)
 async function adaPurge() { // tira la copia guardada de la app y recarga con lo último del servidor
   try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
   location.replace('/?r=' + Date.now());
