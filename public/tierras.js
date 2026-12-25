@@ -1,5 +1,5 @@
-/* ADA_BUILD:3.11.0 */
-/* Aventura de almas — Tierras Rotas (v3.11.0, supervivencia en v3.11.0, guaridas y misiones en v3.11.0): un mundo único, siempre abierto, con muerte permanente.
+/* ADA_BUILD:3.12.0 */
+/* Aventura de almas — Tierras Rotas (v3.12.0, supervivencia en v3.12.0, guaridas y misiones en v3.12.0): un mundo único, siempre abierto, con muerte permanente.
    Lógica pura (sin DOM) sobre el motor de combate del Coliseo: la corre el servidor (tierras-rooms.js) y las pruebas.
    Mundo de 2400×2400 px con un pueblo seguro en el centro y tres anillos cada vez más peligrosos.
    Si tu personaje muere, se borra: su equipo y su oro quedan en una tumba que cualquiera puede saquear. */
@@ -8,13 +8,50 @@
 })(typeof self !== 'undefined' ? self : this, function (C, SH) {
   'use strict';
   const I = C._i, clamp = I.clamp;
-  const WW = 2400, WH = 2400, CX = 1200, CY = 1200, TOWN_R = 130, R1 = 520, R2 = 900;
+  const WW = 2400, WH = 2400, CX = 1200, CY = 1200, TOWN_R = 280, R1 = 520, R2 = 900;
   const TOMB_TTL = 3600, BAG_TTL = 180, MAX_TOMBS = 80, MAX_BAGS = 120, ACTIVE_R = 300, VIEW_R = 380, BOSS_RESPAWN = 600;
   const ZONES = [{ id: 'pueblo', n: 'Pueblo de Ceniza', r: TOWN_R, col: '#6b5a3c', pvp: false }, { id: 'pradera', n: 'Pradera', r: R1, col: '#3f6b36', pvp: false },
     { id: 'bosque', n: 'Bosque Oscuro', r: R2, col: '#24452b', pvp: false }, { id: 'desolacion', n: 'Desolación (PvP)', r: 99999, col: '#5a4034', pvp: true }];
   const dist = (x, y) => Math.hypot(x - CX, y - CY);
   const zoneOf = (x, y) => { const d = dist(x, y); return ZONES.find(z => d < z.r) || ZONES[3]; };
   const inTown = (x, y) => dist(x, y) < TOWN_R;
+  // ---- el pueblo amurallado: una cuadrícula de 24×24 casillas de 16 px (muralla, calles, plaza y 8 casas con interior)
+  const TS = 16, TN = 24, TX0 = CX - TS * TN / 2, TY0 = CY - TS * TN / 2;
+  const K = { PASTO: 0, ADOQ: 1, MURO: 2, CASA: 3, PUERTA: 4, VENTANA: 5, SUELO: 6, MUEBLE: 8, ARBOL: 9 }, SOLID = [0, 0, 1, 1, 0, 1, 0, 0, 1, 1];
+  const HOUSES = [['iglesia', 'Iglesia', 1, 1, 0], ['casa', 'Casa', 6, 1, 0], ['herreria', 'Herrería', 13, 1, 0], ['casa', 'Casa', 18, 1, 0], ['posada', 'Posada', 1, 17, 1], ['casa', 'Casa', 6, 17, 1], ['mercado', 'Mercado', 13, 17, 1], ['casa', 'Casa', 18, 17, 1]];
+  const FURN = { iglesia: [[1, 0, '⛪'], [0, 2, '🪑'], [2, 2, '🪑']], herreria: [[0, 0, '⚒️'], [2, 0, '🔥'], [2, 1, '🛢️']], casa: [[0, 0, '🛏️'], [2, 1, '🍲'], [2, 0, '📦']], posada: [[0, 0, '🛏️'], [2, 0, '🛏️'], [0, 1, '🛏️'], [2, 2, '🍺']], mercado: [[0, 0, '📦'], [2, 0, '📦'], [0, 1, '🧺'], [2, 1, '🛒']] };
+  const TREES = [[2, 8], [2, 15], [21, 8], [21, 15], [5, 9], [18, 9], [5, 14], [18, 14]], DECO = [[1, 9, '🪦'], [2, 10, '🪦'], [3, 9, '🪦'], [8, 8, '🌾'], [9, 9, '🌾'], [15, 8, '🌾'], [16, 9, '🌾'], [8, 14, '🥬'], [9, 15, '🥬'], [15, 14, '🥬'], [16, 15, '🥬'], [10, 10, '🏮'], [13, 10, '🏮'], [10, 13, '🏮'], [13, 13, '🏮'], [4, 10, '🌳'], [19, 10, '🌳']];
+  const TOWNG = new Uint8Array(TN * TN), BLD = [];
+  (function buildTown() {
+    const set = (x, y, k) => { if (x >= 0 && y >= 0 && x < TN && y < TN) TOWNG[y * TN + x] = k; };
+    for (let j = 0; j < TN; j++) for (let i = 0; i < TN; i++) set(i, j, (i === 11 || i === 12 || j === 11 || j === 12 || (i >= 8 && i <= 15 && j >= 8 && j <= 15)) ? K.ADOQ : K.PASTO);
+    for (let i = 0; i < TN; i++) for (const [x, y] of [[i, 0], [i, TN - 1], [0, i], [TN - 1, i]]) set(x, y, K.MURO);
+    for (const g of [11, 12]) { set(g, 0, K.ADOQ); set(g, TN - 1, K.ADOQ); set(0, g, K.ADOQ); set(TN - 1, g, K.ADOQ); }
+    HOUSES.forEach(([kind, name, x0, y0, south], id) => {
+      const w = 5, h = 6; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) set(x0 + i, y0 + j, i === 0 || j === 0 || i === w - 1 || j === h - 1 ? K.CASA : K.SUELO);
+      const door = { x: x0 + 2, y: south ? y0 : y0 + h - 1 }, wy = south ? y0 + h - 1 : y0; set(door.x, door.y, K.PUERTA); set(x0 + 1, wy, K.VENTANA); set(x0 + 3, wy, K.VENTANA);
+      const fu = []; for (const [rx, ry, e] of FURN[kind]) { const fx = x0 + 1 + rx, fy = south ? y0 + h - 2 - ry : y0 + 1 + ry; set(fx, fy, K.MUEBLE); fu.push([fx, fy, e]); }
+      BLD.push({ id, kind, name, x0, y0, w, h, door, furn: fu, south });
+    });
+    for (const [x, y] of TREES) set(x, y, K.ARBOL);
+  })();
+  const solidTile = (tx, ty) => tx >= 0 && ty >= 0 && tx < TN && ty < TN && SOLID[TOWNG[ty * TN + tx]] === 1;
+  const blockedAt = (x, y, r) => { const lx = x - TX0, ly = y - TY0; for (let ty = Math.floor((ly - r) / TS); ty <= Math.floor((ly + r) / TS); ty++) for (let tx = Math.floor((lx - r) / TS); tx <= Math.floor((lx + r) / TS); tx++) if (solidTile(tx, ty)) { const cx = clamp(lx, tx * TS, tx * TS + TS), cy = clamp(ly, ty * TS, ty * TS + TS); if ((lx - cx) ** 2 + (ly - cy) ** 2 < r * r) return true; } return false; };
+  function pushOut(f) { // un personaje no atraviesa muros, ventanas ni muebles del pueblo
+    let lx = f.x - TX0, ly = f.y - TY0; const r = f.r || 5; if (lx < -r || ly < -r || lx > TN * TS + r || ly > TN * TS + r) return;
+    for (let it = 0; it < 3; it++) {
+      let hit = false;
+      for (let ty = Math.floor((ly - r) / TS); ty <= Math.floor((ly + r) / TS); ty++) for (let tx = Math.floor((lx - r) / TS); tx <= Math.floor((lx + r) / TS); tx++) {
+        if (!solidTile(tx, ty)) continue; const x0 = tx * TS, y0 = ty * TS, cx = clamp(lx, x0, x0 + TS), cy = clamp(ly, y0, y0 + TS), dx = lx - cx, dy = ly - cy, d2 = dx * dx + dy * dy;
+        if (d2 >= r * r) continue; hit = true;
+        if (d2 > 1e-6) { const d = Math.sqrt(d2), m = r - d; lx += dx / d * m; ly += dy / d * m; }
+        else { const l = lx - x0, rr = x0 + TS - lx, t = ly - y0, b = y0 + TS - ly, m = Math.min(l, rr, t, b); if (m === l) lx = x0 - r; else if (m === rr) lx = x0 + TS + r; else if (m === t) ly = y0 - r; else ly = y0 + TS + r; }
+      }
+      if (!hit) break;
+    }
+    f.x = lx + TX0; f.y = ly + TY0;
+  }
+  const insideB = (x, y) => { const tx = Math.floor((x - TX0) / TS), ty = Math.floor((y - TY0) / TS); for (const b of BLD) if ((tx > b.x0 && tx < b.x0 + b.w - 1 && ty > b.y0 && ty < b.y0 + b.h - 1) || (tx === b.door.x && ty === b.door.y)) return b.id; return -1; };
   const isPvp = (x, y) => dist(x, y) >= R2;
   function lvlAt(x, y) { // nivel base de las criaturas según la distancia al pueblo
     const d = dist(x, y); if (d < TOWN_R) return 0;
@@ -23,7 +60,7 @@
     return 15 + Math.min(30, (d - R2) / 28);
   }
   const CAPS = { pradera: 5, bosque: 7, desolacion: 9 };
-  // ---- supervivencia (v3.11.0): hambre, sed, recursos, fogatas, noche y herrería
+  // ---- supervivencia (v3.12.0): hambre, sed, recursos, fogatas, noche y herrería
   const DAY_LEN = 480, NIGHT_AT = .7, HUNGER_S = 1500, THIRST_S = 900, FIRE_TTL = 600, FIRE_R = 55, FIRE_SAFE = 130, MAX_FIRES = 3, MAT_CAP = 99;
   const BASE_COST = { madera: 25, piedra: 25, hierro: 6 }, BASE_R = 60, BASE_SAFE = 160, BASE_MAXLV = 3, BASE_CAP = [0, 150, 300, 600], BASE_IDLE = 14 * 864e5, BASE_GAP = 220;
   const baseUpCost = lv => ({ madera: 30 * lv, piedra: 30 * lv, hierro: 8 * lv });
@@ -33,7 +70,7 @@
   const NODE_MIX = { pradera: [['arbol', 4], ['roca', 2], ['bayas', 3], ['agua', 1.5]], bosque: [['arbol', 3.5], ['roca', 2.5], ['hierro', 1.5], ['bayas', 1.5], ['agua', 1]], desolacion: [['roca', 3], ['hierro', 3.5], ['arbol', 2], ['agua', 1.5]] };
   const EAT = { bayas: { h: 10, hp: .03 }, carne: { h: 10, hp: 0 }, asada: { h: 35, hp: .1 } };
   const RATION = { cost: 15, h: 45 };
-  // ---- guaridas y misiones (v3.11.0)
+  // ---- guaridas y misiones (v3.12.0)
   const LAIR_RESPAWN = 900, MAX_QUESTS = 3;
   const LAIRS = [['alfa', 10, 640, 'Cubil del Alfa'], ['reina', 130, 700, 'Nido de la Reina'], ['conde', 250, 820, 'Cripta del Conde'], ['coloso', 80, 960, 'Forja del Coloso'], ['dracoroca', 300, 1000, 'Cueva del Dragón de Roca'], ['cabmuerte', 170, 1020, 'Trono del Caballero Muerto'], ['behemot', 215, 1080, 'Foso del Behemot'], ['dragon', 350, 1120, 'Cima del Dragón de Ceniza']]
     .map(([id, a, d, n]) => ({ id, n, x: Math.round(CX + Math.cos(a * Math.PI / 180) * d), y: Math.round(CY + Math.sin(a * Math.PI / 180) * d) }));
@@ -140,8 +177,8 @@
     return it;
   }
   function join(w, pid, name, build, tmpPos, extra) {
-    const s = w.s, f = I.mkPlayer(s, pid, name, build, pid + 2), a = s.rng() * 6.283, r = 20 + s.rng() * 50;
-    f.x = tmpPos ? tmpPos.x : CX + Math.cos(a) * r; f.y = tmpPos ? tmpPos.y : CY + Math.sin(a) * r; f.mats = cleanMats(extra && extra.mats); f.sv = cleanSv(extra && extra.sv); f.q = cleanQ(extra && extra.q); f.qd = cleanQd(extra && extra.qd); f.key = extra && extra.key ? String(extra.key) : ''; f.inv = 2; f.hurtT = -99; f._tk = 0; f.t0 = s.t; s.F.push(f); return f;
+    const s = w.s, f = I.mkPlayer(s, pid, name, build, pid + 2); let sx = CX, sy = CY + 40; for (let k = 0; k < 40; k++) { const a = s.rng() * 6.283, r = 20 + s.rng() * 50, x = CX + Math.cos(a) * r, y = CY + Math.sin(a) * r; if (!blockedAt(x, y, 8)) { sx = x; sy = y; break; } }
+    f.x = tmpPos ? tmpPos.x : sx; f.y = tmpPos ? tmpPos.y : sy; f.mats = cleanMats(extra && extra.mats); f.sv = cleanSv(extra && extra.sv); f.q = cleanQ(extra && extra.q); f.qd = cleanQd(extra && extra.qd); f.key = extra && extra.key ? String(extra.key) : ''; f.inv = 2; f.hurtT = -99; f._tk = 0; f.t0 = s.t; s.F.push(f); return f;
   }
   function removeP(w, pid) { const s = w.s; s.F = s.F.filter(f => !(f.kind === 'p' && f.pid === pid) && !(f.kind === 'm' && f.own === pid)); }
   function die(w, f) { // muerte permanente: la ficha se acaba y todo lo que llevaba queda en una tumba
@@ -243,6 +280,7 @@
       const d = Math.hypot(dx, dy) || .01, m = a.r + b.r - d;
       if (m > 0) { const px = dx / d * m * .5, py = dy / d * m * .5; a.x -= px; a.y -= py; b.x += px; b.y += py; }
     }
+    for (const f of act) if (f.kind === 'p' || f.kind === 'm') pushOut(f);
     for (const f of act) if (f.team === 1 && f.kind === 'e') { const dx = f.x - CX, dy = f.y - CY, d = Math.hypot(dx, dy) || 1, lim = TOWN_R + f.r + 4; if (d < lim) { f.x = CX + dx / d * lim; f.y = CY + dy / d * lim; } } // las criaturas no entran al pueblo
   }
   function step(w, inps, dt) { // inps: pid → entrada. Devuelve la lista de personajes que murieron este paso (ya procesados)
@@ -283,5 +321,5 @@
     return dead;
   }
   const players = w => w.s.F.filter(f => f.kind === 'p');
-  return { BASE_COST, BASE_R, BASE_SAFE, BASE_CAP, BASE_MAXLV, BASE_IDLE, baseUpCost, baseOf, baseOp, stashTotal, heroScore, LAIRS, LAIR_RESPAWN, MAX_QUESTS, questsFor, cleanQ, cleanQd, qAccept, qTurn, qDrop, MATS, NODE_T, EAT, RATION, DAY_LEN, NIGHT_AT, FIRE_R, MAX_FIRES, FORGE_Q, forgeCost, isNight, darkness, cleanMats, cleanSv, harvest, eat, ration, craft, WW, WH, CX, CY, TOWN_R, R1, R2, ZONES, TOMB_TTL, BAG_TTL, VIEW_R, ACTIVE_R, BOSS_SPOTS, zoneOf, inTown, isPvp, lvlAt, dist, create, serialize, join, removeP, step, lootTomb, die, gearOf, players, addBag, spawnNear };
+  return { TOWN: { TS, TN, X0: TX0, Y0: TY0, g: TOWNG, B: BLD, K, DECO, TREES }, solidTile, blockedAt, pushOut, insideB, BASE_COST, BASE_R, BASE_SAFE, BASE_CAP, BASE_MAXLV, BASE_IDLE, baseUpCost, baseOf, baseOp, stashTotal, heroScore, LAIRS, LAIR_RESPAWN, MAX_QUESTS, questsFor, cleanQ, cleanQd, qAccept, qTurn, qDrop, MATS, NODE_T, EAT, RATION, DAY_LEN, NIGHT_AT, FIRE_R, MAX_FIRES, FORGE_Q, forgeCost, isNight, darkness, cleanMats, cleanSv, harvest, eat, ration, craft, WW, WH, CX, CY, TOWN_R, R1, R2, ZONES, TOMB_TTL, BAG_TTL, VIEW_R, ACTIVE_R, BOSS_SPOTS, zoneOf, inTown, isPvp, lvlAt, dist, create, serialize, join, removeP, step, lootTomb, die, gearOf, players, addBag, spawnNear };
 });

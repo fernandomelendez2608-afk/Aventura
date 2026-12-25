@@ -8,7 +8,7 @@ const run = (w, secs, inp) => { let dead = []; for (let i = 0; i < secs * 30; i+
 // ---- zonas
 ok(T.zoneOf(T.CX, T.CY).id === 'pueblo' && T.zoneOf(T.CX + 300, T.CY).id === 'pradera' && T.zoneOf(T.CX + 700, T.CY).id === 'bosque' && T.zoneOf(T.CX + 1000, T.CY).id === 'desolacion', 'pueblo, pradera, bosque y desolación según la distancia');
 ok(T.isPvp(T.CX + 1000, T.CY) && !T.isPvp(T.CX + 700, T.CY) && !T.isPvp(T.CX, T.CY), 'el PvP solo existe en la Desolación');
-ok(T.lvlAt(T.CX + 200, T.CY) < T.lvlAt(T.CX + 700, T.CY) && T.lvlAt(T.CX + 700, T.CY) < T.lvlAt(T.CX + 1100, T.CY) && T.lvlAt(T.CX, T.CY) === 0, 'cuanto más lejos del pueblo, más nivel tienen las criaturas');
+ok(T.lvlAt(T.CX + 300, T.CY) < T.lvlAt(T.CX + 700, T.CY) && T.lvlAt(T.CX + 700, T.CY) < T.lvlAt(T.CX + 1100, T.CY) && T.lvlAt(T.CX, T.CY) === 0, 'cuanto más lejos del pueblo, más nivel tienen las criaturas');
 // ---- mundo
 const w = T.create(5), s = w.s;
 ok(w.bossSpots.length === 4 && s.F.filter(f => f.boss && !f.lair).length === 4 && s.F.filter(f => f.boss && !f.lair).every(f => T.zoneOf(f.x, f.y).id === 'desolacion'), 'hay 4 jefes del mundo en la Desolación');
@@ -84,7 +84,7 @@ A.x = T.CX + 1000; B.x = T.CX + 700; ok(s.nohit(A, B) === true, 'si uno de los d
   TR.stop();
   // ---- página y servidor real
   const html = fs.readFileSync(__dirname + '/../public/tierras.html', 'utf8');
-  ok(/ADA_BUILD:3\.11\.0/.test(html) && /id="ovDead"/.test(html) && /tierras\.js/.test(html) && /saquear|Saquear/.test(html), 'la página de Tierras Rotas está completa');
+  ok(/ADA_BUILD:3\.12\.0/.test(html) && /id="ovDead"/.test(html) && /tierras\.js/.test(html) && /saquear|Saquear/.test(html), 'la página de Tierras Rotas está completa');
   const port = 3990 + (process.pid % 9), dir = '/tmp/ada-f99'; fs.rmSync(dir, { recursive: true, force: true });
   const srv = spawn('node', ['server.js'], { cwd: __dirname + '/..', env: { ...process.env, DATA_DIR: dir, PORT: String(port) }, stdio: 'ignore' });
   const get = p => new Promise(res => http.get({ port, path: p }, r => { let b = ''; r.on('data', d => b += d); r.on('end', () => res({ s: r.statusCode, b })); }).on('error', () => res({ s: 0, b: '' })));

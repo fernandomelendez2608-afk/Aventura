@@ -46,6 +46,18 @@ Modo nuevo, más sencillo, tipo Civilization con las reglas de este mundo. Se el
 - **Bots**: investigan solos, reclutan lo mejor que pueden pagar, fundan ciudades y construyen.
 - Archivos: `shared.js` (`S.CIV`), `engine.js`, `public/index.html`; no hay archivos nuevos en la raíz. Prueba: `test/features68.js`.
 
+## v3.12.0 — Tierras Rotas · pueblo amurallado con casas explorables
+
+- El pueblo ahora es una **cuadrícula** (24×24 casillas): muralla con torres y cuatro puertas, calles de piedra, plaza con fuente, huertos, tumbas y **8 casas** (iglesia, herrería, posada, mercado y 4 casas).
+- Las **paredes, ventanas y muebles bloquean el paso**; las puertas se cruzan. Al entrar a una casa el **techo se vuelve transparente** y ves el interior con sus muebles; al salir vuelve el techo.
+- La zona segura crece (radio 280). Los héroes nuevos nacen en la plaza.
+- Es la base para la **construcción** (suelo, paredes, techo, puerta, ventana, fogata, cofre y candado), que viene en la siguiente fase.
+- Archivos que cambian: `public/tierras.js` y `public/tierras.html` (más la carpeta `public` completa).
+
+## v3.11.1 — Arreglo del menú principal
+
+- Los botones de Coliseo, Tierras Rotas y Duelo del menú se montaban unos sobre otros en el celular; ahora cada uno ocupa su propia fila. Solo cambia `public/index.html`.
+
 ## v3.11.0 — Tierras Rotas · fase 4: refugios, ranking y chat
 
 - **Refugio** 🏕️ (uno por héroe, fuera del pueblo): cuesta 25 madera, 25 piedra y 6 hierro. Cura a quien esté cerca, aleja a las criaturas y tiene un almacén de materiales que solo abre su dueño (150/300/600 según el nivel 1–3). Si el dueño muere, lo guardado queda en una bolsa saqueable. Se borra tras 14 días sin entrar.

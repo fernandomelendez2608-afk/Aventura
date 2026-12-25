@@ -31,6 +31,7 @@ input:focus,select:focus{outline:2px solid var(--gold);outline-offset:0}
 .btn.block{width:100%}
 .btn[disabled]{opacity:.4;pointer-events:none}
 .btn.sm{min-height:38px;padding:6px 12px;font-size:14px}
+a.btn{display:flex;align-items:center;justify-content:center;box-sizing:border-box;margin-top:8px;color:var(--txt);line-height:1.25}a.btn.gold{color:#1b1608}
 .row{display:flex;gap:10px;align-items:center}
 .row>*{flex:1}
 .row>.fix{flex:none}
@@ -2843,7 +2844,7 @@ $('nChat').onclick = () => { openSheet('chat'); chatMark(); chatBadge(); };
 $('sheet').addEventListener('keydown', e => { if (e.target && e.target.id === 'chIn' && e.key === 'Enter') { e.preventDefault(); chatSend(); } });
 $('nSnd').textContent = sndOn ? '🔊' : '🔇';
 $('nSnd').onclick = () => { sndOn = !sndOn; try { localStorage.setItem('ada_snd', sndOn ? '1' : '0'); } catch (e) {} $('nSnd').textContent = sndOn ? '🔊' : '🔇'; if (sndOn) sfx('turn'); toast(sndOn ? 'Sonido activado' : 'Sonido desactivado'); };
-const CLIENT_VER = '3.11.0'; // ADA_BUILD:3.11.0 (debe coincidir con package.json; lo comprueba npm test)
+const CLIENT_VER = '3.12.0'; // ADA_BUILD:3.12.0 (debe coincidir con package.json; lo comprueba npm test)
 async function adaPurge() { // tira la copia guardada de la app y recarga con lo último del servidor
   try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
   location.replace('/?r=' + Date.now());

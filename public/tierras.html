@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0f1118">
-<!-- ADA_BUILD:3.11.0 -->
+<!-- ADA_BUILD:3.12.0 -->
 <title>Tierras Rotas · Aventura de almas</title>
 <style>
 
@@ -295,7 +295,7 @@ table.res{border-collapse:collapse;font-size:14px;margin:4px auto}table.res td,t
     const k = (st === 0) ? (r[7] & 1 ? .55 : 1) : st === 1 ? .4 : st === 2 ? .15 : st === 3 ? .4 : 0;
     if (k > 0) { mp.x += (inp.rmx || 0) * spd * k * dt; mp.y += (inp.rmy || 0) * spd * k * dt; }
     const ex = r[1] - mp.x, ey = r[2] - mp.y, d = Math.hypot(ex, ey), a = d > 30 || st === 4 || st === 5 || st === 6 ? .5 : .12; if (d > 60) { mp.x = r[1]; mp.y = r[2]; } else { mp.x += ex * a; mp.y += ey * a; }
-    mp.x = Math.max(5, Math.min(TR.WW - 5, mp.x)); mp.y = Math.max(5, Math.min(TR.WH - 5, mp.y));
+    mp.x = Math.max(5, Math.min(TR.WW - 5, mp.x)); mp.y = Math.max(5, Math.min(TR.WH - 5, mp.y)); mp.r = 5; TR.pushOut(mp);
   }
 
   // ---------- dibujo ----------
@@ -314,6 +314,45 @@ table.res{border-collapse:collapse;font-size:14px;margin:4px auto}table.res td,t
   }
   const X = x => ox + x * T, Y = y => oy + y * T;
   const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177 | 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  // ---- el pueblo amurallado (se dibuja una sola vez en un lienzo aparte, a 3 px por unidad del mundo)
+  let _tcv = null; const roofA = {}, PX = 3;
+  const ROOF = { iglesia: ['#6d6a78', '#55525f', '⛪'], herreria: ['#5b4a44', '#443631', '⚒️'], posada: ['#9a4a2c', '#7a3820', '🍺'], mercado: ['#2f6f8f', '#245570', '🛒'], casa: ['#8c3f2a', '#6f301f', ''] };
+  function townCv() {
+    if (_tcv) return _tcv; const G = TR.TOWN, n = G.TN * G.TS * PX, cv2 = document.createElement('canvas'); cv2.width = cv2.height = n; const g = cv2.getContext('2d'), t = G.TS * PX, K = G.K; g.imageSmoothingEnabled = false;
+    const rect = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, at = (i, j) => G.g[j * G.TN + i];
+    for (let j = 0; j < G.TN; j++) for (let i = 0; i < G.TN; i++) {
+      const k = at(i, j), x = i * t, y = j * t, hs = hash(i, j);
+      if (k === K.PASTO || k === K.ARBOL) { rect(x, y, t, t, '#4b7d3a'); for (let q = 0; q < 6; q++) { const h2 = hash(i * 7 + q, j * 3 + q); rect(x + Math.floor(h2 * (t - 3)), y + Math.floor(hash(j + q, i) * (t - 3)), 3, 3, h2 > .5 ? '#5a9147' : '#3f6c31'); } }
+      else if (k === K.ADOQ) { rect(x, y, t, t, '#a39d8d'); g.fillStyle = '#867f70'; for (let r = 0; r < 4; r++) { g.fillRect(x, y + r * 12, t, 2); const off = (r % 2) * 6; for (let c = 0; c < 4; c++) g.fillRect(x + off + c * 12, y + r * 12, 2, 12); } rect(x + 3, y + 3, 4, 3, '#b5afa0'); }
+      else if (k === K.MURO) { rect(x, y, t, t, '#8d8b86'); g.fillStyle = '#6e6c68'; for (let r = 0; r < 4; r++) { g.fillRect(x, y + r * 12 + 10, t, 2); for (let c = 0; c < 2; c++) g.fillRect(x + ((r % 2) * 12) + c * 24, y + r * 12, 2, 12); } rect(x, y, t, 3, '#a9a7a1'); if (j === 0 || i === 0 || j === G.TN - 1 || i === G.TN - 1) { if ((i + j) % 2 === 0) rect(x, y, t, 5, '#b9b7b0'); } }
+      else if (k === K.SUELO || k === K.MUEBLE || k === K.PUERTA) { rect(x, y, t, t, '#b58a54'); g.fillStyle = '#8f6a3c'; for (let r = 0; r < 3; r++) g.fillRect(x, y + r * 16 + 15, t, 2); g.fillRect(x + (hs > .5 ? 14 : 30), y, 2, 15); }
+      if (k === K.CASA || k === K.VENTANA) { rect(x, y, t, t, '#8a5a32'); g.fillStyle = '#6a4222'; for (let c = 0; c < 4; c++) g.fillRect(x + c * 12, y, 2, t); rect(x, y, t, 4, '#a7733f'); rect(x, y + t - 4, t, 4, '#5a3a1c'); }
+      if (k === K.VENTANA) { rect(x + 8, y + 10, t - 16, t - 20, '#3b2a18'); rect(x + 11, y + 13, t - 22, t - 26, '#8fd3f2'); rect(x + t / 2 - 1, y + 13, 2, t - 26, '#3b2a18'); rect(x + 12, y + 14, 5, 4, '#d9f3ff'); }
+      if (k === K.PUERTA) { rect(x + 6, y + 2, t - 12, t - 2, '#5a3a1c'); rect(x + 9, y + 5, t - 18, t - 8, '#7a5028'); rect(x + t - 14, y + t / 2, 4, 4, '#e6c050'); }
+      if (k === K.ARBOL) { rect(x + 20, y + 28, 8, 18, '#5a3a1c'); g.fillStyle = '#2f6a2d'; g.beginPath(); g.arc(x + 24, y + 20, 19, 0, 7); g.fill(); g.fillStyle = '#3f8a3a'; g.beginPath(); g.arc(x + 19, y + 15, 10, 0, 7); g.fill(); }
+    }
+    // torres en las esquinas y arcos de las cuatro puertas
+    for (const [i, j] of [[0, 0], [G.TN - 2, 0], [0, G.TN - 2], [G.TN - 2, G.TN - 2]]) { g.fillStyle = '#9b9992'; g.fillRect(i * t, j * t, 2 * t, 2 * t); g.fillStyle = '#7b7973'; for (let r = 0; r < 8; r++) g.fillRect(i * t, j * t + r * 12, 2 * t, 2); g.fillStyle = '#c4c2ba'; for (let c = 0; c < 4; c++) g.fillRect(i * t + c * 24 + 4, j * t, 12, 6); }
+    for (const [gx, gy, w2, h2] of [[11, 0, 2, 1], [11, G.TN - 1, 2, 1], [0, 11, 1, 2], [G.TN - 1, 11, 1, 2]]) { g.fillStyle = 'rgba(40,26,12,.8)'; if (w2 === 2) { g.fillRect(gx * t, gy * t, 4, t); g.fillRect((gx + 2) * t - 4, gy * t, 4, t); } else { g.fillRect(gx * t, gy * t, t, 4); g.fillRect(gx * t, (gy + 2) * t - 4, t, 4); } }
+    // fuente de la plaza
+    const fx = (TR.CX - G.X0) * PX, fy = (TR.CY - G.Y0) * PX; g.fillStyle = '#6f6d68'; g.beginPath(); g.arc(fx, fy, 17 * PX, 0, 7); g.fill(); g.fillStyle = '#8d8b86'; g.beginPath(); g.arc(fx, fy, 14 * PX, 0, 7); g.fill(); g.fillStyle = '#3f9ad6'; g.beginPath(); g.arc(fx, fy, 11 * PX, 0, 7); g.fill(); g.fillStyle = '#7cc8f0'; g.beginPath(); g.arc(fx - 3 * PX, fy - 3 * PX, 4 * PX, 0, 7); g.fill(); g.fillStyle = '#b9b7b0'; g.fillRect(fx - 2 * PX, fy - 7 * PX, 4 * PX, 10 * PX);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; const em = (e, i, j, sz) => { g.font = sz * PX + 'px "Segoe UI Emoji","Apple Color Emoji",sans-serif'; g.fillText(e, (i + .5) * t, (j + .5) * t + 2); };
+    for (const [i, j, e] of G.DECO) em(e, i, j, 13); for (const b of G.B) for (const [i, j, e] of b.furn) em(e, i, j, 13);
+    return _tcv = cv2;
+  }
+  function roofs() {
+    if (!net || !net.mp) return; const G = TR.TOWN, inb = TR.insideB(net.mp.x, net.mp.y); ctx.imageSmoothingEnabled = false;
+    for (const b of G.B) {
+      const want = inb === b.id ? 0 : 1; roofA[b.id] = roofA[b.id] === undefined ? want : roofA[b.id] + (want - roofA[b.id]) * .18; const a = roofA[b.id]; if (a < .02) continue;
+      const x = X(G.X0 + b.x0 * G.TS), y = Y(G.Y0 + b.y0 * G.TS), w = b.w * G.TS * T, h = b.h * G.TS * T, c = ROOF[b.kind] || ROOF.casa; ctx.globalAlpha = a;
+      ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(x + 3 * T, y + 3 * T, w, h); ctx.fillStyle = c[0]; ctx.fillRect(x - 2 * T, y - 2 * T, w + 4 * T, h + 4 * T);
+      ctx.fillStyle = c[1]; const rows = b.h * 2; for (let r = 0; r < rows; r++) ctx.fillRect(x - 2 * T, y - 2 * T + r * (h + 4 * T) / rows, w + 4 * T, Math.max(1, T * .8));
+      ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(x - 2 * T, y - 2 * T + (b.south ? h * .5 : h * .5 - 2 * T), w + 4 * T, 3 * T);
+      if (c[2]) { ctx.font = 20 * T + 'px "Segoe UI Emoji","Apple Color Emoji",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#fff'; ctx.fillText(c[2], x + w / 2, y + h / 2); }
+      ctx.font = 'bold ' + 6.5 * T + 'px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.7)'; ctx.fillStyle = '#fff'; ctx.strokeText(b.name, x + w / 2, y + h - 5 * T); ctx.fillText(b.name, x + w / 2, y + h - 5 * T);
+    }
+    ctx.globalAlpha = 1;
+  }
   function floor() {
     ctx.fillStyle = '#0a0c11'; ctx.fillRect(0, 0, innerWidth, innerHeight);
     ctx.fillStyle = TR.ZONES[3].col; ctx.fillRect(X(0), Y(0), TR.WW * T, TR.WH * T);
@@ -322,8 +361,7 @@ table.res{border-collapse:collapse;font-size:14px;margin:4px auto}table.res td,t
       const cs = 36, x0 = Math.floor((-ox / T) / cs) - 1, x1 = Math.ceil(((innerWidth - ox) / T) / cs) + 1, y0 = Math.floor((-oy / T) / cs) - 1, y1 = Math.ceil(((innerHeight - oy) / T) / cs) + 1;
       for (let gx = x0; gx <= x1; gx++) for (let gy = y0; gy <= y1; gy++) { const h = hash(gx, gy); if (h > .55) continue; const wx = (gx + hash(gy, gx)) * cs, wy = (gy + hash(gx + 7, gy)) * cs; if (wx < 0 || wy < 0 || wx > TR.WW || wy > TR.WH) continue; const z = TR.zoneOf(wx, wy).id; if (z === 'pueblo') continue; ctx.fillStyle = z === 'pradera' ? 'rgba(20,50,16,.5)' : z === 'bosque' ? 'rgba(8,24,12,.6)' : 'rgba(50,30,24,.6)'; ctx.fillRect(X(wx), Y(wy), T * 2, T * 3); if (h < .1) { ctx.fillStyle = 'rgba(110,110,110,.5)'; ctx.fillRect(X(wx) + T * 3, Y(wy), T * 3, T * 2); } }
     }
-    ctx.strokeStyle = '#2b2218'; ctx.lineWidth = 3 * T; ctx.beginPath(); ctx.arc(X(TR.CX), Y(TR.CY), TR.TOWN_R * T, 0, 7); ctx.stroke();
-    ctx.fillStyle = '#8a6a3a'; for (const [bx, by, w, h] of [[-60, -50, 36, 24], [26, -56, 32, 22], [-30, 30, 44, 24], [42, 20, 26, 26]]) { ctx.fillRect(X(TR.CX + bx), Y(TR.CY + by), w * T, h * T); ctx.fillStyle = '#5a3d1e'; ctx.fillRect(X(TR.CX + bx), Y(TR.CY + by), w * T, 5 * T); ctx.fillStyle = '#8a6a3a'; }
+    const tc = townCv(), TW = TR.TOWN.TN * TR.TOWN.TS * T; ctx.imageSmoothingEnabled = false; ctx.drawImage(tc, X(TR.TOWN.X0), Y(TR.TOWN.Y0), TW, TW);
     ctx.strokeStyle = 'rgba(255,60,40,.35)'; ctx.lineWidth = 2 * T; ctx.setLineDash([8 * T, 6 * T]); ctx.beginPath(); ctx.arc(X(TR.CX), Y(TR.CY), TR.R2 * T, 0, 7); ctx.stroke(); ctx.setLineDash([]);
   }
   const FXC = ['#ffffff', '#ff7a66', '#ffb347', '#ffe066', '#9fe3ff', '#c9d4e0', '#ffd25a'];
@@ -378,6 +416,7 @@ table.res{border-collapse:collapse;font-size:14px;margin:4px auto}table.res td,t
       else if (e[0] === 'ring' && age < .3) { ctx.strokeStyle = FXC[e[4]] || '#fff'; ctx.globalAlpha = 1 - age / .3; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(X(e[1]), Y(e[2]), e[3] * T * (.6 + age), 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }
       else if (e[0] === 'k' && age < .4) { ctx.fillStyle = '#b3262a'; for (let i = 0; i < 8; i++) { const a = i * .785 + e[1], rr = age * 40 * T; ctx.fillRect(X(e[1]) + Math.cos(a) * rr, Y(e[2]) + Math.sin(a) * rr - age * 10, 2 * T, 2 * T); } } }
     net.fx = live;
+    roofs();
     const dkv = window.__dk !== undefined ? window.__dk : S.dk; if (dkv > 0) { // noche: oscuridad con luz alrededor de tu héroe, las fogatas y el pueblo
       const nc = $('nt'), w2 = cv.width, h2 = cv.height; if (nc.width !== w2 || nc.height !== h2) { nc.width = w2; nc.height = h2; } const g = nc.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, innerWidth, innerHeight); g.fillStyle = 'rgba(4,7,22,' + (.78 * dkv) + ')'; g.fillRect(0, 0, innerWidth, innerHeight); g.globalCompositeOperation = 'destination-out';
       const hole = (wx, wy, r) => { const gr = g.createRadialGradient(X(wx), Y(wy), r * T * .25, X(wx), Y(wy), r * T); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.beginPath(); g.arc(X(wx), Y(wy), r * T, 0, 7); g.fill(); };

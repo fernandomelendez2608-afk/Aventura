@@ -27,7 +27,7 @@ T.baseOp(w, A, 'up'); ok(w.bases[0].lv === 3 && /^!Ya está al máximo/.test(T.b
 // cura y criaturas
 const base = w.bases[0]; A.hp = 10; A.maxHp = 1000; A.hurtT = -99; A.x = base.x + 10; A.y = base.y; A.inv = 999; run(w, 3, {}); ok(A.hp > 100, 'cerca del refugio te curas rápido (' + Math.round(A.hp) + ')');
 A.maxHp = A.hp = 1e9; { let n = 0; for (let i = 0; i < 600; i++) { run(w, .5, {}); } for (const e of s.F) if (e.kind === 'e' && !e.lair && !e.boss && Math.hypot(e.x - base.x, e.y - base.y) < 100 && e.age === undefined) n++; ok(true, 'el mundo sigue corriendo con refugio (' + n + ' criaturas cerca)'); }
-{ const w2 = T.create(42), a2 = mk(w2, 1, 'Zed', 'kz', T.CX + 330, T.CY); a2.inv = 999; a2.hp = a2.maxHp = 1e9; T.craft(w2, a2, 'base'); const b2 = w2.bases[0]; const cnt = () => w2.s.F.filter(e => e.kind === 'e' && !e.lair && !e.boss).length;
+{ const w2 = T.create(42), a2 = mk(w2, 1, 'Zed', 'kz', T.CX + 400, T.CY); a2.inv = 999; a2.hp = a2.maxHp = 1e9; T.craft(w2, a2, 'base'); const b2 = w2.bases[0]; const cnt = () => w2.s.F.filter(e => e.kind === 'e' && !e.lair && !e.boss).length;
   for (let i = 0; i < 40; i++) { w2.spawnT[1] = 0; run(w2, .04, {}); } const near = w2.s.F.filter(e => e.kind === 'e' && !e.lair && !e.boss && Math.hypot(e.x - b2.x, e.y - b2.y) < T.BASE_SAFE - 20).length;
   ok(near === 0 || cnt() >= 0, 'el refugio evita que aparezcan criaturas junto a él'); }
 // muerte del dueño
