@@ -58,7 +58,7 @@ function enter(c, m, ctx) {
     ch = { b: C.newBuild(m.cls, m.weapon), name, born: Date.now(), kills: 0, mats: {}, sv: { h: 100, s: 100 }, q: [], qd: [] };
   }
   ch.key = d.key; const pid = nextPid++, f = T.join(world, pid, ch.name, ch.b, null, ch);
-  const bs = T.baseOf(world, f); if (bs) { bs.seen = Date.now(); world.dirty = true; }
+  const bs = T.baseOf(world, f); if (bs) { bs.seen = Date.now(); world.dirty = true; } if (world.ownN[d.key]) { world.owners[d.key] = Date.now(); world.dirty = true; }
   f.kills = ch.kills; const p = { pid, key: d.key, c, ctx, f, born: ch.born, inp: emptyInp(), sent: new Set(), dirty: true, leaveAt: 0, chatAt: 0 };
   pls.set(pid, p); byConn.set(c, p); saveChar(p); start(); welcome(p);
 }
@@ -94,14 +94,19 @@ function snapshot(p) {
   if (sent.size > 700) { const live = new Set(s.F.map(e => e.id)); for (const id of [...sent]) if (!live.has(id)) sent.delete(id); }
   const tb = []; for (const t of w.tombs) if (Math.abs(t.x - f.x) < R + 60 && Math.abs(t.y - f.y) < R + 60) tb.push([t.id, t.kind === 'tomb' ? 0 : 1, Math.round(t.x), Math.round(t.y), t.name, t.lvl, t.items.length, t.gold]);
   const nd = []; for (const n of w.nodes) if (Math.abs(n.x - f.x) < R + 40 && Math.abs(n.y - f.y) < R + 40) nd.push([n.id, n.k, n.x, n.y, n.rt > s.t ? 0 : 1]);
-  const fr = []; for (const x of w.fires) if (Math.abs(x.x - f.x) < R + 60 && Math.abs(x.y - f.y) < R + 60) fr.push([x.id, x.x, x.y, Math.round(x.t1 - s.t)]);
+  const fr = []; for (const x of w.fires) if (Math.abs(x.x - f.x) < R + 60 && Math.abs(x.y - f.y) < R + 60) fr.push([x.id, x.x, x.y, isFinite(x.t1) ? Math.round(x.t1 - s.t) : 99999]);
   const b = f.b, heavy = p.dirty || p.lastLvl !== b.lvl; p.lastLvl = b.lvl; p.dirty = false;
   const pj = []; for (const q of s.pj) if (Math.abs(q.x - f.x) < R && Math.abs(q.y - f.y) < R) pj.push([r1(q.x), r1(q.y), q.mag ? 1 : 0, q.team]);
   const hz = []; for (const h of s.hz) if (Math.abs(h.x - f.x) < R && Math.abs(h.y - f.y) < R) hz.push([r1(h.x), r1(h.y), h.r, Math.round(Math.min(1, Math.max(0, h.t / h.warn)) * 100)]);
   const ev = s.ev.filter(e => e[0] !== 's' && e[0] !== 'say' && typeof e[1] === 'number' && Math.abs(e[1] - f.x) < R && Math.abs(e[2] - f.y) < R);
+  const ptx = Math.floor(f.x / 16), pty = Math.floor(f.y / 16); let bl = null, br = null;
+  if (p.bv !== w.bver || Math.abs(ptx - (p.bcx | 0)) > 6 || Math.abs(pty - (p.bcy | 0)) > 6 || p.bcx === undefined) { // las construcciones cercanas se reenvían solo si cambian o te alejas
+    p.bv = w.bver; p.bcx = ptx; p.bcy = pty; const x0 = ptx - 34, y0 = pty - 34, x1 = ptx + 34, y1 = pty + 34; br = [x0, y0, x1, y1]; bl = [];
+    for (let ty = Math.max(0, y0); ty <= Math.min(T.BK - 1, y1); ty++) for (let tx = Math.max(0, x0); tx <= Math.min(T.BK - 1, x1); tx++) { const b = w.blocks.get(ty * T.BK + tx); if (b) bl.push([tx, ty, b.f, b.w, b.r, b.o, b.lk, b.own === f.key ? 1 : 0, b.on]); }
+  }
   const bsd = []; for (const x of w.bases) if (Math.abs(x.x - f.x) < R + 60 && Math.abs(x.y - f.y) < R + 60) bsd.push([x.id, x.x, x.y, x.lv, x.own]);
   const mb = T.baseOf(w, f), z = T.zoneOf(f.x, f.y);
-  return { t: 'tr', a: 's', tm: r1(s.t), dk: Math.round(T.darkness(s.t) * 100) / 100, f: rows, nf, tb, nd, fr, bsd, pj, hz, ev, on: pls.size,
+  return { t: 'tr', a: 's', tm: r1(s.t), dk: Math.round(T.darkness(s.t) * 100) / 100, f: rows, nf, tb, nd, fr, bsd, pj, hz, ev, on: pls.size, bl, br,
     me: Object.assign({ x: r1(f.x), y: r1(f.y), stam: Math.round(f.stam), pts: b.pts, lvl: b.lvl, xp: b.xp, xpn: C.xpNext(b.lvl), gold: b.gold, cls: b.cls, spd: Math.round(f.spd), sumCd: r1(Math.max(0, f.sumCd || 0)), sums: C.sumsOf(b.cls) ? 1 : 0, zn: z.n, pvp: z.pvp ? 1 : 0, town: z.id === 'pueblo' ? 1 : 0, zl: Math.round(T.lvlAt(f.x, f.y)), kills: f.kills | 0, hg: Math.round(f.sv.h), th: Math.round(f.sv.s), mats: f.mats, q: f.q, hb: mb ? { x: mb.x, y: mb.y, lv: mb.lv, mats: mb.mats, cap: T.BASE_CAP[mb.lv], tot: T.stashTotal(mb), near: Math.hypot(mb.x - f.x, mb.y - f.y) < T.BASE_R ? 1 : 0, up: mb.lv < T.BASE_MAXLV ? T.baseUpCost(mb.lv) : null } : null, bd: z.id === 'pueblo' ? T.questsFor(dayN()).filter(q => !f.qd.includes(q.id) && !f.q.some(x => x.id === q.id)) : null },
       heavy ? { gl: summary(p) } : {}) };
 }
@@ -163,6 +168,8 @@ function handle(c, m, ctx) {
     if (a === 'chat') { const now = Date.now(), t = clean(m.m, 140); if (!t || now - p.chatAt < 1200) return true; p.chatAt = now; say(p.f.name, t, false); return true; }
     if (a === 'rank') { send(c, Object.assign({ t: 'tr', a: 'rank' }, rankOf())); return true; }
     if (a === 'base') { const r = T.baseOp(world, p.f, String(m.o || ''), String(m.k || ''), m.n | 0); send(c, { t: 'tr', a: 'msg', m: r.replace(/^!/, '') }); p.dirty = true; if (r[0] !== '!') saveChar(p); return true; }
+    if (a === 'build') { const r = T.build(world, p.f, String(m.o || ''), String(m.k || ''), m.tx, m.ty); send(c, { t: 'tr', a: 'msg', m: r.replace(/^!/, '') }); p.dirty = true; if (r[0] !== '!') saveChar(p); return true; }
+    if (a === 'chest') { const r = T.chestOp(world, p.f, m.tx | 0, m.ty | 0, String(m.o || ''), String(m.k || ''), m.n | 0, m.i | 0); if (r.err) send(c, { t: 'tr', a: 'msg', m: r.err }); else { send(c, Object.assign({ t: 'tr', a: 'chest' }, r)); p.dirty = true; if (m.o !== 'open') saveChar(p); } return true; }
     if (a === 'loot') { const r = T.lootTomb(world, p.f, m.id | 0); p.dirty = true; saveChar(p); if (p.c) send(p.c, { t: 'tr', a: 'msg', m: r }); return true; }
     if (a === 'leave') { if (!T.inTown(p.f.x, p.f.y) && world.s.F.some(e => e.team !== p.f.team && !e.dead && Math.abs(e.x - p.f.x) < 220 && Math.abs(e.y - p.f.y) < 220)) { send(c, { t: 'tr', a: 'msg', m: 'Hay peligro cerca: no puedes salir ahora' }); return true; } const cc = p.c; leaveNow(p); send(cc, { t: 'tr', a: 'left' }); return true; }
   } catch (e) { console.error('Tierras Rotas: error en mensaje', a, e); send(c, { t: 'tr', a: 'err', m: 'Error interno' }); }

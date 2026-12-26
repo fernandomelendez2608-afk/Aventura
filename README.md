@@ -46,6 +46,44 @@ Modo nuevo, más sencillo, tipo Civilization con las reglas de este mundo. Se el
 - **Bots**: investigan solos, reclutan lo mejor que pueden pagar, fundan ciudades y construyen.
 - Archivos: `shared.js` (`S.CIV`), `engine.js`, `public/index.html`; no hay archivos nuevos en la raíz. Prueba: `test/features68.js`.
 
+## v3.17.0 — Icono definitivo
+
+- Nuevo icono en pixel art: el alma blanca con una espada detrás, sobre fondo oscuro con marco dorado. Nombre definitivo: «Aventura de almas».
+- Se regeneraron los cuatro tamaños (192, 512, adaptable de Android y el de iPhone). Archivos: `public/icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`.
+- Para ver el icono nuevo en un celular donde ya está instalada la app, hay que borrar el acceso directo y volver a instalarla.
+
+## v3.16.0 — Letra pixel art en todas las pantallas
+
+- La tipografía pixel del menú (Pixelify Sans y Press Start 2P) ahora se usa también en la partida por turnos, el Duelo, el Coliseo en vivo y Tierras Rotas: textos, botones, paneles y títulos.
+- Las fuentes van incrustadas en cada página (sin descargas, funcionan sin conexión). Los textos que se dibujan dentro del mapa (canvas) conservan su letra por ahora.
+- Archivos que cambian: `public/index.html`, `duelo.html`, `coliseo.html`, `tierras.html`.
+
+## v3.15.0 — Menú principal en 3 pestañas y letra pixel art
+
+- El menú se divide en **3 pestañas** con una barra inferior «‹ 1 2 3 ›» (también se puede deslizar el dedo; recuerda la última que usaste):
+  1. **Perfil:** cuenta, nombre, crear protagonista y chat global.
+  2. **Partidas:** crear partida, unirse con código y tus partidas.
+  3. **Modos:** partida sin conexión, Coliseo en vivo, Tierras Rotas y Duelo.
+- **Tipografía pixel art** (Pixelify Sans para el texto y Press Start 2P para títulos y números), con marcos y botones de bordes duros. Las fuentes van incrustadas en la página: no se descarga nada y funcionan sin conexión. Los demás juegos (partida por turnos, Coliseo, etc.) conservan su letra por ahora.
+- Archivo que cambia: `public/index.html` (y la carpeta `public` completa).
+
+## v3.14.0 — Tierras Rotas · HUD nueva y arreglo del botón de construir
+
+- **Arreglo:** el botón 🔨 de la v3.13.0 no aparecía porque compartía identificador con el botón de Guardia. Ahora funciona.
+- **HUD en pixel art** con marcos de madera: vida con número, estamina, experiencia, hambre y sed con barras de color (parpadean cuando están bajas), etiquetas de estado (🏠 Seguro / ☠️ peligro / ⚠️ PvP / 🌙 Noche) y tarjeta de la misión activa con barra de progreso.
+- **Minimapa centrado en ti**: zonas, pueblo, guaridas, tumbas, tu casa y una flecha hacia el pueblo cuando estás lejos. Tócalo para agrandarlo. Debajo, coordenadas, jugadores conectados y oro.
+- **Botones ordenados** en una columna a la derecha: 🎒 mochila, 🔨 construir, 💬 chat y ⚙️ ajustes. Al construir se ocultan los botones de combate.
+- Archivo que cambia: `public/tierras.html` (y la carpeta `public` completa).
+
+## v3.13.0 — Tierras Rotas · construcción
+
+- Botón 🔨: elige una pieza y toca una casilla cerca de ti (alcance ~4 casillas). Orden: **suelo → paredes → techo → puerta y ventanas** (las paredes van junto a tu suelo; el techo, sobre tu suelo; puerta y ventana reemplazan una pared tuya). Costes: suelo 1 madera · pared 2 madera + 1 piedra · techo 2 madera · puerta 3 madera + 1 hierro · ventana 2 madera + 1 piedra.
+- **Fogata** permanente (5 madera + 3 piedra): cura, cocina y aleja criaturas. **Cofre** (8 madera + 2 hierro, máx. 8): guarda materiales y objetos. **Candado** (3 hierro + 2 madera) sobre una puerta o un cofre: solo tú pasas o lo abres.
+- ♻️ Recoger quita la última pieza de la casilla y devuelve el 60 % de los materiales.
+- Las paredes bloquean el paso y los golpes/flechas. Al estar bajo tu techo, este se vuelve transparente.
+- Se puede construir en todo el mapa menos dentro de la zona del pueblo. Máx. 250 piezas por cuenta. Pertenece a la **cuenta**: si tu héroe muere, el siguiente héroe hereda la casa y el cofre. Se borra tras 30 días sin entrar.
+- Archivos que cambian: `tierras-rooms.js`, `public/tierras.js`, `public/tierras.html` (y la carpeta `public` completa).
+
 ## v3.12.0 — Tierras Rotas · pueblo amurallado con casas explorables
 
 - El pueblo ahora es una **cuadrícula** (24×24 casillas): muralla con torres y cuatro puertas, calles de piedra, plaza con fuente, huertos, tumbas y **8 casas** (iglesia, herrería, posada, mercado y 4 casas).

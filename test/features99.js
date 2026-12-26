@@ -84,7 +84,7 @@ A.x = T.CX + 1000; B.x = T.CX + 700; ok(s.nohit(A, B) === true, 'si uno de los d
   TR.stop();
   // ---- página y servidor real
   const html = fs.readFileSync(__dirname + '/../public/tierras.html', 'utf8');
-  ok(/ADA_BUILD:3\.12\.0/.test(html) && /id="ovDead"/.test(html) && /tierras\.js/.test(html) && /saquear|Saquear/.test(html), 'la página de Tierras Rotas está completa');
+  ok(/ADA_BUILD:3\.17\.0/.test(html) && /id="ovDead"/.test(html) && /tierras\.js/.test(html) && /saquear|Saquear/.test(html), 'la página de Tierras Rotas está completa');
   const port = 3990 + (process.pid % 9), dir = '/tmp/ada-f99'; fs.rmSync(dir, { recursive: true, force: true });
   const srv = spawn('node', ['server.js'], { cwd: __dirname + '/..', env: { ...process.env, DATA_DIR: dir, PORT: String(port) }, stdio: 'ignore' });
   const get = p => new Promise(res => http.get({ port, path: p }, r => { let b = ''; r.on('data', d => b += d); r.on('end', () => res({ s: r.statusCode, b })); }).on('error', () => res({ s: 0, b: '' })));

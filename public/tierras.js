@@ -1,5 +1,5 @@
-/* ADA_BUILD:3.12.0 */
-/* Aventura de almas — Tierras Rotas (v3.12.0, supervivencia en v3.12.0, guaridas y misiones en v3.12.0): un mundo único, siempre abierto, con muerte permanente.
+/* ADA_BUILD:3.17.0 */
+/* Aventura de almas — Tierras Rotas (v3.17.0, supervivencia en v3.17.0, guaridas y misiones en v3.17.0): un mundo único, siempre abierto, con muerte permanente.
    Lógica pura (sin DOM) sobre el motor de combate del Coliseo: la corre el servidor (tierras-rooms.js) y las pruebas.
    Mundo de 2400×2400 px con un pueblo seguro en el centro y tres anillos cada vez más peligrosos.
    Si tu personaje muere, se borra: su equipo y su oro quedan en una tumba que cualquiera puede saquear. */
@@ -35,21 +35,33 @@
     });
     for (const [x, y] of TREES) set(x, y, K.ARBOL);
   })();
+  // ---- construcción: casillas de 16 px en todo el mundo (150×150), alineadas con el pueblo. Cada casilla puede tener suelo, pared (o puerta/ventana), techo y un objeto (cofre/fogata)
+  const BK = WW / TS, TOFF = TX0 / TS, PIECES = { suelo: { madera: 1 }, pared: { madera: 2, piedra: 1 }, techo: { madera: 2 }, puerta: { madera: 3, hierro: 1 }, ventana: { madera: 2, piedra: 1 }, fogata: { madera: 5, piedra: 3 }, cofre: { madera: 8, hierro: 2 }, candado: { hierro: 3, madera: 2 } };
+  const MAX_OWN = 250, MAX_WORLD = 4000, MAX_CHESTS = 8, REACH = 72, BUILD_IDLE = 30 * 864e5, CHEST_MATS = 300, CHEST_ITEMS = 24;
+  const bOwned = (b, key) => b.mine !== undefined ? !!b.mine : !!key && b.own === key;
+  const blockSolid = (b, key) => !!b && (b.w === 1 || b.w === 3 || b.o === 1 || (b.w === 2 && !!b.lk && !bOwned(b, key)));
   const solidTile = (tx, ty) => tx >= 0 && ty >= 0 && tx < TN && ty < TN && SOLID[TOWNG[ty * TN + tx]] === 1;
-  const blockedAt = (x, y, r) => { const lx = x - TX0, ly = y - TY0; for (let ty = Math.floor((ly - r) / TS); ty <= Math.floor((ly + r) / TS); ty++) for (let tx = Math.floor((lx - r) / TS); tx <= Math.floor((lx + r) / TS); tx++) if (solidTile(tx, ty)) { const cx = clamp(lx, tx * TS, tx * TS + TS), cy = clamp(ly, ty * TS, ty * TS + TS); if ((lx - cx) ** 2 + (ly - cy) ** 2 < r * r) return true; } return false; };
-  function pushOut(f) { // un personaje no atraviesa muros, ventanas ni muebles del pueblo
-    let lx = f.x - TX0, ly = f.y - TY0; const r = f.r || 5; if (lx < -r || ly < -r || lx > TN * TS + r || ly > TN * TS + r) return;
+  // cx = { b: Map de piezas, key: tu cuenta, nt: true para ignorar el pueblo } (opcional)
+  const solidW = (wx, wy, cx) => (!(cx && cx.nt) && solidTile(wx - TOFF, wy - TOFF)) || !!(cx && cx.b && wx >= 0 && wy >= 0 && wx < BK && wy < BK && blockSolid(cx.b.get(wy * BK + wx), cx.key));
+  const blockedAt = (x, y, r, cx) => { for (let ty = Math.floor((y - r) / TS); ty <= Math.floor((y + r) / TS); ty++) for (let tx = Math.floor((x - r) / TS); tx <= Math.floor((x + r) / TS); tx++) if (solidW(tx, ty, cx)) { const cxx = clamp(x, tx * TS, tx * TS + TS), cyy = clamp(y, ty * TS, ty * TS + TS); if ((x - cxx) ** 2 + (y - cyy) ** 2 < r * r) return true; } return false; };
+  function pushOut(f, cx) { // un personaje no atraviesa muros, ventanas, muebles ni construcciones ajenas con candado
+    let lx = f.x, ly = f.y; const r = f.r || 5;
     for (let it = 0; it < 3; it++) {
       let hit = false;
       for (let ty = Math.floor((ly - r) / TS); ty <= Math.floor((ly + r) / TS); ty++) for (let tx = Math.floor((lx - r) / TS); tx <= Math.floor((lx + r) / TS); tx++) {
-        if (!solidTile(tx, ty)) continue; const x0 = tx * TS, y0 = ty * TS, cx = clamp(lx, x0, x0 + TS), cy = clamp(ly, y0, y0 + TS), dx = lx - cx, dy = ly - cy, d2 = dx * dx + dy * dy;
+        if (!solidW(tx, ty, cx)) continue; const x0 = tx * TS, y0 = ty * TS, ccx = clamp(lx, x0, x0 + TS), ccy = clamp(ly, y0, y0 + TS), dx = lx - ccx, dy = ly - ccy, d2 = dx * dx + dy * dy;
         if (d2 >= r * r) continue; hit = true;
         if (d2 > 1e-6) { const d = Math.sqrt(d2), m = r - d; lx += dx / d * m; ly += dy / d * m; }
         else { const l = lx - x0, rr = x0 + TS - lx, t = ly - y0, b = y0 + TS - ly, m = Math.min(l, rr, t, b); if (m === l) lx = x0 - r; else if (m === rr) lx = x0 + TS + r; else if (m === t) ly = y0 - r; else ly = y0 + TS + r; }
       }
       if (!hit) break;
     }
-    f.x = lx + TX0; f.y = ly + TY0;
+    f.x = lx; f.y = ly;
+  }
+  function lineBlocked(cx, x0, y0, x1, y1) { // ¿hay un muro de construcción entre dos puntos? (no cuentan las casillas de los extremos)
+    const d = Math.hypot(x1 - x0, y1 - y0); if (d < 10) return false;
+    for (let t = 6; t < d - 6; t += 6) { const x = x0 + (x1 - x0) * t / d, y = y0 + (y1 - y0) * t / d, tx = Math.floor(x / TS), ty = Math.floor(y / TS), b = cx.b.get(ty * BK + tx); if (b && (b.w === 1 || b.w === 3 || (b.w === 2 && b.lk) || b.o === 1)) { if (Math.floor(x0 / TS) === tx && Math.floor(y0 / TS) === ty) continue; if (Math.floor(x1 / TS) === tx && Math.floor(y1 / TS) === ty) continue; return true; } }
+    return false;
   }
   const insideB = (x, y) => { const tx = Math.floor((x - TX0) / TS), ty = Math.floor((y - TY0) / TS); for (const b of BLD) if ((tx > b.x0 && tx < b.x0 + b.w - 1 && ty > b.y0 && ty < b.y0 + b.h - 1) || (tx === b.door.x && ty === b.door.y)) return b.id; return -1; };
   const isPvp = (x, y) => dist(x, y) >= R2;
@@ -60,7 +72,7 @@
     return 15 + Math.min(30, (d - R2) / 28);
   }
   const CAPS = { pradera: 5, bosque: 7, desolacion: 9 };
-  // ---- supervivencia (v3.12.0): hambre, sed, recursos, fogatas, noche y herrería
+  // ---- supervivencia (v3.17.0): hambre, sed, recursos, fogatas, noche y herrería
   const DAY_LEN = 480, NIGHT_AT = .7, HUNGER_S = 1500, THIRST_S = 900, FIRE_TTL = 600, FIRE_R = 55, FIRE_SAFE = 130, MAX_FIRES = 3, MAT_CAP = 99;
   const BASE_COST = { madera: 25, piedra: 25, hierro: 6 }, BASE_R = 60, BASE_SAFE = 160, BASE_MAXLV = 3, BASE_CAP = [0, 150, 300, 600], BASE_IDLE = 14 * 864e5, BASE_GAP = 220;
   const baseUpCost = lv => ({ madera: 30 * lv, piedra: 30 * lv, hierro: 8 * lv });
@@ -70,7 +82,7 @@
   const NODE_MIX = { pradera: [['arbol', 4], ['roca', 2], ['bayas', 3], ['agua', 1.5]], bosque: [['arbol', 3.5], ['roca', 2.5], ['hierro', 1.5], ['bayas', 1.5], ['agua', 1]], desolacion: [['roca', 3], ['hierro', 3.5], ['arbol', 2], ['agua', 1.5]] };
   const EAT = { bayas: { h: 10, hp: .03 }, carne: { h: 10, hp: 0 }, asada: { h: 35, hp: .1 } };
   const RATION = { cost: 15, h: 45 };
-  // ---- guaridas y misiones (v3.12.0)
+  // ---- guaridas y misiones (v3.17.0)
   const LAIR_RESPAWN = 900, MAX_QUESTS = 3;
   const LAIRS = [['alfa', 10, 640, 'Cubil del Alfa'], ['reina', 130, 700, 'Nido de la Reina'], ['conde', 250, 820, 'Cripta del Conde'], ['coloso', 80, 960, 'Forja del Coloso'], ['dracoroca', 300, 1000, 'Cueva del Dragón de Roca'], ['cabmuerte', 170, 1020, 'Trono del Caballero Muerto'], ['behemot', 215, 1080, 'Foso del Behemot'], ['dragon', 350, 1120, 'Cima del Dragón de Ceniza']]
     .map(([id, a, d, n]) => ({ id, n, x: Math.round(CX + Math.cos(a * Math.PI / 180) * d), y: Math.round(CY + Math.sin(a * Math.PI / 180) * d) }));
@@ -100,8 +112,9 @@
   function create(seed, saved) {
     const s = { arena: 'clasica', env: { x: 0, y: 0, team: 9, kind: 'env', dealt: 0 }, evt: null, seed: seed | 0, rng: I.mulberry(seed | 0 || 1), t: 0, mode: 'tierras', n: 1, F: [], pj: [], hz: [], ev: [], fid: 1, wave: 0, phase: 'fight', pt: 0, over: null, kills: 0,
       tm: { cnt: 1, hp: 1 }, score: {}, round: 0, offers: {}, rest: 0, AR: { x0: 0, y0: 0, x1: WW, y1: WH } };
-    const w = { s, tombs: [], cem: [], spawnT: {}, nid: 1, nodes: [], fires: [], fid: 1, bases: [], hof: [], news: [], bossSpots: BOSS_SPOTS.map(b => Object.assign({ fid: 0, rt: 0 }, b)), dirty: false, sweepT: 0 };
+    const w = { s, tombs: [], cem: [], spawnT: {}, nid: 1, nodes: [], fires: [], fid: 1, blocks: new Map(), owners: {}, ownN: {}, bver: 1, bases: [], hof: [], news: [], bossSpots: BOSS_SPOTS.map(b => Object.assign({ fid: 0, rt: 0 }, b)), dirty: false, sweepT: 0 };
     s.nohit = (a, t) => {
+      if (w.blocks.size && lineBlocked({ b: w.blocks }, a.x, a.y, t.x, t.y)) return true;                   // los muros construidos frenan golpes y flechas
       if (t.kind === 'p' && inTown(t.x, t.y)) return true;                                   // el pueblo es seguro
       const ao = a.kind === 'p' || a.kind === 'm', to = t.kind === 'p' || t.kind === 'm';
       return ao && to ? !(isPvp(a.x, a.y) && isPvp(t.x, t.y)) : false;                       // jugador contra jugador: solo en la Desolación
@@ -111,6 +124,10 @@
       for (const o of saved.tombs || []) if (o && Array.isArray(o.items)) w.tombs.push({ id: w.nid++, kind: 'tomb', x: clamp(+o.x || CX, 0, WW), y: clamp(+o.y || CY, 0, WH), name: String(o.name || '?').slice(0, 14), cls: String(o.cls || ''), lvl: o.lvl | 0, by: String(o.by || '').slice(0, 30), items: o.items.slice(0, 60).filter(i => i && i.t && i.k), gold: Math.max(0, o.gold | 0), mats: cleanMats(o.mats), t0: -(Math.max(0, +o.age || 0)) });
       for (const o of saved.cem || []) if (o && o.n) w.cem.push({ n: String(o.n).slice(0, 14), cls: String(o.cls || ''), lvl: o.lvl | 0, by: String(o.by || '').slice(0, 30), at: +o.at || 0, life: +o.life || 0 });
       for (const o of saved.bases || []) if (o && o.key && Date.now() - (+o.seen || 0) < BASE_IDLE) w.bases.push({ id: w.nid++, key: String(o.key).slice(0, 80), own: String(o.own || '?').slice(0, 14), x: clamp(+o.x || CX, 0, WW), y: clamp(+o.y || CY, 0, WH), lv: clamp(o.lv | 0, 1, BASE_MAXLV), mats: cleanMats(o.mats, 600), seen: +o.seen || Date.now() });
+      for (const o of saved.owners && typeof saved.owners === 'object' ? Object.keys(saved.owners) : []) if (Date.now() - (+saved.owners[o] || 0) < BUILD_IDLE) w.owners[String(o).slice(0, 80)] = +saved.owners[o];
+      for (const o of saved.blocks || []) { if (!Array.isArray(o) || w.blocks.size >= MAX_WORLD) continue; const [k, f, wl, r, ob, lk, own, on, ch] = o, tx = k % BK, ty = Math.floor(k / BK); if (!(k >= 0 && k < BK * BK) || !w.owners[own]) continue; const x = tx * TS + 8, y = ty * TS + 8; if (dist(x, y) < TOWN_R) continue;
+        const b = { f: f ? 1 : 0, w: clamp(wl | 0, 0, 3), r: r ? 1 : 0, o: clamp(ob | 0, 0, 2), lk: lk ? 1 : 0, own: String(own).slice(0, 80), on: String(on || '?').slice(0, 14), ch: null }; if (b.o === 1) b.ch = { mats: cleanMats(ch && ch.mats, CHEST_MATS), items: Array.isArray(ch && ch.items) ? ch.items.slice(0, CHEST_ITEMS).filter(i => i && i.t && i.k).map(i => ({ t: i.t, k: i.k, q: i.q | 0 })) : [] };
+        w.blocks.set(k, b); w.ownN[b.own] = (w.ownN[b.own] | 0) + 1; if (b.o === 2) w.fires.push({ id: w.fid++, x: tx * TS + 8, y: ty * TS + 8, t1: Infinity, own: 0, blk: k }); }
       for (const o of saved.hof || []) if (o && o.n) w.hof.push({ n: String(o.n).slice(0, 14), cls: String(o.cls || ''), lvl: o.lvl | 0, kills: o.kills | 0, by: String(o.by || '').slice(0, 30), life: +o.life || 0, at: +o.at || 0 });
     }
     const nr = I.mulberry((seed | 0) ^ 0x5eed1234), pick = z => { const l = NODE_MIX[z], tot = l.reduce((a, b) => a + b[1], 0); let r = nr() * tot; for (const [k, wt] of l) { if ((r -= wt) <= 0) return k; } return l[0][0]; };
@@ -120,7 +137,7 @@
     for (const b of w.bossSpots) spawnBoss(w, b);
     return w;
   }
-  const serialize = w => ({ tombs: w.tombs.filter(t => t.kind === 'tomb').map(t => ({ x: Math.round(t.x), y: Math.round(t.y), name: t.name, cls: t.cls, lvl: t.lvl, by: t.by, items: t.items, gold: t.gold, mats: t.mats, age: Math.round(w.s.t - t.t0) })), cem: w.cem.slice(-50), hof: w.hof.slice(0, 10), bases: w.bases.map(b => ({ key: b.key, own: b.own, x: Math.round(b.x), y: Math.round(b.y), lv: b.lv, mats: b.mats, seen: b.seen })) });
+  const serialize = w => ({ tombs: w.tombs.filter(t => t.kind === 'tomb').map(t => ({ x: Math.round(t.x), y: Math.round(t.y), name: t.name, cls: t.cls, lvl: t.lvl, by: t.by, items: t.items, gold: t.gold, mats: t.mats, age: Math.round(w.s.t - t.t0) })), cem: w.cem.slice(-50), hof: w.hof.slice(0, 10), owners: w.owners, blocks: [...w.blocks].map(([k, b]) => [k, b.f, b.w, b.r, b.o, b.lk, b.own, b.on, b.ch]), bases: w.bases.map(b => ({ key: b.key, own: b.own, x: Math.round(b.x), y: Math.round(b.y), lv: b.lv, mats: b.mats, seen: b.seen })) });
 
   function spawnBoss(w, b) {
     const s = w.s, E = Math.round(lvlAt(b.x, b.y)) + 4, f = I.mkEnemy(s, b.id, E, b.x, b.y, true, false); f.home = { x: b.x, y: b.y }; f.name = '👑 ' + f.name; s.F.push(f); b.fid = f.id; b.rt = 0; return f;
@@ -258,6 +275,51 @@
     if (o === 'down') { w.bases.splice(w.bases.indexOf(b), 1); addBag(w, b.x, b.y, [], 0, 'Materiales del refugio', 600, b.mats); return 'Desmontas el refugio: lo guardado queda en una bolsa en el suelo'; }
     return '!No válido';
   }
+  // ---- sistema de construcción
+  const bTile = (w, tx, ty) => w.blocks.get(ty * BK + tx), bFlush = (w, k) => { const b = w.blocks.get(k); if (b && !b.f && !b.w && !b.r && !b.o) { w.blocks.delete(k); } };
+  const floorOf = (w, tx, ty, key) => { const b = bTile(w, tx, ty); return !!b && !!b.f && b.own === key; };
+  const piecesOf = (w, key) => w.ownN[key] | 0;
+  const refund = (f, c) => { for (const k in c) { const n = Math.floor(c[k] * .6); if (n > 0) addMat(f, k, n); } };
+  function build(w, f, o, kind, tx, ty) { // devuelve texto ('!' al inicio = error)
+    const key = f.key; if (!key) return '!Necesitas una cuenta'; tx |= 0; ty |= 0; if (tx < 1 || ty < 1 || tx >= BK - 1 || ty >= BK - 1) return '!Fuera del mapa';
+    const cx = tx * TS + TS / 2, cy = ty * TS + TS / 2; if (Math.hypot(cx - f.x, cy - f.y) > REACH) return '!Está muy lejos: acércate'; if (dist(cx, cy) < TOWN_R) return '!No se puede construir dentro de la zona del pueblo';
+    const k = ty * BK + tx; let b = w.blocks.get(k); if (b && b.own !== key) return '!Ese terreno es de otro jugador'; w.owners[key] = Date.now();
+    const solidNew = kind === 'pared' || kind === 'cofre' || kind === 'ventana';
+    if (o === 'remove') {
+      if (!b) return '!No hay nada que recoger'; let c, name;
+      if (b.r) { b.r = 0; c = PIECES.techo; name = 'techo'; } else if (b.o) { if (b.lk) { b.lk = 0; refund(f, PIECES.candado); name = 'candado'; c = null; } else { if (b.o === 1) { if (b.ch && (Object.keys(b.ch.mats).length || b.ch.items.length)) addBag(w, cx, cy, b.ch.items, 0, 'Cofre abierto', 600, b.ch.mats); b.ch = null; c = PIECES.cofre; name = 'cofre'; } else { c = PIECES.fogata; name = 'fogata'; const i = w.fires.findIndex(x => x.blk === k); if (i >= 0) w.fires.splice(i, 1); } b.o = 0; } }
+      else if (b.w) { if (b.w === 2 && b.lk) { b.lk = 0; refund(f, PIECES.candado); name = 'candado'; c = null; } else { c = b.w === 1 ? PIECES.pared : b.w === 2 ? PIECES.puerta : PIECES.ventana; name = b.w === 1 ? 'pared' : b.w === 2 ? 'puerta' : 'ventana'; b.w = 0; } }
+      else { b.f = 0; c = PIECES.suelo; name = 'suelo'; }
+      if (c) { refund(f, c); w.ownN[key] = Math.max(0, (w.ownN[key] | 0) - 1); } bFlush(w, k); w.bver++; w.dirty = true; f.pdirty = true; return '♻️ Recoges ' + name;
+    }
+    if (kind === 'candado') { if (!b) return '!Ponlo sobre tu puerta o tu cofre'; if (b.lk) return '!Ya tiene candado'; if (!(b.w === 2 || b.o === 1)) return '!El candado va en una puerta o en un cofre'; }
+    else if (!PIECES[kind]) return '!No válido';
+    if (!hasMats(f, PIECES[kind])) return '!Faltan materiales (' + Object.keys(PIECES[kind]).map(m => PIECES[kind][m] + ' ' + m).join(', ') + ')';
+    if (kind !== 'candado' && !(kind === 'puerta' || kind === 'ventana')) { if (piecesOf(w, key) >= MAX_OWN) return '!Llegaste al límite de ' + MAX_OWN + ' piezas'; if (w.blocks.size >= MAX_WORLD && !b) return '!El mundo ya no admite más construcciones'; }
+    if (solidNew && w.s.F.some(e => !e.dead && (e.kind === 'p' || e.kind === 'e' || e.kind === 'm') && Math.hypot(e.x - cx, e.y - cy) < TS * .5 + e.r)) return '!Hay alguien en esa casilla';
+    const nb = b || { f: 0, w: 0, r: 0, o: 0, lk: 0, own: key, on: f.name, ch: null }; let add = 1;
+    if (kind === 'suelo') { if (nb.f) return '!Ya hay suelo'; nb.f = 1; }
+    else if (kind === 'pared') { if (nb.w || nb.o) return '!Ya hay algo ahí'; if (![[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]].some(([dx, dy]) => floorOf(w, tx + dx, ty + dy, key))) return '!Primero el suelo: las paredes van junto a tu suelo'; nb.w = 1; }
+    else if (kind === 'puerta' || kind === 'ventana') { if (nb.w !== 1) return '!Se coloca sobre una pared tuya'; nb.w = kind === 'puerta' ? 2 : 3; add = 0; }
+    else if (kind === 'techo') { if (!nb.f) return '!El techo va sobre tu suelo'; if (nb.r) return '!Ya hay techo'; nb.r = 1; }
+    else if (kind === 'fogata' || kind === 'cofre') { if (nb.w || nb.o) return '!Ya hay algo ahí'; if (kind === 'cofre') { let n = 0; for (const x of w.blocks.values()) if (x.o === 1 && x.own === key) n++; if (n >= MAX_CHESTS) return '!Máximo ' + MAX_CHESTS + ' cofres'; nb.o = 1; nb.ch = { mats: {}, items: [] }; } else { nb.o = 2; w.fires.push({ id: w.fid++, x: cx, y: cy, t1: Infinity, own: 0, blk: k }); } }
+    else if (kind === 'candado') { nb.lk = 1; add = 0; }
+    takeMats(f, PIECES[kind]); if (!b) w.blocks.set(k, nb); if (add) w.ownN[key] = (w.ownN[key] | 0) + 1; w.bver++; w.dirty = true; f.pdirty = true;
+    return kind === 'candado' ? '🔒 Candado puesto: solo tú podrás pasar o abrir' : '🔨 Colocas ' + kind;
+  }
+  function chestOp(w, f, tx, ty, o, k, n, i) { // abrir, guardar y sacar cosas de tu cofre
+    const b = bTile(w, tx | 0, ty | 0); if (!b || b.o !== 1 || !b.ch) return { err: 'No hay cofre ahí' }; if (b.own !== f.key) return { err: 'Ese cofre es de otro jugador' };
+    if (Math.hypot(tx * TS + 8 - f.x, ty * TS + 8 - f.y) > 40) return { err: 'Acércate al cofre' }; const ch = b.ch, st = () => { let t = 0; for (const m in ch.mats) t += ch.mats[m]; return t; }; let msg = '';
+    if (o === 'dep' || o === 'ret') {
+      if (!Object.prototype.hasOwnProperty.call(MATS, k)) return { err: 'No válido' }; n = Math.max(1, Math.min(999, n | 0 || 1));
+      if (o === 'dep') { const m = Math.min(n, f.mats[k] | 0, CHEST_MATS - st()); if (m < 1) return { err: (f.mats[k] | 0) < 1 ? 'No tienes eso' : 'El cofre está lleno' }; f.mats[k] -= m; if (!f.mats[k]) delete f.mats[k]; ch.mats[k] = (ch.mats[k] | 0) + m; msg = 'Guardas ' + m + ' ' + k; }
+      else { const m = Math.min(n, ch.mats[k] | 0, MAT_CAP - (f.mats[k] | 0)); if (m < 1) return { err: (ch.mats[k] | 0) < 1 ? 'No hay de eso' : 'No puedes llevar más' }; ch.mats[k] -= m; if (!ch.mats[k]) delete ch.mats[k]; addMat(f, k, m); msg = 'Sacas ' + m + ' ' + k; }
+    } else if (o === 'depi') { const it = f.b.inv[i | 0]; if (!it) return { err: 'No válido' }; if (ch.items.length >= CHEST_ITEMS) return { err: 'El cofre está lleno' }; ch.items.push({ t: it.t, k: it.k, q: it.q }); f.b.inv.splice(i | 0, 1); msg = 'Guardas ' + C.label(it); }
+    else if (o === 'reti') { const it = ch.items[i | 0]; if (!it) return { err: 'No válido' }; if (f.b.inv.length >= C.MAXINV) return { err: 'Mochila llena' }; ch.items.splice(i | 0, 1); C.giveLoot(f.b, it); C.refresh(f); msg = 'Sacas ' + C.label(it); }
+    else if (o !== 'open') return { err: 'No válido' };
+    if (o !== 'open') { f.pdirty = true; w.dirty = true; } w.owners[f.key] = Date.now();
+    return { msg, mats: ch.mats, items: ch.items, tx, ty, tot: st(), cap: CHEST_MATS, icap: CHEST_ITEMS };
+  }
   function qAccept(w, f, id, day) {
     if (!inTown(f.x, f.y)) return '!El tablón está en el pueblo'; const d = questsFor(day).find(q => q.id === id); if (!d) return '!Esa misión ya no está';
     if (f.qd.includes(id)) return '!Ya la cumpliste hoy'; if (f.q.some(q => q.id === id)) return '!Ya la tienes'; if (f.q.length >= MAX_QUESTS) return '!Solo puedes llevar ' + MAX_QUESTS + ' misiones a la vez';
@@ -271,7 +333,7 @@
     f.q = f.q.filter(x => x !== q); f.qd = cleanQd(f.qd.concat([q.id])); C.refresh(f); f.pdirty = true; return '🏅 Misión cumplida: +' + q.g + ' de oro, experiencia' + extra;
   }
   function qDrop(f, id) { const n = f.q.length; f.q = f.q.filter(x => x.id !== id); f.pdirty = true; return n === f.q.length ? '!No tienes esa misión' : 'Misión abandonada'; }
-  function physics(s, act, dt) {
+  function physics(s, act, dt, w) {
     const k = Math.exp(-10 * dt), AR = s.AR;
     for (const f of act) { f.x += (f.vx + f.kx) * dt; f.y += (f.vy + f.ky) * dt; f.kx *= k; f.ky *= k; f.x = clamp(f.x, AR.x0 + f.r, AR.x1 - f.r); f.y = clamp(f.y, AR.y0 + f.r, AR.y1 - f.r); }
     for (let i = 0; i < act.length; i++) for (let j = i + 1; j < act.length; j++) {
@@ -280,7 +342,7 @@
       const d = Math.hypot(dx, dy) || .01, m = a.r + b.r - d;
       if (m > 0) { const px = dx / d * m * .5, py = dy / d * m * .5; a.x -= px; a.y -= py; b.x += px; b.y += py; }
     }
-    for (const f of act) if (f.kind === 'p' || f.kind === 'm') pushOut(f);
+    for (const f of act) if (f.kind === 'p' || f.kind === 'm') pushOut(f, { b: w.blocks, key: f.key || (f.kind === 'm' ? (w.keyOf && w.keyOf[f.own]) : '') }); else if (w.blocks.size && f.kind === 'e') pushOut(f, { b: w.blocks, key: '', nt: true });
     for (const f of act) if (f.team === 1 && f.kind === 'e') { const dx = f.x - CX, dy = f.y - CY, d = Math.hypot(dx, dy) || 1, lim = TOWN_R + f.r + 4; if (d < lim) { f.x = CX + dx / d * lim; f.y = CY + dy / d * lim; } } // las criaturas no entran al pueblo
   }
   function step(w, inps, dt) { // inps: pid → entrada. Devuelve la lista de personajes que murieron este paso (ya procesados)
@@ -295,7 +357,7 @@
       if (f.boss && f.kind === 'e') I.bossAi(s, f, dt);
       if (f.kind === 'p') I.playerCtl(s, f, (inps && inps[f.pid]) || {}, dt); else I.ai(s, f, dt);
     }
-    I.hazards(s, dt); I.projectiles(s, dt); physics(s, act.filter(f => !f.dead), dt);
+    I.hazards(s, dt); I.projectiles(s, dt); physics(s, act.filter(f => !f.dead), dt, w);
     for (const f of pls) { // recuperación: rápida en el pueblo, lenta fuera del combate
       if (f.dead) continue; if ((f.taken || 0) > f._tk) { f._tk = f.taken; f.hurtT = s.t; }
       const sv = f.sv; sv.h = Math.max(0, sv.h - 100 / HUNGER_S * dt); sv.s = Math.max(0, sv.s - 100 / THIRST_S * dt);
@@ -321,5 +383,5 @@
     return dead;
   }
   const players = w => w.s.F.filter(f => f.kind === 'p');
-  return { TOWN: { TS, TN, X0: TX0, Y0: TY0, g: TOWNG, B: BLD, K, DECO, TREES }, solidTile, blockedAt, pushOut, insideB, BASE_COST, BASE_R, BASE_SAFE, BASE_CAP, BASE_MAXLV, BASE_IDLE, baseUpCost, baseOf, baseOp, stashTotal, heroScore, LAIRS, LAIR_RESPAWN, MAX_QUESTS, questsFor, cleanQ, cleanQd, qAccept, qTurn, qDrop, MATS, NODE_T, EAT, RATION, DAY_LEN, NIGHT_AT, FIRE_R, MAX_FIRES, FORGE_Q, forgeCost, isNight, darkness, cleanMats, cleanSv, harvest, eat, ration, craft, WW, WH, CX, CY, TOWN_R, R1, R2, ZONES, TOMB_TTL, BAG_TTL, VIEW_R, ACTIVE_R, BOSS_SPOTS, zoneOf, inTown, isPvp, lvlAt, dist, create, serialize, join, removeP, step, lootTomb, die, gearOf, players, addBag, spawnNear };
+  return { PIECES, BK, build, chestOp, lineBlocked, blockSolid, MAX_OWN, MAX_WORLD, REACH, CHEST_MATS, CHEST_ITEMS, TOWN: { TS, TN, X0: TX0, Y0: TY0, g: TOWNG, B: BLD, K, DECO, TREES }, solidTile, blockedAt, pushOut, insideB, BASE_COST, BASE_R, BASE_SAFE, BASE_CAP, BASE_MAXLV, BASE_IDLE, baseUpCost, baseOf, baseOp, stashTotal, heroScore, LAIRS, LAIR_RESPAWN, MAX_QUESTS, questsFor, cleanQ, cleanQd, qAccept, qTurn, qDrop, MATS, NODE_T, EAT, RATION, DAY_LEN, NIGHT_AT, FIRE_R, MAX_FIRES, FORGE_Q, forgeCost, isNight, darkness, cleanMats, cleanSv, harvest, eat, ration, craft, WW, WH, CX, CY, TOWN_R, R1, R2, ZONES, TOMB_TTL, BAG_TTL, VIEW_R, ACTIVE_R, BOSS_SPOTS, zoneOf, inTown, isPvp, lvlAt, dist, create, serialize, join, removeP, step, lootTomb, die, gearOf, players, addBag, spawnNear };
 });

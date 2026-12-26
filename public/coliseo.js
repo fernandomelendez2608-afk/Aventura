@@ -1,5 +1,5 @@
-/* ADA_BUILD:3.12.0 */
-/* Aventura de almas — Coliseo en vivo (v3.12.0).
+/* ADA_BUILD:3.17.0 */
+/* Aventura de almas — Coliseo en vivo (v3.17.0).
    Motor de combate en tiempo real basado en «Hierro y Arena» (ataque con arco, esquiva con invulnerabilidad, guardia con parada,
    aguante, golpes por la espalda y a enemigos expuestos, tajo/perforante/contundente) con los datos de Aventura de almas:
    armas, equipo, clases, habilidades, niveles y criaturas.
