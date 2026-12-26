@@ -185,7 +185,7 @@ body.sheetopen #nav{display:none} /* con una hoja abierta no tapan los botones +
 .mdl .mh{display:flex;align-items:center;gap:8px;margin-bottom:8px;position:sticky;top:-12px;background:var(--panel);padding:6px 0;z-index:3}.mdl .mh b{font-size:17px;flex:1}
 .gcm{padding:6px 9px;margin:4px 0;border-radius:10px;background:#ffffff0d;word-break:break-word}.gcm.me{background:#e6b45a22}.gcm.inv{background:#3a5fa522;border:1px solid #4b8dff55}.gcm small{opacity:.55;margin-left:6px}
 .swd{width:30px;height:30px;border-radius:8px;border:2px solid #0006;padding:0}.swd.on{outline:3px solid #f4d24f}
-/* ---- menú principal en pixel art (v3.17.0): fuentes incrustadas para que funcionen también sin conexión */
+/* ---- menú principal en pixel art (v3.22.0): fuentes incrustadas para que funcionen también sin conexión */
 #home,#tabs,#home input,#home button,#home select{font-variant-ligatures:none;font-feature-settings:'liga' 0,'clig' 0;font-family:'ADA Pixel',system-ui,sans-serif;font-size:16px;line-height:1.3}
 #home h1{font:400 21px/1.5 'ADA Pixel Title',monospace;letter-spacing:0;text-shadow:3px 3px 0 #000;padding:0 4px}
 #home .sub{font-size:14px}
@@ -204,11 +204,20 @@ body.sheetopen #nav{display:none} /* con una hoja abierta no tapan los botones +
 #tabs button b{font:400 15px 'ADA Pixel Title',monospace}#tabs button small{font-size:12px;opacity:.85}
 #tabs button.on{background:var(--gold);color:#1b1608;box-shadow:inset 0 0 0 2px #ffe08a,0 3px 0 #000}
 #tabs button:active{transform:translateY(2px)}
-/* ---- letra pixel art en todo el juego (v3.17.0): solo texto del DOM, el canvas no cambia */
+/* ---- cuenta con nivel, ánimas y clasificatoria (v3.22.0) */
+.lvl{margin:2px 0 10px}.lvh{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.lvh b{color:var(--gold)}.lvh span{color:#9fd8ff}
+.lvb{height:14px;background:#0b0d14;border:3px solid #000;margin-top:6px;box-shadow:inset 0 0 0 2px #3a4468}.lvb i{display:block;height:100%;background:linear-gradient(#ffd56a,#e6b450 60%,#a8782a)}
+.lvs{font-size:12px;opacity:.8;margin-top:5px}
+.rk{border:3px solid #a8782a!important}.rk .rkm{font-size:15px;margin:2px 0 6px}.rk .rkm b{color:var(--gold)}.rk .rkt{font-size:13px;opacity:.85;margin:4px 0}
+#rwM .pn{text-align:center}#rwM .big{font-size:22px;color:var(--gold);margin:6px 0}.rwl{display:flex;justify-content:space-between;padding:6px 8px;background:#ffffff0d;margin:4px 0}.rwup{color:#9fd8ff;font-size:18px;margin:8px 0}
+.mdl .tabs{flex-wrap:wrap}.msr{display:flex;align-items:center;gap:10px;padding:6px 8px;background:#ffffff0d;margin:4px 0}.msr .g{flex:1;min-width:0}.msr.ok{opacity:.55}.stps{display:flex;gap:4px}.stp{flex:1;text-align:center;padding:4px 0;background:#212739;border:3px solid #000;font-size:12px}.stp b{display:block;font-size:10px;opacity:.6}.stp.on{border-color:var(--gold);color:var(--gold)}.tprow{display:flex;align-items:center;gap:8px;padding:6px 8px;background:#ffffff0d;margin:3px 0}.tprow.me{background:#e6b45033;border:2px solid var(--gold)}.tpr{width:42px;text-align:center;color:var(--gold)}.tpn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.tpl{color:#9fd8ff}.tpw{min-width:48px;text-align:right}.cos{display:inline-block;margin-left:6px;padding:0 6px;font-size:11px;border:2px solid #5a6488;color:#cbd0e6;vertical-align:middle}
+.shit{display:flex;align-items:center;gap:10px;padding:6px 8px;background:#ffffff0d;margin:5px 0}.shit .g{flex:1;min-width:0}.shsw{width:40px;height:40px;border:3px solid #000;display:flex;align-items:center;justify-content:center;flex:none}
+.skg{display:flex;flex-wrap:wrap;gap:6px}.skb{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 6px;background:#212739;border:3px solid #000;font-size:11px;color:inherit;cursor:pointer;min-width:70px}.skb.on{border-color:var(--gold)}
+/* ---- letra pixel art en todo el juego (v3.22.0): solo texto del DOM, el canvas no cambia */
 html,body,body *{font-family:'ADA Pixel',system-ui,sans-serif!important;font-variant-ligatures:none;font-feature-settings:'liga' 0,'clig' 0}
 h1,.ov h1,#home h1,#tabs button b,#tabs button.ar{font-family:'ADA Pixel Title',monospace!important;font-weight:400!important}
 h1,.ov h1{line-height:1.4;text-shadow:3px 3px 0 #000}
-.ov h1{font-size:20px!important}
+.ov h1,#lobby h1{font-size:20px!important}
 </style>
 </head>
 <body>
@@ -228,6 +237,7 @@ h1,.ov h1{line-height:1.4;text-shadow:3px 3px 0 #000}
     </div>
     </div>
     <div class="tabp" id="tp2">
+    <div class="card rk" id="hRank"><h3>🏆 Clasificatoria del día</h3><div id="hRankB" class="hint">Cargando…</div></div>
     <div class="card">
       <h3>Nueva partida</h3>
       <button class="btn gold block" id="hCreate">Crear partida</button>
@@ -269,6 +279,10 @@ h1,.ov h1{line-height:1.4;text-shadow:3px 3px 0 #000}
   h.addEventListener('touchend', e => { if (!x0 || /INPUT|SELECT|TEXTAREA/.test((e.target.tagName || ''))) return; const t = e.changedTouches[0], dx = t.clientX - x0[0], dy = t.clientY - x0[1]; x0 = null; if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 2) set(cur + (dx < 0 ? 1 : -1)); }, { passive: true });
 })();
 </script>
+<div class="mdl hidden" id="msM"><div class="pn"><div class="mh"><b>🎯 Misiones y premio diario</b><button class="btn sm" id="msX">✕</button></div><div id="msBody"><p class="hint">Cargando…</p></div></div></div>
+<div class="mdl hidden" id="tpM"><div class="pn"><div class="mh"><b>🏅 Los 100 mejores</b><button class="btn sm" id="tpX">✕</button></div><div id="tpBody"><p class="hint">Cargando…</p></div></div></div>
+<div class="mdl hidden" id="shM"><div class="pn"><div class="mh"><b>🛒 Tienda de ánimas</b><button class="btn sm" id="shX">✕</button></div><div id="shBody"></div></div></div>
+<div class="mdl hidden" id="rwM"><div class="pn"><div class="mh"><b>🏁 Fin de la partida</b><button class="btn sm" id="rwX">✕</button></div><div id="rwBody"></div></div></div>
 <div class="mdl hidden" id="pfM"><div class="pn"><div class="mh"><b>🎨 Crear protagonista</b><button class="btn sm" id="pfX">✕</button></div><div id="pfBody"></div></div></div>
 <div class="mdl hidden" id="gcM"><div class="pn" style="display:flex;flex-direction:column;height:84vh">
   <div class="mh"><b>💬 Chat global</b><span class="dim" id="gcOn" style="font-size:13px"></span><button class="btn sm" id="gcX">✕</button></div>
@@ -381,6 +395,9 @@ function mergeAccGames(list) {
 function accResume() { if (accSess && wsOpen && !acct) { send({ t: 'acc', a: 'resume', sess: accSess, games: saved.map(s => ({ code: s.code, token: s.token, name: s.name })) }); } }
 function onAcc(m) {
   accBusy = false;
+  if (m.ms) { MS = m.ms; if (m.user && acct) { Object.assign(acct, m.user); renderAcc(); } if (m.got) toast('+' + m.got.ani + ' ánimas' + (m.got.up ? ' · ¡nivel ' + m.got.up + '!' : '')); msRender(); return; }
+  if (m.shop && m.user && acct) { Object.assign(acct, m.user); renderAcc(); shopRender(); return; }
+  if ((m.a === 'buy' || m.a === 'equip' || m.a === 'claim' || m.a === 'swap') && m.err) { toast(m.err, true); renderAcc(); return; }
   if (m.a === 'resume' && m.fail) { accSess = ''; try { localStorage.removeItem('ada_sess'); } catch (e) {} renderAcc(); return; }
   if (m.a === 'sync' && m.ok) { mergeAccGames(m.games); return; }
   if (m.quiet) return;
@@ -394,15 +411,22 @@ function onAcc(m) {
     try { localStorage.setItem('ada_sess', accSess); } catch (e) {}
     if (!$('hName').value.trim()) $('hName').value = acct.name;
     mergeAccGames(m.games); renderAcc();
+    if (acct.pend && acct.pend.length && $('rwM').classList.contains('hidden')) rewardShow(acct.pend);
+    rkRender();
   }
 }
 const accIn = (id, ph, type, extra) => `<input id="${id}" type="${type || 'text'}" placeholder="${ph}" autocomplete="${type === 'password' ? (accMode === 'login' ? 'current-password' : 'new-password') : type === 'email' ? 'email' : 'off'}" ${extra || ''} style="margin-bottom:8px">`;
+function lvlBox() {
+  if (!acct || !acct.lvl) return '';
+  const max = acct.lvl >= 99, pc = max ? 100 : Math.min(100, Math.round(100 * acct.xp / Math.max(1, acct.next)));
+  return `<div class="lvl"><div class="lvh"><b>Nivel ${acct.lvl}${max ? ' · MÁX' : ''}</b><span>✨ ${acct.ani | 0} ánimas</span></div><div class="lvb"><i style="width:${pc}%"></i></div><div class="lvs">${max ? 'Nivel máximo alcanzado' : acct.xp + ' / ' + acct.next + ' de experiencia'} · ${acct.g | 0} partidas · ${acct.w | 0} victorias${acct.rk ? ' · ' + acct.rk + ' clasificatorias' : ''}</div></div>`;
+}
 function renderAcc() {
   const el = $('hAcc'); if (!el) return;
   const msg = accMsg ? `<p class="hint" style="color:var(--gold);margin:6px 0">${esc(accMsg)}</p>` : '', dis = accBusy ? ' disabled' : '';
   let h = '';
   if (acct) {
-    h = `<h3>👤 ${esc(acct.name)}</h3><p class="hint" style="margin-top:0">${esc(acct.email)} · tus partidas te siguen en cualquier dispositivo donde entres con esta cuenta.</p>${msg}<div class="row"><button class="btn sm" data-acc="logout"${dis}>Cerrar sesión</button><button class="btn sm" data-acc="del"${dis}>Eliminar cuenta</button></div>`;
+    h = `<h3>👤 ${esc(acct.name)}</h3>${lvlBox()}<p class="hint" style="margin-top:0">${esc(acct.email)} · tus partidas te siguen en cualquier dispositivo donde entres con esta cuenta.</p>${msg}<div class="row"><button class="btn sm gold" data-acc="shop">🛒 Tienda de ánimas</button><button class="btn sm" data-acc="top">🏅 Top 100</button><button class="btn sm gold" data-acc="ms">🎯 Misiones</button><button class="btn sm" data-acc="logout"${dis}>Cerrar sesión</button><button class="btn sm" data-acc="del"${dis}>Eliminar cuenta</button></div>`;
   } else if (accMode === 'out') {
     h = `<h3>👤 Cuenta</h3><p class="hint" style="margin-top:0">Opcional. Con una cuenta ves las mismas partidas desde tu celular, tablet o PC.</p>${msg}<div class="row"><button class="btn sm gold" data-acc="m-login">Entrar</button><button class="btn sm" data-acc="m-reg">Crear cuenta</button></div>`;
   } else if (accMode === 'login') {
@@ -431,10 +455,126 @@ $('hAcc').addEventListener('click', e => {
   else if (k === 'resend') accSend('resend', { email: accEmail, kind: 'verify' });
   else if (k === 'forgot') { accEmail = em; accSend('forgot', { email: em }); }
   else if (k === 'reset') accSend('reset', { email: accEmail, code: v('aCode'), pw: $('aPw').value, games });
+  else if (k === 'shop') shopOpen();
+  else if (k === 'top') topOpen();
+  else if (k === 'ms') msOpen();
   else if (k === 'logout') accSend('logout', { sess: accSess });
   else if (k === 'del') { const pw = prompt('Para eliminar tu cuenta escribe tu contraseña.\nTus partidas siguen en este dispositivo.'); if (pw) accSend('del', { pw }); }
 });
 
+/* ---------- misiones y premio diario (v3.22.0) ---------- */
+let MS = null;
+function msOpen() { if (!acct) return; $('msM').classList.remove('hidden'); $('msBody').innerHTML = '<p class="hint">Cargando…</p>'; send({ t: 'acc', a: 'ms' }); }
+const leftTxt = ms => { const m = Math.max(0, Math.round((ms - Date.now()) / 60000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60); return d ? d + ' d ' + h + ' h' : h + ' h ' + (m % 60) + ' min'; };
+function msRender() {
+  if (!MS || $('msM').classList.contains('hidden')) return;
+  const row = (x, dly) => `<div class="msr ${x.claimed ? 'ok' : ''}"><div class="g"><b>${esc(x.t)}</b><div class="lvb"><i style="width:${Math.round(100 * x.v / x.n)}%"></i></div><div class="lvs">${x.v} / ${x.n}</div></div>${x.claimed ? '<span class="dim">✓</span>' : x.done ? `<button class="btn sm gold" data-claim="${x.id}">+${x.r} ✨</button>` : `<span class="dim">${x.r} ✨</span>${dly && MS.swap && !MS.swap.used ? `<button class="btn sm" data-swap="${x.id}" title="Cambiar por otra misión (una vez al día)">🔄 ${MS.swap.cost}</button>` : ''}`}</div>`;
+  const rowD = x => row(x, true);
+  const bonus = (b, id, lab) => `<div class="msr ${b.claimed ? 'ok' : ''}"><div class="g"><b>${lab}</b></div>${b.claimed ? '<span class="dim">✓</span>' : b.ok ? `<button class="btn sm gold" data-claim="${id}">+${b.r} ✨</button>` : `<span class="dim">${b.r} ✨</span>`}</div>`;
+  const cyc = MS.streak ? ((MS.streak - 1) % 7) + 1 : 0, dots = MS.steps.map((v, i) => { const done = i < cyc; return `<span class="stp ${done ? 'on' : ''}"><b>${i + 1}</b>${v}</span>`; }).join('');
+  $('msBody').innerHTML = `<div class="sec">📅 Premio por conectarte a una partida</div><div class="stps">${dots}</div><p class="hint" style="margin-top:6px">${MS.today ? `✓ Hoy ya cobraste (racha de ${MS.streak} día${MS.streak === 1 ? '' : 's'}). Mañana: +${MS.next} ✨` : `Entra hoy a cualquier partida y cobras automáticamente ${MS.streak ? '+' + MS.next + ' ✨ (racha de ' + MS.streak + ')' : '+' + MS.steps[0] + ' ✨'}. Si faltas un día, la racha vuelve a empezar.`}</p>
+    <div class="sec">Misiones de hoy <span class="dim">· se renuevan en ${leftTxt(MS.dEnd)}</span></div>${MS.daily.map(rowD).join('')}${bonus(MS.dBonus, 'bonus_d', 'Premio por completar las 3 de hoy')}
+    <div class="sec">Misiones de la semana <span class="dim">· se renuevan en ${leftTxt(MS.wEnd)}</span></div>${MS.weekly.map(row).join('')}${bonus(MS.wBonus, 'bonus_w', 'Premio por completar las 3 de la semana')}
+    <p class="hint">Las misiones avanzan solas mientras juegas partidas con tu cuenta (no cuentan las partidas sin conexión).</p>`;
+}
+$('msX').onclick = () => $('msM').classList.add('hidden');
+$('msM').addEventListener('click', e => { if (e.target === $('msM')) return $('msM').classList.add('hidden'); const b = e.target.closest('[data-claim]'); if (b) send({ t: 'acc', a: 'claim', id: b.dataset.claim }); });
+$('msM').addEventListener('click', e => { const b = e.target.closest('[data-swap]'); if (b) send({ t: 'acc', a: 'swap', id: b.dataset.swap }); });
+/* ---------- Top 100 (v3.22.0) ---------- */
+async function topOpen() {
+  $('tpM').classList.remove('hidden'); $('tpBody').innerHTML = '<p class="hint">Cargando…</p>';
+  try {
+    const r = await (await fetch('/api/top?me=' + encodeURIComponent((acct && acct.tid) || ''), { cache: 'no-store' })).json();
+    const medal = n => n === 1 ? '🥇' : n === 2 ? '🥈' : n === 3 ? '🥉' : n;
+    let h = `<p class="hint" style="margin-top:0">Se ordena por nivel de cuenta y, si empatan, por experiencia y victorias. ${r.total ? r.total + ' jugadores con partidas.' : ''}</p>`;
+    if (r.me) h += `<div class="tprow me"><span class="tpr">#${r.me.r}</span><span class="tpn"><b>Tú</b> · ${esc(r.me.n)}</span><span class="tpl">Nv ${r.me.lvl}</span><span class="tpw">🏆${r.me.w}</span></div>`;
+    else if (acct) h += '<p class="hint">Todavía no apareces: termina una partida (de 10 turnos o más, o la clasificatoria) para entrar al ranking.</p>';
+    h += r.top.length ? r.top.map(e => `<div class="tprow ${e.me ? 'me' : ''}"><span class="tpr">${medal(e.r)}</span><span class="tpn">${esc(e.n)}${cosTag(e)}</span><span class="tpl">Nv ${e.lvl}</span><span class="tpw">🏆${e.w}</span></div>`).join('') : '<p class="hint">Aún no hay nadie en el ranking. ¡Sé el primero!</p>';
+    $('tpBody').innerHTML = h;
+  } catch (e) { $('tpBody').innerHTML = '<p class="hint">No se pudo cargar el ranking (¿sin conexión?).</p>'; }
+}
+$('tpX').onclick = () => $('tpM').classList.add('hidden');
+$('tpM').addEventListener('click', e => { if (e.target === $('tpM')) $('tpM').classList.add('hidden'); });
+/* ---------- tienda de ánimas (v3.22.0) ---------- */
+let shTab = 'aura';
+const SHOP_TABS = [['aura', '✨ Auras'], ['cape', '🧣 Capas'], ['frame', '🖼️ Marcos'], ['title', '🏷️ Títulos']];
+const titleOf = id => { const t = id && SH.SHOP_ALL[id]; return t ? t.n : ''; };
+function cosTag(p) {
+  if (!p || (!p.ti && !p.fr)) return '';
+  const fr = p.fr && SH.SHOP_ALL[p.fr], ti = titleOf(p.ti);
+  return `<span class="cos"${fr ? ` style="border-color:${fr.c};color:${fr.c}"` : ''}>${ti ? esc(ti) : fr ? '◆' : ''}</span>`;
+}
+function shopOpen() { if (!acct) return; $('shM').classList.remove('hidden'); shopRender(); }
+function shopRender() {
+  if ($('shM').classList.contains('hidden') || !acct) return;
+  const own = acct.own || [], eq = acct.eq || {};
+  let h = `<div class="lvh"><b>✨ ${acct.ani | 0} ánimas</b><span>Nivel ${acct.lvl}</span></div><div class="tabs" style="margin:8px 0">${SHOP_TABS.map(t => `<button class="tab ${shTab === t[0] ? 'on' : ''}" data-shtab="${t[0]}">${t[1]}</button>`).join('')}</div>`;
+  h += shTab === 'aura' || shTab === 'cape' ? '<p class="hint" style="margin-top:0">Se compran aquí y se ponen a cada unidad desde su ficha (botón «Aspecto»). Se ven en el mapa, en el retrato y en tu héroe del Duelo.</p>' : shTab === 'frame' ? '<p class="hint" style="margin-top:0">El marco colorea tu título junto a tu nombre en las salas y partidas.</p>' : '<p class="hint" style="margin-top:0">El título aparece junto a tu nombre en salas y partidas.</p>';
+  h += SH.SHOP[shTab].map(it => {
+    const has = own.includes(it.id), on = eq[shTab] === it.id, lock = it.lv && acct.lvl < it.lv;
+    const pv = shTab === 'aura' ? ptHtml({ seed: 11, au: it.id, sx: 'M' }, 40, '#3a3550') : shTab === 'cape' ? ptHtml({ seed: 11, cp: it.id, sx: 'M' }, 40, '#3a3550') : `<span class="shsw" style="background:${it.c || '#2c3350'}">${shTab === 'title' ? '🏷️' : ''}</span>`;
+    let bt;
+    if (has && (shTab === 'frame' || shTab === 'title')) bt = on ? `<button class="btn sm" data-sheq="${shTab}:">Quitar</button>` : `<button class="btn sm gold" data-sheq="${shTab}:${it.id}">Equipar</button>`;
+    else if (has) bt = '<span class="dim">Tuyo ✓</span>';
+    else if (lock) bt = `<span class="dim">🔒 Nivel ${it.lv}</span>`;
+    else bt = `<button class="btn sm ${acct.ani >= it.p ? 'gold' : ''}" data-shbuy="${it.id}">${it.p} ✨</button>`;
+    return `<div class="shit">${pv}<div class="g"><b>${esc(it.n)}</b>${on ? ' <span class="tag">puesto</span>' : ''}</div>${bt}</div>`;
+  }).join('');
+  $('shBody').innerHTML = h;
+}
+$('shX').onclick = () => $('shM').classList.add('hidden');
+$('shM').addEventListener('click', e => {
+  if (e.target === $('shM')) return $('shM').classList.add('hidden');
+  const t = e.target.closest('[data-shtab]'); if (t) { shTab = t.dataset.shtab; return shopRender(); }
+  const b = e.target.closest('[data-shbuy]'); if (b) return void send({ t: 'acc', a: 'buy', id: b.dataset.shbuy });
+  const q = e.target.closest('[data-sheq]'); if (q) { const [slot, id] = q.dataset.sheq.split(':'); send({ t: 'acc', a: 'equip', slot, id: id || null }); }
+});
+function perksSheet() { // beneficios con ánimas (v3.22.0)
+  const P = S.perks; if (!P) return hd('✨ Beneficios') + '<p class="hint">Inicia sesión con tu cuenta para usar beneficios.</p>';
+  const pf = (sheet.pf = sheet.pf || {}), ani = (acct && acct.ani) || 0;
+  const units = S.mine.filter(u => !u.sm && !u.cart && !u.bld && !u.sg && !u.gr && u.lv < 15), cities = S.cities.filter(c => c.o === S.you), graves = S.graves || [];
+  const sel = (key, list, lab) => { const v = pf[key] !== undefined && list.some(x => String(x.id) === String(pf[key])) ? pf[key] : (list[0] ? list[0].id : ''); pf[key] = v; return `<select data-pf="${key}">${list.map(x => `<option value="${x.id}" ${String(x.id) === String(v) ? 'selected' : ''}>${esc(lab(x))}</option>`).join('')}</select>`; };
+  const pick = k => k === 'xp' ? (units.length ? sel('pku', units, u => `${u.name} (nv ${u.lv})`) : '<span class="dim">Sin unidades elegibles</span>')
+    : k === 'rev' ? (graves.length ? sel('pkg', graves, g => `${g.name} (nv ${g.lv})`) + ' en ' + sel('pkc', cities, c => c.name) : '<span class="dim">No tienes caídos</span>')
+    : (cities.length ? sel('pkc', cities, c => c.name) : '<span class="dim">Sin ciudades</span>');
+  const rows = P.list.map(x => `<div class="line" style="display:block"><div><b>${x.e} ${esc(x.n)}</b> <span class="dim">· ${esc(x.d)}</span></div><div class="row" style="margin-top:6px;align-items:center;gap:6px">${x.used ? '<span class="dim">Ya usado en esta partida</span>' : pick(x.k) + `<button class="btn sm gold" data-perk="${x.k}" ${P.off || P.n >= P.max || ani < x.p ? 'disabled' : ''}>Usar · ${x.p} ✨</button>`}</div></div>`).join('');
+  return hd('✨ Beneficios') + `<p class="hint" style="margin-top:0">Tienes <b>${ani}</b> ✨ ánimas. Se pagan al usarlos: máximo <b>${P.max}</b> por partida (${P.n} usados), uno de cada tipo, y cada uso encarece el siguiente un 50 %.</p>` + (P.off ? `<p class="hint err">${esc(P.off)}.</p>` : '') + rows;
+}
+function skinSheet() {
+  const u = S.mine.find(x => x.id === selId); if (!u || !acct) return hd('Aspecto') + '<p class="hint">Inicia sesión para usar tus aspectos.</p>';
+  const own = acct.own || [], cs = u.cs || {};
+  const row = (k, lab) => `<div class="sec">${lab}</div><div class="skg"><button class="skb ${!cs[k === 'aura' ? 'a' : 'c'] ? 'on' : ''}" data-skin="${k === 'aura' ? 'au' : 'cp'}:">Ninguna</button>${SH.SHOP[k].filter(i => own.includes(i.id)).map(i => `<button class="skb ${cs[k === 'aura' ? 'a' : 'c'] === i.id ? 'on' : ''}" data-skin="${k === 'aura' ? 'au' : 'cp'}:${i.id}">${ptHtml(k === 'aura' ? { seed: 11, au: i.id, sx: 'M' } : { seed: 11, cp: i.id, sx: 'M' }, 40, '#3a3550')}<span>${esc(i.n)}</span></button>`).join('')}</div>`;
+  const none = !own.some(id => SH.SHOP_ALL[id] && ['aura', 'cape'].includes(SH.SHOP_ALL[id].k));
+  return hd('✨ Aspecto de ' + esc(u.name)) + (none ? '<p class="hint">Todavía no tienes auras ni capas. Compra alguna en 🛒 Tienda de ánimas (menú → Perfil).</p>' : '') + row('aura', 'Aura') + row('cape', 'Capa') + '<div class="row" style="margin-top:10px"><button class="btn sm" data-ui="unit">← Volver a la unidad</button></div>';
+}
+$('sheet').addEventListener('click', e => { const b = e.target.closest('[data-perk]'); if (!b || b.disabled) return; const pf = sheet.pf || {}; b.disabled = true; send({ t: 'perk', k: b.dataset.perk, u: +pf.pku || 0, c: +pf.pkc || 0, g: +pf.pkg || 0 }); });
+$('sheet').addEventListener('click', e => { const b = e.target.closest('[data-skin]'); if (!b || !selId) return; const [k, id] = b.dataset.skin.split(':'); send({ t: 'skin', id: selId, [k]: id || null }); });
+/* ---------- clasificatoria y recompensas (v3.22.0) ---------- */
+let RK = null;
+function fmtHour(ms) { try { return new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
+function rkRender() {
+  const el = $('hRankB'); if (!el) return;
+  if (!RK) { el.textContent = 'Cargando…'; return; }
+  const open = RK.rooms.find(r => r.status === 'lobby'), live = RK.rooms.find(r => r.status === 'playing');
+  let h = `<div class="rkm">${RK.e || ''} <b>${esc(RK.n || RK.mode)}</b> · turnos de ${RK.turnHours} h${RK.score ? ' · gana el primero en 600 puntos' : ''}</div><div class="rkt">${esc((RK.d || '').replace(/\s*Turnos de [^.]*\.|\s*turnos de [^,.]*(?=[,.])/g, '').replace(/\s+/g, ' '))}</div>`;
+  if (!acct) h += '<p class="hint">Inicia sesión en la pestaña 1 (Perfil) para jugarla y ganar nivel y ánimas.</p>';
+  else if (open) h += `<p class="hint">Sala abierta: <b>${open.n}/${open.max}</b> jugadores · arranca a las ${fmtHour(open.startAt)} o cuando se llene (los huecos se llenan con bots).</p><button class="btn gold block" data-rk="${open.code}">Unirme a la clasificatoria</button>`;
+  else if (live) h += `<p class="hint">La partida de hoy ya empezó (turno ${live.turn}). Puedes entrar ocupando el lugar de un bot.</p><button class="btn gold block" data-rk="${live.code}">Entrar ocupando un bot</button>`;
+  else h += '<p class="hint">Preparando la sala de hoy…</p>';
+  h += '<p class="hint">Experiencia ×2 y más ánimas por terminar la clasificatoria. Cambia de modo cada día.</p>';
+  el.innerHTML = h;
+}
+async function rkLoad() { try { const r = await fetch('/api/ranked', { cache: 'no-store' }); RK = await r.json(); rkRender(); } catch (e) { /* sin conexión */ } }
+$('hRank').addEventListener('click', e => { const b = e.target.closest('[data-rk]'); if (!b) return; const n = $('hName').value.trim() || (acct && acct.name) || ''; if (!n) return ($('hErr').textContent = 'Escribe tu nombre'); $('hCode').value = b.dataset.rk; $('hName').value = n; $('hJoin').click(); });
+setInterval(() => { if (!$('home').classList.contains('hidden')) rkLoad(); }, 45000); rkLoad();
+const RW_MODE = id => { const p = SH.PRESETS.find(x => x.id === id); return p ? p.e + ' ' + p.n : id; };
+function rewardShow(list) {
+  if (!list || !list.length) return;
+  $('rwBody').innerHTML = list.map(r => r.type === 'login' ? `<div class="big">📅 ¡Premio diario!</div><div class="hint">Racha de ${r.streak} día${r.streak === 1 ? '' : 's'} conectándote</div><div class="rwl"><span>Ánimas</span><b>+${r.ani} ✨</b></div><div class="hint">Vuelve mañana para mantener la racha. Mira tus misiones en el menú → Perfil → 🎯 Misiones.</div>` : `<div class="big">${r.win ? '🏆 ¡Victoria!' : 'Puesto ' + r.pos + ' de ' + r.of}</div><div class="hint">${esc(RW_MODE(r.mode))}${r.rk ? ' · clasificatoria ×2' : ''} · ${r.score} puntos</div><div class="rwl"><span>Experiencia</span><b>+${r.xp}</b></div><div class="rwl"><span>Ánimas</span><b>+${r.ani} ✨</b></div>${r.up ? `<div class="rwup">⬆️ ¡Subiste al nivel ${r.up[1]}!</div>` : ''}`).join('<hr>');
+  $('rwM').classList.remove('hidden');
+}
+function rewardClose() { $('rwM').classList.add('hidden'); if (wsOpen) send({ t: 'acc', a: 'ack' }); if (acct) acct.pend = []; }
+$('rwX').onclick = rewardClose; $('rwM').addEventListener('click', e => { if (e.target === $('rwM')) rewardClose(); });
 /* ---------- red ---------- */
 function connect() {
   ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
@@ -475,6 +615,7 @@ function sendSeen() { if (S && S.status === 'playing' && !document.hidden && (ws
 setInterval(() => { if (!document.hidden && S && S.status === 'playing') { lastSeenTurn = -1; sendSeen(); } }, 5 * 60 * 1000);
 
 function onMsg(m) {
+  if (m.t === 'reward') { if (acct) { acct.xp = acct.xp; } rewardShow([m.r]); send({ t: 'acc', a: 'resume', sess: accSess, games: [] }); return; }
   if (m.t === 'joined') {
     cur = { code: m.code, token: m.token, pid: m.pid, name: m.name, local: !!m.local };
     saved = saved.filter(s => s.code !== m.code); saved.unshift({ code: m.code, token: m.token, name: m.name, local: !!m.local || undefined }); saved = saved.slice(0, 20); persist(); try { localStorage.setItem('ada_last', m.code); } catch (e) {}
@@ -583,8 +724,8 @@ $('lNatSel').onchange = () => send({ t: 'lobby', a: 'nat', id: $('lNatSel').valu
 function renderLobby() {
   const host = S.you === S.hostId; renderNat();
   $('lCode').textContent = S.code; $('lCount').textContent = S.players.length; $('lMaxP').textContent = S.maxPlayers || (S.cfg.mode === 'civ' ? 41 : S.cfg.mode === 'mundo' ? 24 : 10);
-  { const loc = !!S.cfg.local; for (const el of [$('lCode'), $('lCopy').parentNode, $('lTurn'), $('lTurn').previousElementSibling, $('lIdle'), $('lIdle').previousElementSibling]) el.classList.toggle('hidden', loc); document.querySelector('#lobby .sub').textContent = loc ? '📴 Partida sin conexión: tú contra bots, guardada en este celular' : 'Comparte este código con tus amigos'; }
-  $('lPlayers').innerHTML = S.players.map(p => `<div class="it"><span class="sw" style="background:${p.color}"></span><b>${esc(p.name)}</b>${p.id === S.hostId ? '<span class="tag">anfitrión</span>' : ''}${botTag(p)}${p.id === S.you ? '<span class="tag">tú</span>' : ''}<span style="flex:1"></span>${host && p.id !== S.hostId ? `<button class="btn sm red fix" data-ui="rm:${p.id}">Quitar</button>` : ''}</div>`).join('');
+  { const loc = !!S.cfg.local; for (const el of [$('lCode'), $('lCopy').parentNode, $('lTurn'), $('lTurn').previousElementSibling, $('lIdle'), $('lIdle').previousElementSibling]) el.classList.toggle('hidden', loc); document.querySelector('#lobby .sub').textContent = loc ? '📴 Partida sin conexión: tú contra bots, guardada en este celular' : S.rk ? '🏆 Clasificatoria: empieza a las ' + fmtHour(S.rk.startAt) + ' o cuando se llene; los huecos se llenan con bots' : 'Comparte este código con tus amigos'; }
+  $('lPlayers').innerHTML = S.players.map(p => `<div class="it"><span class="sw" style="background:${p.color}"></span><b>${esc(p.name)}</b>${cosTag(p)}${p.id === S.hostId ? '<span class="tag">anfitrión</span>' : ''}${botTag(p)}${p.id === S.you ? '<span class="tag">tú</span>' : ''}<span style="flex:1"></span>${host && p.id !== S.hostId ? `<button class="btn sm red fix" data-ui="rm:${p.id}">Quitar</button>` : ''}</div>`).join('');
   $('lAdd').classList.toggle('hidden', !host || S.cfg.mode === 'mundo'); $('lAddCiv').classList.toggle('hidden', !host || S.cfg.mode !== 'civ'); if (host) renderPresets(); $('lCfg').classList.toggle('hidden', !host); $('lWait').classList.toggle('hidden', host);
   if (host) { $('lTurn').value = String(S.cfg.turnHours); if ($('lTurn').value !== String(S.cfg.turnHours)) $('lTurn').value = '4'; $('lMax').value = String(S.cfg.maxTurns); $('lIdle').value = String(S.cfg.idleTurns === undefined ? 2 : S.cfg.idleTurns); $('lLevel').value = S.cfg.botLevel || 'normal'; for (const k in SH.WORLD_OPTS) $('w_' + k).value = String(S.cfg[k] !== undefined ? S.cfg[k] : SH.WORLD_OPTS[k].def); } applyOptFilter();
 }
@@ -827,6 +968,7 @@ const bar = (cls, a, b) => `<div class="bar ${cls}"><i style="width:${pct(a, b)}
 function moreItems() { // entradas del panel «Más»: se leen de los botones ocultos para no duplicar su lógica
   const out = [{ id: 'players', e: '🏆', t: 'Jugadores', b: window._offers || 0, ui: 'players' }];
   if (S && S.status === 'playing' && S.mine.some(u => !u.sm && !u.cart && !u.bld && !u.sg && !u.gr && !u.bs)) { const n = S.mine.filter(u => u.au).length; out.push({ id: 'auto', e: '🤖', t: 'Automatizar', b: n, ui: 'auto' }); }
+  if (S && S.perks) out.push({ id: 'perks', e: '✨', t: 'Beneficios', b: S.perks.off ? 0 : S.perks.max - S.perks.n, ui: 'perks' });
   for (const id of ['nCiv', 'nStory', 'nWorld', 'nHist', 'nSum', 'nSnd', 'nHelp', 'nMan', 'nChat']) {
     const b = $(id); if (!b || b.classList.contains('hidden')) continue;
     const sm = b.querySelector('small'); const t = { nCiv: 'Investigar', nStory: S.ct ? 'Ciudadela' : S.col ? 'Coliseo' : 'Historia', nWorld: 'Mundo', nHist: 'Historial', nSum: 'Resumen', nSnd: sndOn ? 'Sonido: sí' : 'Sonido: no', nHelp: 'Cómo se juega', nMan: 'Manual y avisos', nChat: 'Chat' }[id];
@@ -1183,6 +1325,8 @@ function renderSheet() {
     case 'units': html += hd('Tus unidades') + S.mine.map(m => `<div class="line" data-ui="pick:${m.id}"><div class="g"><b>${esc(m.name)}</b> <span class="dim">niv. ${m.lv}</span> ${clsTag(m)} ${m.pts || classAvail(m) ? '<span class="pips">⭐' + (m.pts || '') + '</span>' : ''}${m.ord ? ' ' + ORD_E[m.ord.t] : ''}${(m.mp > 0 || m.at > 0) && !m.ord ? ' <span class="ok">●</span>' : ''}${bar('hp', m.hp, m.e.maxHp)}</div><span class="dim">${m.hp}/${m.e.maxHp}</span></div>`).join('') || '<p class="dim">No tienes unidades.</p>'; break;
     case 'recap': html += recapSheet(); break;
     case 'design': html += designSheet(); break;
+    case 'skin': html += skinSheet(); break;
+    case 'perks': html += perksSheet(); break;
     case 'story': html += storySheet(); break;
     case 'summary': html += summarySheet(); break;
     case 'cities': html += hd('Tus ciudades') + (S.cities.filter(c => c.o === S.you).map(c => `<div class="line" data-ui="city:${c.id}"><div class="g"><b>${esc(c.name)}</b> ${bldHtml(c.b)}<div>${matsHtml(c.st.m)}</div></div><span class="dim">${c.st.it.length} 🎒</span></div>`).join('') || '<p class="dim">No controlas ciudades.</p>'); break;
@@ -1251,6 +1395,7 @@ function unitSheet(u) {
     h += `<div style="display:flex;justify-content:space-between"><span>❤️ Salud</span><span>${u.hp}/${e.maxHp}</span></div>${bar('hp', u.hp, e.maxHp)}`;
     if (u.gr) h += garInfoHtml(u); else h += `<div style="display:flex;justify-content:space-between;margin-top:8px"><span>✨ Experiencia</span><span>${u.xp}/${u.xpn}</span></div>${bar('xp', u.xp, u.xpn)}`;
     if (pt0) h += '</div></div>';
+    if (pt0 && acct && !S.cfg.local && S.cfg.mode !== 'civ') h += '<div class="row" style="margin-top:8px"><button class="btn sm" data-ui="skin">✨ Aspecto (aura y capa)</button></div>';
     if (S.ct && !u.sm && !u.bld && !u.sg && !u.gr && !u.cart) h += `<div class="row" style="flex-wrap:wrap;gap:4px;margin-top:8px"><span class="dim">Escuadra:</span><button class="btn sm ${!u.sq ? 'gold' : ''}" data-sq='${jattr({ d: 'unit', u: u.id, id: 0 })}'>Ninguna</button>${S.ct.sq.map(q => `<button class="btn sm ${u.sq === q.id ? 'gold' : ''}" data-sq='${jattr({ d: 'unit', u: u.id, id: q.id })}'>${esc(q.n)}</button>`).join('')}</div>`;
     if (S.ct && u.sq && !u.sm && !u.bld && !u.sg && !u.gr && !u.cart) { const role = u.fm || (u.e.range >= 2 || u.e.heal ? 'b' : 'f'); h += `<div class="row" style="flex-wrap:wrap;gap:4px;margin-top:6px"><span class="dim">Formación${u.fm ? '' : ' (auto: ' + ({ f: 'frente', b: 'retaguardia' })[role] + ')'}:</span>${[['a', 'Auto'], ['f', 'Frente'], ['c', 'Centro'], ['b', 'Atrás']].map(([v, t]) => `<button class="btn sm ${(u.fm || 'a') === v ? 'gold' : ''}" data-sq='${jattr({ d: 'fm', u: u.id, v })}'>${t}</button>`).join('')}</div>${u.rtr ? '<p class="hint">🩹 Se está retirando a curarse; volverá a su puesto al recuperarse.</p>' : ''}`; }
     h += `<div class="grid" style="margin-top:10px">
@@ -1807,7 +1952,7 @@ function storySheet() {
 }
 function playersSheet() {
   const list = S.players.slice().sort((a, b) => b.score - a.score);
-  let h = hd('Jugadores') + list.map(p => `<div class="line"><span class="sw" style="background:${p.color}"></span><div class="g"><b>${p.gt ? '[' + esc(p.gt) + '] ' : ''}${esc(p.name)}</b>${p.pr ? `<span class="tag">🛡️ novato ${p.pr}</span>` : ''}${p.team !== null && p.team !== undefined ? `<span class="tag">${SH.TEAM_E[p.team]} Equipo ${p.team + 1}</span>` : ''}${S.king === p.id ? '<span class="tag">👑 Rey Demonio</span>' : ''}${botTag(p)}${p.auto ? '<span class="tag">🤖 ausente</span>' : ''}${p.id === S.you ? '<span class="tag">tú</span>' : ''}${p.hero ? `<div class="hint" style="margin:0">${p.hero.emb} ${esc(p.hero.n)} · nivel ${p.hero.lv}${p.hero.w ? ' · ☠️ vuelve en ' + p.hero.w + ' turnos' : ''}</div>` : ''}<div class="hint" style="margin:0">${p.alive ? `${p.units} ${p.units === 1 ? 'unidad' : 'unidades'} · ${p.cities} ${p.cities === 1 ? 'ciudad' : 'ciudades'} · ${p.kills} criaturas · ${p.pk} jugadores` : '☠️ eliminado'}</div></div><div style="text-align:right"><b>${p.score}</b><div class="hint" style="margin:0">${p.alive && !p.bot && !p.auto ? (p.ready ? '✅ listo' : '⏳') : ''}${S.you === S.hostId && p.auto && S.status === 'playing' ? `<button class="btn sm red" style="margin-top:4px" data-ui="release:${p.id}">Liberar plaza</button>` : ''}</div></div></div>`).join('');
+  let h = hd('Jugadores') + list.map(p => `<div class="line"><span class="sw" style="background:${p.color}"></span><div class="g"><b>${p.gt ? '[' + esc(p.gt) + '] ' : ''}${esc(p.name)}</b>${cosTag(p)}${p.pr ? `<span class="tag">🛡️ novato ${p.pr}</span>` : ''}${p.team !== null && p.team !== undefined ? `<span class="tag">${SH.TEAM_E[p.team]} Equipo ${p.team + 1}</span>` : ''}${S.king === p.id ? '<span class="tag">👑 Rey Demonio</span>' : ''}${botTag(p)}${p.auto ? '<span class="tag">🤖 ausente</span>' : ''}${p.id === S.you ? '<span class="tag">tú</span>' : ''}${p.hero ? `<div class="hint" style="margin:0">${p.hero.emb} ${esc(p.hero.n)} · nivel ${p.hero.lv}${p.hero.w ? ' · ☠️ vuelve en ' + p.hero.w + ' turnos' : ''}</div>` : ''}<div class="hint" style="margin:0">${p.alive ? `${p.units} ${p.units === 1 ? 'unidad' : 'unidades'} · ${p.cities} ${p.cities === 1 ? 'ciudad' : 'ciudades'} · ${p.kills} criaturas · ${p.pk} jugadores` : '☠️ eliminado'}</div></div><div style="text-align:right"><b>${p.score}</b><div class="hint" style="margin:0">${p.alive && !p.bot && !p.auto ? (p.ready ? '✅ listo' : '⏳') : ''}${S.you === S.hostId && p.auto && S.status === 'playing' ? `<button class="btn sm red" style="margin-top:4px" data-ui="release:${p.id}">Liberar plaza</button>` : ''}</div></div></div>`).join('');
   h += victoryHtml();
   h += diplomacyHtml();
   h += `<p class="hint">Puntos: nivel de unidades ×5, ciudades ×30, criaturas ×2, jefes ×50, jugadores abatidos ×20.</p>`;
@@ -2107,11 +2252,14 @@ $('sheet').addEventListener('click', e => {
   if (k === 'close') closeSheet();
   else if (k === 'players') openSheet('players');
   else if (k === 'auto') openSheet('auto');
+  else if (k === 'perks') openSheet('perks');
   else if (k === 'mo') { const bt = $(v); if (!bt) return; if (v === 'nSnd') { bt.click(); renderSheet(); } else { closeSheet(); bt.click(); } }
   else if (k === 'empire') { const nm = prompt('Nombre del imperio (3-24 letras):', ''); if (nm === null || !nm.trim()) return; act({ a: 'guild', d: 'empire', n: nm.trim() }); }
   else if (k === 'mispost') { const pf = sheet.pf; if (!pf) return; act({ a: 'mis', op: 'post', c: +pf.c, ty: pf.t, n: +pf.n, to: +pf.to, mats: { [pf.k]: +pf.q } }); }
   else if (k === 'gotocart') { closeSheet(); centerOn(+b.dataset.x, +b.dataset.y); }
   else if (k === 'design') { const u = S.mine.find(x => x.id === +v); if (!u) return; HD = JSON.parse(JSON.stringify(u.hd || Object.assign(ptTraits(u.pt || SH.ptSeed(u.id * 7 + 3), u.sx), { sx: u.sx === 'F' ? 'F' : 'M' }))); openSheet('design', { du: u.id }); }
+  else if (k === 'skin') openSheet('skin');
+  else if (k === 'unit') openSheet('unit');
   else if (k === 'rename') { const u = S.mine.find(x => x.id === selId); if (!u) return; const nm = prompt('Nuevo nombre para esta unidad (máx. 16 letras):', u.name); if (nm !== null && nm.trim()) send({ t: 'cmd', a: 'rename', u: u.id, name: nm }); }
   else if (k === 'gcreate') { const n = prompt('Nombre del gremio (3-16 letras):', ''); if (n === null || !n.trim()) return; const t = prompt('Etiqueta (2-4 letras o números):', n.trim().slice(0, 3).toUpperCase()); if (t === null || !t.trim()) return; act({ a: 'guild', d: 'create', n, t }); }
   else if (k === 'gleave') { if (confirm('¿Dejar el gremio? Se acaba la alianza con sus miembros.')) act({ a: 'guild', d: 'leave' }); }
@@ -2889,7 +3037,7 @@ $('nChat').onclick = () => { openSheet('chat'); chatMark(); chatBadge(); };
 $('sheet').addEventListener('keydown', e => { if (e.target && e.target.id === 'chIn' && e.key === 'Enter') { e.preventDefault(); chatSend(); } });
 $('nSnd').textContent = sndOn ? '🔊' : '🔇';
 $('nSnd').onclick = () => { sndOn = !sndOn; try { localStorage.setItem('ada_snd', sndOn ? '1' : '0'); } catch (e) {} $('nSnd').textContent = sndOn ? '🔊' : '🔇'; if (sndOn) sfx('turn'); toast(sndOn ? 'Sonido activado' : 'Sonido desactivado'); };
-const CLIENT_VER = '3.17.0'; // ADA_BUILD:3.17.0 (debe coincidir con package.json; lo comprueba npm test)
+const CLIENT_VER = '3.22.0'; // ADA_BUILD:3.22.0 (debe coincidir con package.json; lo comprueba npm test)
 async function adaPurge() { // tira la copia guardada de la app y recarga con lo último del servidor
   try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
   location.replace('/?r=' + Date.now());
@@ -4154,7 +4302,7 @@ function unitDyn(col, ah, ac) { // colores del equipo del jugador y de su casco/
 // dibuja cualquier unidad (soldado con su arma, invocación, bestia, carreta o constructor) con su sprite
 function unitPortrait(m, own) { // imagen del retrato (cacheada en la unidad); null mientras carga
   if (m._pi === undefined) {
-    const o = own ? ptUnit(m) : { seed: m.pt || SH.ptSeed(m.id * 7 + 3), sx: m.sx, vp: m.vp, hr: m.hr, cls: m.cls, hd: m.hd || undefined, ah: m.ah, ac: m.ac, hm: m.hm, bt: m.bt, sh: m.sh, gl: m.gl, w: m.wk || null, wt: m.wt };
+    const o = own ? ptUnit(m) : { seed: m.pt || SH.ptSeed(m.id * 7 + 3), sx: m.sx, vp: m.vp, hr: m.hr, cls: m.cls, hd: m.hd || undefined, ah: m.ah, ac: m.ac, hm: m.hm, bt: m.bt, sh: m.sh, gl: m.gl, w: m.wk || null, wt: m.wt, au: m.cs && m.cs.a, cp: m.cs && m.cs.c };
     try { const im = new Image(); im.onload = () => { dirty = true; }; im.src = ptDraw(o); m._pi = im; } catch (e) { m._pi = null; }
   }
   return m._pi && m._pi.complete && m._pi.naturalWidth ? m._pi : null;
@@ -4233,7 +4381,7 @@ function ptWeapon(k) {
   if (k === 'maza') return 'mace';
   return 'sword';
 }
-const ptKey = o => [o.seed, o.ah | 0, o.ac | 0, o.hm | 0, o.sh | 0, o.gl | 0, o.bt | 0, o.w || '', o.wt | 0, o.vp ? 1 : 0, o.hr ? 1 : 0, o.cls || '', o.hurt ? 1 : 0, o.rar | 0, o.sx || 'M', o.hd ? JSON.stringify(o.hd) : ''].join('|');
+const ptKey = o => [o.seed, o.ah | 0, o.ac | 0, o.hm | 0, o.sh | 0, o.gl | 0, o.bt | 0, o.w || '', o.wt | 0, o.vp ? 1 : 0, o.hr ? 1 : 0, o.cls || '', o.hurt ? 1 : 0, o.rar | 0, o.sx || 'M', o.hd ? JSON.stringify(o.hd) : '', o.au || '', o.cp || ''].join('|');
 function ptRawOf(o) { ptDraw(o); return ptCache.get(ptKey(o) + '|raw') || null; } // retrato 32×48 sin ampliar
 function ptDraw(o) {
   const key = ptKey(o);
@@ -4247,8 +4395,8 @@ function ptDraw(o) {
   const px = (a, b, w, h, c) => { x.fillStyle = c; x.fillRect(a, b, w, h); };
   const F = o.sx === 'F', bw = F ? [8, 8, 10][build] : [10, 12, 12][build], x0 = 16 - bw / 2, lean = [0, -1, 1, 0][pose], hx = 10 + lean, ap = pose === 3 ? 1 : 0;
   const tier = (t, d) => { const c = SPR_TIER[t]; return c ? c[d] : null; };
-  const capeC = o.vp ? '#5a1020' : capeB;
-  if (o.hr || o.rar >= 3 || o.vp) { px(x0 - 2, 21, bw + 4, 19, capeC); px(x0 - 3, 30, bw + 6, 10, capeC); px(x0 - 2, 22, 1, 17, sprShade(capeC, .7)); px(x0 + bw + 1, 22, 1, 17, sprShade(capeC, .7)); }
+  const cpCos = o.cp && SH.SHOP_ALL[o.cp], capeC = cpCos ? cpCos.c : o.vp ? '#5a1020' : capeB;
+  if (o.hr || o.rar >= 3 || o.vp || cpCos) { px(x0 - 2, 21, bw + 4, 19, capeC); px(x0 - 3, 30, bw + 6, 10, capeC); px(x0 - 2, 22, 1, 17, sprShade(capeC, .7)); px(x0 + bw + 1, 22, 1, 17, sprShade(capeC, .7)); }
   if (style === 2) px(hx - 2, 9, 16, 17, hairC); else if (style === 4) px(hx + 11, 11, 4, 11, hairC); else if (style === 7) px(hx - 2, 9, 16, 10, hairC);
   // piernas y botas
   const bootC = tier(o.bt, 0) || '#6b4423', bootD = tier(o.bt, 1) || '#43270f';
@@ -4328,6 +4476,13 @@ function ptDraw(o) {
   const id = x.getImageData(0, 0, 32, 48), d = id.data, out = new Uint8ClampedArray(d), A = (i, j) => i < 0 || j < 0 || i > 31 || j > 47 ? 0 : d[(j * 32 + i) * 4 + 3];
   for (let j = 0; j < 48; j++) for (let i = 0; i < 32; i++) if (!A(i, j) && (A(i - 1, j) || A(i + 1, j) || A(i, j - 1) || A(i, j + 1))) { const k = (j * 32 + i) * 4; out[k] = 27; out[k + 1] = 21; out[k + 2] = 34; out[k + 3] = 255; }
   x.putImageData(new ImageData(out, 32, 48), 0, 0);
+  const auCos = o.au && SH.SHOP_ALL[o.au];
+  if (auCos) { // aura cosmética: suelo luminoso y destellos alrededor del cuerpo
+    x.globalCompositeOperation = 'destination-over'; x.fillStyle = auCos.c;
+    x.globalAlpha = .28; x.fillRect(6, 42, 20, 5); x.fillRect(3, 14, 26, 28); x.globalAlpha = .45; x.fillRect(9, 44, 14, 3); x.fillRect(5, 18, 22, 22);
+    x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1;
+    for (const [a, b] of [[3, 12], [28, 16], [2, 30], [29, 34], [6, 6], [25, 8], [4, 44], [27, 44]]) { x.fillRect(a, b, 1, 3); x.fillRect(a - 1, b + 1, 3, 1); }
+  }
   const S6 = 6, big = document.createElement('canvas'); big.width = 32 * S6; big.height = 48 * S6; const bx = big.getContext('2d'); bx.imageSmoothingEnabled = false; bx.drawImage(cv, 0, 0, 32 * S6, 48 * S6);
   const url = big.toDataURL(); if (ptCache.size > 200) ptCache.clear(); ptCache.set(key, url); ptCache.set(key + '|raw', cv.toDataURL()); return url;
 }
@@ -4336,7 +4491,7 @@ let heroLookKey = '';
 function saveHeroLook() {
   if (!S || !S.mine) return;
   const u = S.mine.find(x => x.hr) || (S.cfg && S.cfg.mode === 'uno' ? S.mine.find(x => !x.sm && !x.bs) : null); if (!u) return;
-  const o = ptUnit(u), k = [u.id, u.name, u.sx, u.hd ? JSON.stringify(u.hd) : '', o.ah, o.ac, o.hm, o.sh, o.gl, o.bt, o.w, o.wt, o.cls, u.hr].join('|'); if (k === heroLookKey) return;
+  const o = ptUnit(u), k = [u.id, u.name, u.sx, u.hd ? JSON.stringify(u.hd) : '', o.ah, o.ac, o.hm, o.sh, o.gl, o.bt, o.w, o.wt, o.cls, u.hr, o.au, o.cp].join('|'); if (k === heroLookKey) return;
   const raw = ptRawOf(o); if (!raw) return; heroLookKey = k; try { localStorage.setItem('ada-hero-look', JSON.stringify({ name: u.name, img: raw, v: 1 })); } catch (e) {}
   heroLookKey = k; try { localStorage.setItem('ada-hero-look', JSON.stringify({ name: u.name, img: raw, v: 1 })); } catch (e) {}
 }
@@ -4346,7 +4501,7 @@ function ptHtml(o, w, bg) { // retrato con fondo; bg = color del fondo (por rare
 }
 function ptUnit(u) {
   const q = u.eq || {}, it = s => (q[s] ? (q[s].t || 1) : 0);
-  return { seed: u.pt || SH.ptSeed(u.id * 7 + 3), ah: it('casco'), ac: it('pechera'), hm: it('hombreras'), sh: it('escudo'), gl: it('guantes'), bt: it('botas'), w: q.arma ? q.arma.k : null, wt: q.arma ? q.arma.t : 0, sx: u.sx, vp: u.vp, hr: u.hr, cls: u.cls, hurt: u.e && u.hp < u.e.maxHp * .35 };
+  return { seed: u.pt || SH.ptSeed(u.id * 7 + 3), ah: it('casco'), ac: it('pechera'), hm: it('hombreras'), sh: it('escudo'), gl: it('guantes'), bt: it('botas'), w: q.arma ? q.arma.k : null, wt: q.arma ? q.arma.t : 0, sx: u.sx, vp: u.vp, hr: u.hr, cls: u.cls, hurt: u.e && u.hp < u.e.maxHp * .35, au: u.cs && u.cs.a, cp: u.cs && u.cs.c };
 }
 
 /* ---------- avisos (notificaciones push) ---------- */

@@ -10,6 +10,7 @@ const S = require('./shared.js');
 const Push = require('./push.js');
 const { makeStores } = require('./store.js');
 const { Accounts, Mailer } = require('./accounts.js');
+const PG = require('./progress.js');
 
 const PORT = process.env.PORT || 3000;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
@@ -33,6 +34,8 @@ let remoteLoaded = !remote;
 let vapid = null;
 const accStore = remote || local;
 const accounts = new Accounts({ get: k => accStore.getMeta(k), set: (k, v) => accStore.setMeta(k, v) }, new Mailer(process.env), console);
+const TOP = new PG.Top({ get: k => accStore.getMeta(k), set: (k, val) => accStore.setMeta(k, val) }, S, console);
+TOP.load().catch(() => {}); accounts.onSave = d => TOP.update(d); setInterval(() => TOP.flush(), 20000).unref(); setInterval(() => PG.flush(accounts), 30000).unref();
 const accOf = new Map(); // conexión -> { d, sess }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -72,6 +75,7 @@ function adopt(list, source) {
     const cur = games.get(g.code);
     if (cur && (cur.rev || 0) >= (g.rev || 0)) continue;
     if (g.status === 'playing' && g.endsAt < Date.now()) g.endsAt = Date.now() + Math.max(g.cfg.turnHours * 3600000, 600000); // sin turnos "de golpe" tras un reinicio
+    if (g.status === 'over' && g.settled === undefined) g.settled = true; // partidas ya terminadas antes de las recompensas
     if (g.cfg.idleTurns === undefined) g.cfg.idleTurns = 2;
     for (const p of g.players) { if (!p.push) p.push = []; if (p.act === undefined) { p.act = true; p.idle = 0; p.auto = false; } }
     if (source === 'local' && remote) g._d = true; // subir a la nube lo que solo existía en disco
@@ -113,8 +117,17 @@ function playerOf(g, token) { return token ? g.players.find(p => p.token === tok
 /* ---------- enlace Coliseo ↔ mundo vivo (v3.7.0): ver worldlink.js ---------- */
 const { worldsOf, worldRep, worldFame } = require('./worldlink.js').make({ games, playerOf, E, broadcast: g => broadcast(g) });
 function bind(c, g, p) { conns.set(c, { code: g.code, pid: p.id, tok: p.token }); }
+function dailyHook(c, d, g) { // premio por conectarte hoy a una partida + conteo de la clasificatoria para las misiones
+  try {
+    const rw = PG.login(d, Date.now()); if (g && g.ranked) PG.rankedJoin(d, g.code);
+    if (rw) send(c, { t: 'reward', r: rw });
+  } catch (e) { console.error('Premio diario', e.message); }
+}
 function joined(c, g, p, token) {
-  const a = accOf.get(c); if (a) accounts.link(a.d, g.code, token, p.name).then(() => worldFame(a.d)).catch(() => {});
+  const a = accOf.get(c); if (a && !p.acc) { p.acc = a.d.key; touchGame(g); }
+  if (a) dailyHook(c, a.d, g);
+  if (a) { const eq = PG.pg(a.d).eq || {}; p.cos = { ti: eq.title || null, fr: eq.frame || null }; }
+  if (a) accounts.link(a.d, g.code, token, p.name).then(() => worldFame(a.d)).catch(() => {});
   send(c, { t: 'joined', code: g.code, token, pid: p.id, name: p.name, vapid: vapid ? vapid.pub : null });
 }
 function pushState(c) {
@@ -271,13 +284,32 @@ async function onAccount(c, m, ip) {
     else if (a === 'forgot') { await accounts.forgot(ip, m.email); return reply({ ok: true }); }
     else if (a === 'logout') { const x = accOf.get(c); if (x) await accounts.logout(x.d, m.sess); accOf.delete(c); return reply({ ok: true }); }
     else if (a === 'del') { const x = accOf.get(c); if (!x) return reply({ err: 'Inicia sesión primero' }); await accounts.remove(x.d, m.pw); accOf.delete(c); return reply({ ok: true }); }
+    else if (a === 'buy' || a === 'equip') {
+      const x = accOf.get(c); if (!x) return reply({ err: 'Inicia sesión primero' });
+      if (a === 'buy') PG.buy(x.d, S, String(m.id || '')); else PG.equip(x.d, S, String(m.slot || ''), m.id === null ? null : String(m.id || ''));
+      await accounts.save(x.d);
+      const ci2 = conns.get(c), g2 = ci2 && games.get(ci2.code), pl = g2 && g2.players[ci2.pid]; // mostrar el cambio de título/marco en la partida actual
+      if (pl && pl.acc === x.d.key) { const eq = PG.pg(x.d).eq || {}; pl.cos = { ti: eq.title || null, fr: eq.frame || null }; touchGame(g2); broadcast(g2); }
+      return reply({ ok: true, quiet: true, shop: true, user: accounts.view(x.d) });
+    }
+    else if (a === 'swap') {
+      const x = accOf.get(c); if (!x) return reply({ err: 'Inicia sesión primero' });
+      PG.swapMission(x.d, String(m.id || '')); await accounts.save(x.d);
+      return reply({ ok: true, quiet: true, ms: PG.missions(x.d), user: accounts.view(x.d) });
+    }
+    else if (a === 'ms' || a === 'claim') {
+      const x = accOf.get(c); if (!x) return reply({ err: 'Inicia sesión primero' });
+      let got = null; if (a === 'claim') { got = PG.claim(x.d, String(m.id || '')); await accounts.save(x.d); }
+      return reply({ ok: true, quiet: true, ms: PG.missions(x.d), got, user: accounts.view(x.d) });
+    }
+    else if (a === 'ack') { const x = accOf.get(c); if (x) { PG.pg(x.d).pend = []; await accounts.save(x.d); } return reply({ ok: true, quiet: true }); }
     else if (a === 'unlink') { const x = accOf.get(c); if (x) await accounts.unlink(x.d, m.code); return reply({ ok: true, quiet: true }); }
     else if (a === 'sync') { const x = accOf.get(c); if (!x) return reply({ fail: true }); return reply({ ok: true, games: await accGames(x.d, m.games) }); }
     else return;
     if (r.need) return reply({ need: r.need, email: r.email });
     accOf.set(c, { d: r.d });
     const ci = conns.get(c), g = ci && games.get(ci.code); // si ya está en una partida, se liga a la cuenta
-    if (g && g.players[ci.pid] && g.players[ci.pid].token === ci.tok) accounts.link(r.d, g.code, ci.tok, g.players[ci.pid].name).catch(() => {});
+    if (g && g.players[ci.pid] && g.players[ci.pid].token === ci.tok) { if (!g.players[ci.pid].acc) { g.players[ci.pid].acc = r.d.key; touchGame(g); } dailyHook(c, r.d, g); accounts.link(r.d, g.code, ci.tok, g.players[ci.pid].name).catch(() => {}); }
     reply({ ok: true, user: r.user, sess: r.sess, mail: accounts.mail.enabled, games: await accGames(r.d, m.games) });
   } catch (e) { reply({ err: e.message || 'Error' }); }
 }
@@ -311,6 +343,7 @@ function onMessage(c, text, ip) {
       const name = String(m.name || '').trim().slice(0, 14);
       if (!name) return send(c, { t: 'err', m: 'Escribe tu nombre' });
       if (g.status === 'over') return send(c, { t: 'err', m: 'Esa partida ya terminó' });
+      if (g.ranked && !accOf.get(c)) return send(c, { t: 'err', m: 'Para jugar la clasificatoria inicia sesión con tu cuenta (menú → Perfil)' });
       const token = newToken();
       if (g.status === 'lobby') {
         const p = E.addPlayer(g, name, false, token);
@@ -430,6 +463,27 @@ function onMessage(c, text, ip) {
       touchGame(g, true);
       return broadcast(g);
     }
+    if (m.t === 'skin') { // aspecto (aura y capa) de una unidad: solo con cosméticos que tu cuenta tiene
+      const x = accOf.get(c), u = g.units.find(q => q.id === (m.id | 0));
+      if (!x || !me || me.acc !== x.d.key) return send(c, { t: 'err', m: 'Inicia sesión con tu cuenta para usar tus aspectos' });
+      if (!u || u.o !== pid) return send(c, { t: 'err', m: 'Esa unidad no es tuya' });
+      const own = PG.pg(x.d).own || [], ok = (id, k) => id === null || id === '' || id === undefined || (S.SHOP_ALL[id] && S.SHOP_ALL[id].k === k && own.includes(id));
+      const au = m.au === undefined ? (u.cs && u.cs.a) || null : m.au, cp = m.cp === undefined ? (u.cs && u.cs.c) || null : m.cp;
+      if (!ok(au, 'aura') || !ok(cp, 'cape')) return send(c, { t: 'err', m: 'Todavía no tienes ese aspecto' });
+      if (au || cp) u.cs = { a: au || undefined, c: cp || undefined }; else delete u.cs;
+      touchGame(g); return pushState(c);
+    }
+    if (m.t === 'perk') { // beneficio con ánimas (v3.22.0): se paga al usarlo
+      const x = accOf.get(c);
+      if (!x || !me || me.acc !== x.d.key) return send(c, { t: 'err', m: 'Inicia sesión con tu cuenta para usar beneficios' });
+      const k = String(m.k || ''), pr = E.PERK[k] && k !== 'max' ? E.perkPrice(me, k) : 0, a = PG.pg(x.d);
+      if (pr && a.ani < pr) return send(c, { t: 'err', m: 'Te faltan ' + (pr - a.ani) + ' ánimas' });
+      const r = E.perkDo(g, me, k, m);
+      if (r.err) return send(c, { t: 'err', m: r.err });
+      a.ani -= r.price; accounts.save(x.d).catch(() => {});
+      touchGame(g); send(c, { t: 'msg', m: '✨ ' + r.msg + ` (−${r.price} ánimas)` }); send(c, { t: 'acc', a: 'buy', ok: true, quiet: true, shop: true, user: accounts.view(x.d) });
+      return pushState(c);
+    }
     if (m.t === 'chat') { // mensajes entre jugadores
       const err = E.chat(g, pid, m.text, !!m.al);
       if (err) return send(c, { t: 'err', m: err });
@@ -497,6 +551,15 @@ const server = http.createServer(async (req, res) => {
     const files = {}; for (const f of ['index.html', 'duelo.html', 'duelo.js', 'coliseo.html', 'coliseo.js', 'tierras.html', 'tierras.js']) { try { const m = /ADA_BUILD:(\d+\.\d+\.\d+)/.exec(fs.readFileSync(path.join(PUB, f), 'utf8')); files[f] = m ? m[1] : null; } catch (e) { files[f] = null; } }
     res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(JSON.stringify({ version: require('./package.json').version, files }));
   }
+  if (p === '/api/top') {
+    const me = (new URL(req.url, 'http://x').searchParams.get('me') || '').slice(0, 20);
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    return res.end(JSON.stringify(TOP.list(me)));
+  }
+  if (p === '/api/ranked') {
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    return res.end(JSON.stringify(PG.info({ games, E, S })));
+  }
   if (p === '/api/backup' || p === '/api/restore') {
     if (!ADMIN_KEY || url.searchParams.get('key') !== ADMIN_KEY) { res.writeHead(403); return res.end('Clave de administrador inválida o no configurada (variable ADMIN_KEY)'); }
     if (p === '/api/backup') {
@@ -533,6 +596,11 @@ WS.attach(server, (c, req) => {
   c.on('close', () => { conns.delete(c); accOf.delete(c); DL.close(c); CO.close(c); TR.close(c); GC.close(c); });
 });
 
+/* ---------- clasificatoria diaria y recompensas de cuenta (v3.18.0) ---------- */
+const RK_CTX = {
+  games, E, S, accounts, log: console, newCode, touchGame, dropGame,
+  notify(g, p, rw) { for (const [c, ci] of conns) if (ci.code === g.code && ci.tok === p.token && c.open) send(c, { t: 'reward', r: rw }); },
+};
 /* ---------- reloj de turnos, guardado y "mantener despierto" ---------- */
 let lastRetry = 0;
 setInterval(() => {
@@ -541,6 +609,11 @@ setInterval(() => {
     if (g.status === 'playing' && now >= g.endsAt) { try { advance(g); } catch (e) { console.error('Error avanzando turno', g.code, e); g.endsAt = now + 60000; } }
   }
   try { remindAll(); } catch (e) { console.error('Error en recordatorios', e); }
+  if (remoteLoaded) {
+    try { for (const g of games.values()) if (g.status === 'playing') PG.sample(g, E, k => accounts.cache.get(k), k => { accounts.load(k).catch(() => {}); }); } catch (e) { console.error('Misiones', e.message); }
+    try { PG.ensureRanked(RK_CTX); } catch (e) { console.error('Clasificatoria', e.message); }
+    for (const g of games.values()) if (g.status === 'over' && !g.settled) { touchGame(g); PG.settle(g, RK_CTX).catch(e => console.error('Recompensas', e.message)); }
+  }
   saveDirtyGames().catch(() => {});
   for (const [code, g] of [...games]) { // limpiar partidas terminadas o abandonadas hace mucho
     const idle = now - (g.status === 'lobby' ? g.created : g.endsAt);

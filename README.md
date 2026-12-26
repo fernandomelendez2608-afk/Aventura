@@ -46,6 +46,42 @@ Modo nuevo, más sencillo, tipo Civilization con las reglas de este mundo. Se el
 - **Bots**: investigan solos, reclutan lo mejor que pueden pagar, fundan ciudades y construyen.
 - Archivos: `shared.js` (`S.CIV`), `engine.js`, `public/index.html`; no hay archivos nuevos en la raíz. Prueba: `test/features68.js`.
 
+## v3.22.0 — Beneficios con ánimas y cambio de misión
+
+- Menú **Más → ✨ Beneficios** (solo con cuenta, durante la partida): poción de experiencia (+1 nivel a una unidad, hasta el nivel 15), reclutar un monstruo al azar de nivel 1, paquete de materiales (20 cuero, 20 hueso, 10 hierro) y resurrección gratis de un caído.
+- Reglas: se pagan con ánimas al usarlos; máximo 3 por partida y 1 de cada tipo; cada uso encarece el siguiente un 50 %. No valen en la clasificatoria ni en mundo abierto, Civilización, reto de una unidad, laberinto y coliseo.
+- Misiones diarias: botón 🔄 para cambiar una por otra (15 ánimas, una vez al día; la nueva empieza de cero).
+- Archivos que cambian: `engine.js`, `server.js`, `progress.js`, `public/index.html`.
+
+## v3.21.0 — Premio diario y misiones
+
+- **📅 Premio diario:** la primera vez que cada día (hora de Ecuador) entras a una partida con tu cuenta, cobras ánimas automáticamente: 10, 15, 20, 25, 30, 40 y 60 en los días seguidos, y el ciclo se repite. Si faltas un día, la racha vuelve a empezar.
+- **🎯 Misiones** (menú → Perfil → «Misiones»): 3 diarias y 3 semanales (las semanas empiezan el lunes), iguales para todos y distintas cada día. Se completan solas mientras juegas: enemigos eliminados, jefes derrotados, puntos sumados, partidas terminadas o ganadas y clasificatorias. Se reclaman con un botón y dan ánimas y algo de experiencia; completar las 3 del día da +30 ánimas extra y las 3 de la semana +100.
+- No cuentan las partidas sin conexión ni el mundo abierto.
+
+## v3.20.0 — Top 100 de jugadores
+
+- **🏅 Top 100** (menú → Perfil, con sesión iniciada): los 100 mejores jugadores del servidor, ordenados por nivel de cuenta y, si empatan, por experiencia y victorias. Muestra nombre, título y marco, nivel y victorias; tu fila sale resaltada y, si estás fuera del top, ves tu puesto.
+- Solo aparecen quienes ya terminaron partidas con cuenta. No se muestran correos ni datos privados.
+- El ranking se guarda aparte (`top`) y se actualiza solo cada vez que se guarda una cuenta. Las cuentas que ya existían entran en cuanto terminen su próxima partida.
+
+## v3.19.0 — Tienda de Ánimas
+
+- **🛒 Tienda de ánimas** (menú → Perfil, con sesión iniciada): 4 categorías de cosméticos que no dan ventaja en el juego.
+  - **Auras** (6) y **capas** (7): se compran en la tienda y se ponen a *cualquier unidad* desde su ficha (botón «✨ Aspecto»). Se ven en el mapa, en el retrato y en el héroe del Duelo.
+  - **Marcos** (6) y **títulos** (7): aparecen junto a tu nombre en las salas y en la lista de jugadores. El primero que compres se equipa solo; después se cambian desde la tienda.
+  - Algunos piden nivel de cuenta (marcos de plata/oro/alma, auras de alma, capa dorada, títulos altos).
+- El servidor valida todo: precio, nivel, que no se repita y que el aspecto de una unidad sea tuyo.
+- Pendiente (a propósito): pequeños beneficios de partida con ánimas, porque pueden desequilibrar.
+
+## v3.18.0 — Nivel de cuenta, Ánimas y clasificatoria diaria
+
+- **Nivel de cuenta (1–99):** toda cuenta empieza en nivel 1. Subes al terminar partidas: la experiencia sale de los **puntos** que sumaste y de tu **posición** (ganar ×1,5; 2.º ×1,25; 3.º ×1,1). Llegar al 99 pide ~43 700 de experiencia. Solo cuentan las partidas con cuenta iniciada y de al menos 10 turnos (3 en la clasificatoria); fuera de la clasificatoria hay un tope de 600 de experiencia al día para evitar abusos.
+- **Moneda «Ánimas» ✨:** se ganan al terminar partidas (más si ganas) y al subir de nivel. En la próxima versión se podrán gastar en aspectos para cualquier unidad, marcos y títulos del perfil y aspectos del héroe.
+- **Clasificatoria diaria:** el servidor abre cada día (hora de Ecuador) una sala del modo del día, rotando los 12 modos por turnos (sin Mundo abierto ni los de tiempo real). Turnos de 6 horas, sin límite de turnos; en Clásica, Rápida, Épica y Reto gana el primero en llegar a 600 puntos. Arranca a las 21:00 o cuando se llena (los huecos se llenan con bots hasta 6 jugadores); si se llena se abre otra sala del mismo modo, y si ya empezó se puede entrar ocupando un bot. Da el **doble** de experiencia y más ánimas. Hace falta tener sesión iniciada.
+- **Menú:** pestaña 1 muestra tu nivel, experiencia y ánimas; pestaña 2 tiene la tarjeta «🏆 Clasificatoria del día». Al terminar una partida aparece un resumen con lo ganado.
+- Archivo nuevo en la raíz: `progress.js` (hay que subirlo a GitHub junto al resto).
+
 ## v3.17.0 — Icono definitivo
 
 - Nuevo icono en pixel art: el alma blanca con una espada detrás, sobre fondo oscuro con marco dorado. Nombre definitivo: «Aventura de almas».

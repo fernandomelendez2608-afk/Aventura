@@ -54,11 +54,11 @@ class Accounts {
     if (this.cache.size > 500) this.cache.delete(this.cache.keys().next().value);
     return d;
   }
-  async save(d) { this.cache.set(d.key, d); await this.io.set('acc-' + d.key, JSON.stringify(d)); }
+  async save(d) { this.cache.set(d.key, d); await this.io.set('acc-' + d.key, JSON.stringify(d)); if (this.onSave) { try { this.onSave(d); } catch (e) { /* el ranking nunca debe romper un guardado */ } } }
   hashPw(pw, salt) { return crypto.scryptSync(pw, Buffer.from(salt, 'hex'), 32).toString('hex'); }
   pwOk(d, pw) { const a = Buffer.from(this.hashPw(pw, d.pw.s), 'hex'), b = Buffer.from(d.pw.h, 'hex'); return a.length === b.length && crypto.timingSafeEqual(a, b); }
   setPw(d, pw) { const s = crypto.randomBytes(16).toString('hex'); d.pw = { s, h: this.hashPw(pw, s) }; }
-  view(d) { return { email: d.email, name: d.name, verified: !!d.verified }; }
+  view(d) { const P = require('./progress.js'); return Object.assign({ email: d.email, name: d.name, verified: !!d.verified, tid: P.tid(d.key) }, P.brief(d)); }
   newSession(d) {
     const raw = crypto.randomBytes(24).toString('hex'), now = Date.now();
     d.sess = (d.sess || []).filter(s => now - s.t < SESS_DAYS * 86400000);

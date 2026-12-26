@@ -2891,14 +2891,71 @@ function dropTomb(g, u) { // al caer ante una criatura, la unidad deja su equipo
   g.sites.push({ id: g.nid++, x: u.x, y: u.y, k: 'tumba', o: u.o, nm: u.name, loot, exp: g.turn + 30, dg: u.dg || undefined }); touch(g);
 }
 function reviveCost(gr, c) { return holyCost(c, { alma: 2 + Math.ceil(gr.lv / 4), hueso: 6 }); }
-function doRevive(g, p, c, gid) {
+function doRevive(g, p, c, gid, free) {
   const gr = (g.graves || []).find(x => x.id === gid && x.o === p.id); if (!gr) return 'Esa unidad no está entre los caídos';
   if (g.units.filter(u => u.o === p.id && !isAux(u)).length + (g.rv || []).filter(r => r.o === p.id).length >= maxUnitsOf(g)) return `Máximo ${MAX_UNITS} unidades`;
-  const cost = reviveCost(gr, c); if (!canAfford(c.st.m, cost)) return 'Faltan materiales en el almacén: ' + fmtMats(cost);
-  spend(c.st.m, cost); g.graves.splice(g.graves.indexOf(gr), 1);
+  const cost = reviveCost(gr, c); if (!free && !canAfford(c.st.m, cost)) return 'Faltan materiales en el almacén: ' + fmtMats(cost);
+  if (!free) spend(c.st.m, cost); g.graves.splice(g.graves.indexOf(gr), 1);
   g.rv = g.rv || []; g.rv.push({ o: p.id, name: gr.name, bs: null, emb: null, lv: gr.lv, pts: gr.pts, sk: Object.assign({}, gr.sk), cls: gr.cls || null, sub: gr.sub || null, bn: gr.bn || null, gen: gr.gen || 0, kl: gr.kl || 0, sx: gr.sx, keep: null, due: g.turn + 2, city: c.id });
   touch(g);
   return gr;
+}
+/* ---------- beneficios con ánimas (v3.22.0) ---------- */
+// Se pagan con las ánimas de la cuenta al usarlos. Máx. 3 por partida y 1 de cada tipo; el precio sube un 50 % por cada uso. No valen en la clasificatoria.
+const PERK = {
+  xp:  { n: 'Poción de experiencia', e: '🧪', p: 60,  d: 'Una unidad sube un nivel (hasta el nivel 15)', cap: 15 },
+  mon: { n: 'Reclutar un monstruo', e: '🐺', p: 120, d: 'Una bestia al azar de nivel 1 en una ciudad tuya' },
+  mat: { n: 'Paquete de materiales', e: '📦', p: 50,  d: '20 cuero, 20 hueso y 10 hierro en el almacén de una ciudad', m: { cuero: 20, hueso: 20, hierro: 10 } },
+  rev: { n: 'Resurrección gratis', e: '🪦', p: 80,  d: 'Devuelve a una unidad caída sin gastar materiales' },
+  max: 3,
+};
+const PERK_NO = ['mundo', 'civ', 'uno', 'laberinto', 'coliseo'];
+function perkBlock(g) {
+  if (g.ranked) return 'No se pueden usar en la clasificatoria';
+  if (PERK_NO.includes(g.cfg.mode)) return 'Este modo no admite beneficios';
+  if (g.status !== 'playing') return 'Solo durante la partida';
+  return null;
+}
+function perkPrice(p, k) { return Math.round(PERK[k].p * (1 + 0.5 * ((p.perks && p.perks.n) || 0))); }
+function perkInfo(g, p) {
+  const t = (p.perks && p.perks.t) || {}, n = (p.perks && p.perks.n) || 0;
+  return { off: perkBlock(g), n, max: PERK.max, list: Object.keys(PERK).filter(k => k !== 'max').map(k => ({ k, n: PERK[k].n, e: PERK[k].e, d: PERK[k].d, p: perkPrice(p, k), used: !!t[k] })) };
+}
+function perkDo(g, p, k, m) { // devuelve { err } o { ok, msg, price } (el servidor cobra las ánimas)
+  const blk = perkBlock(g); if (blk) return { err: blk };
+  if (!PERK[k] || k === 'max') return { err: 'Ese beneficio no existe' };
+  const pk = p.perks = p.perks || { n: 0, t: {} };
+  if (pk.t[k]) return { err: 'Ya usaste ese beneficio en esta partida' };
+  if (pk.n >= PERK.max) return { err: `Máximo ${PERK.max} beneficios por partida` };
+  const price = perkPrice(p, k), cityOwn = () => g.cities.find(c => c.id === (m.c | 0) && c.owner === p.id);
+  let msg = '';
+  if (k === 'xp') {
+    const u = g.units.find(x => x.id === (m.u | 0) && x.o === p.id); if (!u || isAux(u)) return { err: 'Elige una de tus unidades' };
+    if (u.lv >= PERK.xp.cap) return { err: `Esa unidad ya está en el nivel ${PERK.xp.cap} o más` };
+    const lv0 = u.lv; gainXp(g, u, Math.max(1, xpNeed(u.lv) - u.xp), true); msg = `${u.name} sube a nivel ${u.lv}`; if (u.lv === lv0) return { err: 'No se pudo subir de nivel' };
+  } else if (k === 'mon') {
+    const c = cityOwn(); if (!c) return { err: 'Elige una ciudad tuya' };
+    if (c.vela) return { err: 'Las velas no reclutan' };
+    if (g.units.filter(u => u.o === p.id && !isAux(u)).length >= maxUnitsOf(g)) return { err: `Máximo ${maxUnitsOf(g)} unidades` };
+    const ix = idx(g); let sp = null;
+    for (let r = 1, R = c.cit ? 9 : 2; r <= R && !sp; r++) for (let dy = -r; dy <= r && !sp; dy++) for (let dx = -r; dx <= r && !sp; dx++) {
+      const x = c.x + dx, y = c.y + dy; if (Math.max(Math.abs(dx), Math.abs(dy)) !== r || !inB(g, x, y)) continue;
+      const kk = y * g.map.w + x; if (!'gfhd'.includes(terrAt(g, x, y)) || ix.U.has(kk) || ix.C.has(kk)) continue;
+      if (ix.T.has(kk) && !(x === c.x && y === c.y)) continue; sp = { x, y };
+    }
+    if (!sp) return { err: 'No hay espacio libre alrededor de la ciudad' };
+    const kind = pick(g, Object.keys(S.KING.beasts)), b = newBeast(g, p.id, sp.x, sp.y, kind);
+    b.hp = eff(g, b).maxHp; b.mp = 0; b.at = 0; msg = `${S.CREATURES[kind].e || ''} ${b.name} se une a ti (nivel 1)`;
+  } else if (k === 'mat') {
+    const c = cityOwn(); if (!c) return { err: 'Elige una ciudad tuya' };
+    for (const mm in PERK.mat.m) c.st.m[mm] = (c.st.m[mm] || 0) + PERK.mat.m[mm];
+    touch(g); msg = `Almacén de ${c.name}: +${fmtMats(PERK.mat.m)}`;
+  } else if (k === 'rev') {
+    const c = cityOwn(); if (!c) return { err: 'Elige una ciudad tuya' };
+    const r = doRevive(g, p, c, m.g | 0, true); if (typeof r === 'string') return { err: r }; msg = `${r.name} volverá en 2 turnos`;
+  }
+  pk.n++; pk.t[k] = 1; touch(g);
+  return { ok: true, msg, price };
 }
 /* ---------- iglesia: ángel guardián (nivel 5) ---------- */
 // No es una unidad: vive en la ciudad (c.ang = {x, y}), actúa solo cada turno y solo daña criaturas. Es sagrado: nada puede herirlo.
@@ -6047,10 +6104,10 @@ function summary(g) { // resumen de fin de partida: clasificación y premios
 }
 function snapshot(g, pid, now, packed) {
   const base = {
-    code: g.code, status: g.status, turn: g.turn, endsAt: g.endsAt, now: now || Date.now(), hostId: g.hostId, you: pid, cfg: g.cfg, dn: (g.cfg.dn !== 'no' && g.cfg.mode !== 'laberinto' && g.status === 'playing') ? (nightOn(g) ? { n: 1, left: S.nightLeft(g.turn) } : { n: 0, left: S.dayLeft(g.turn) }) : null, story: storyInfo(g), wv: waveInfo(g), ct: citInfo(g, pid), lab: labInfo(g), col: colInfo(g, pid), cv: civInfo(g, pid), king: g.king === undefined ? null : g.king, winner: g.winner, winners: g.winners || null,
+    code: g.code, status: g.status, rk: g.ranked ? { mode: g.ranked.mode, startAt: g.ranked.startAt } : undefined, perks: (g.status === 'playing' && g.players[pid] && !g.players[pid].bot && g.players[pid].acc) ? perkInfo(g, g.players[pid]) : undefined, turn: g.turn, endsAt: g.endsAt, now: now || Date.now(), hostId: g.hostId, you: pid, cfg: g.cfg, dn: (g.cfg.dn !== 'no' && g.cfg.mode !== 'laberinto' && g.status === 'playing') ? (nightOn(g) ? { n: 1, left: S.nightLeft(g.turn) } : { n: 0, left: S.dayLeft(g.turn) }) : null, story: storyInfo(g), wv: waveInfo(g), ct: citInfo(g, pid), lab: labInfo(g), col: colInfo(g, pid), cv: civInfo(g, pid), king: g.king === undefined ? null : g.king, winner: g.winner, winners: g.winners || null,
     players: g.players.map(p => ({ id: p.id, name: p.name, nat: p.nat || null, color: p.color, team: p.team === undefined ? null : p.team, bot: p.bot, pers: p.bot ? (p.pers || 'equilibrado') : undefined, auto: !!p.auto, alive: p.alive, ready: p.ready,
       score: g.status === 'lobby' ? 0 : score(g, p), units: g.units.filter(u => u.o === p.id && !isAux(u)).length, cities: g.cities.filter(c => c.owner === p.id).length,
-      kills: p.stats.kills, boss: p.stats.boss, pk: p.stats.pk, hero: heroInfo(g, p), gt: (guildOf(g, p.id) || {}).tag, pr: protLeft(g, p.id) || undefined })),
+      ti: p.cos && p.cos.ti || undefined, fr: p.cos && p.cos.fr || undefined, kills: p.stats.kills, boss: p.stats.boss, pk: p.stats.pk, hero: heroInfo(g, p), gt: (guildOf(g, p.id) || {}).tag, pr: protLeft(g, p.id) || undefined })),
   };
   if (g.cfg.mode === 'mundo' && g.status === 'playing') {
     const gd = guildOf(g, pid), wb = g.creatures.find(c => c.wb);
@@ -6082,10 +6139,10 @@ function snapshot(g, pid, now, packed) {
     if (u.o === pid || (u.gr && isCit(g))) {
       const e = eff(g, u);
       mine.push({ id: u.id, o: u.o, name: u.name, x: u.x, y: u.y, dg: u.dg || 0, lv: u.lv, xp: u.xp, xpn: xpNeed(u.lv), hp: u.hp, pts: u.pts, sk: u.sk, eq: ueq, inv: u.inv, mp: u.mp, at: u.at,
-        e: { maxHp: e.maxHp, def: e.def, dmg: e.dmg, range: e.range, min: e.min, mov: e.mov, attacks: e.attacks, pierce: e.pierce, aura: e.aura, ha: e.ha, fx: e.fx, heal: e.heal || 0 }, au: u.au || 0, ins: u.ins ? 1 : 0, sq: u.sq || 0, pz: u.pz ? 1 : 0, bn: u.bn || null, gen: u.gen || 0, cz: cityZone(g, u), bc: u.bc || 0, pr: pairInfo(g, u), sm: u.sm ? u.sm.k : null, bs: u.bs || null, hr: u.hero || null, gr: u.gr ? garMembers(u) : 0, gn: u.gr ? garNear(g, u) : 0, gx: u.gr ? garMix(g, u) : 0, gt: u.gr ? (u.gt || 'esp') : null, cart: u.cart ? 1 : 0, ck: u.ck || null, col: u.col ? 1 : 0, sg: u.sg ? { k: u.sg.k, c: u.sg.c } : null, bld: u.bld ? { c: u.bld.c, bt: u.bt === g.turn ? 1 : 0, au: u.auto ? 1 : 0 } : null, un: u.un || null, pk: u.pk || null, cap: capOf(u), sc: summonInfo(g, u), vp: u.vamp ? 1 : 0, pt: u.pt || 0, kl: u.kl || 0, hd: u.hd || null, fm: u.fm || null, rtr: u.rtr ? 1 : 0, sx: S.sexOf(u), cls: u.cls || null, sub: u.sub || null, ord: u.ord || null, nearCity: !!cityNear(g, u), nearCart: !!cartNear(g, u) });
+        e: { maxHp: e.maxHp, def: e.def, dmg: e.dmg, range: e.range, min: e.min, mov: e.mov, attacks: e.attacks, pierce: e.pierce, aura: e.aura, ha: e.ha, fx: e.fx, heal: e.heal || 0 }, au: u.au || 0, cs: u.cs || undefined, ins: u.ins ? 1 : 0, sq: u.sq || 0, pz: u.pz ? 1 : 0, bn: u.bn || null, gen: u.gen || 0, cz: cityZone(g, u), bc: u.bc || 0, pr: pairInfo(g, u), sm: u.sm ? u.sm.k : null, bs: u.bs || null, hr: u.hero || null, gr: u.gr ? garMembers(u) : 0, gn: u.gr ? garNear(g, u) : 0, gx: u.gr ? garMix(g, u) : 0, gt: u.gr ? (u.gt || 'esp') : null, cart: u.cart ? 1 : 0, ck: u.ck || null, col: u.col ? 1 : 0, sg: u.sg ? { k: u.sg.k, c: u.sg.c } : null, bld: u.bld ? { c: u.bld.c, bt: u.bt === g.turn ? 1 : 0, au: u.auto ? 1 : 0 } : null, un: u.un || null, pk: u.pk || null, cap: capOf(u), sc: summonInfo(g, u), vp: u.vamp ? 1 : 0, pt: u.pt || 0, kl: u.kl || 0, hd: u.hd || null, fm: u.fm || null, rtr: u.rtr ? 1 : 0, sx: S.sexOf(u), cls: u.cls || null, sub: u.sub || null, ord: u.ord || null, nearCity: !!cityNear(g, u), nearCart: !!cartNear(g, u) });
     } else if (vis[u.y * w + u.x]) {
       const e = eff(g, u);
-      others.push({ id: u.id, o: u.o, name: u.name, x: u.x, y: u.y, lv: u.lv, hp: u.hp, mhp: e.maxHp, w: e.kind, def: e.def, dmg: e.dmg, pz: u.pz ? 1 : 0, sm: u.sm ? u.sm.k : null, bs: u.bs || null, hr: u.hero || null, vp: u.vamp ? 1 : 0, ct: u.cart ? 1 : 0, bl: u.bld ? 1 : 0, sg: u.sg ? u.sg.k : null, ah: ueq && ueq.casco ? ueq.casco.t : 0, ac: ueq && ueq.pechera ? ueq.pechera.t : 0, ck: u.ck || null, pt: u.pt || 0, sx: u.sx || null, cls: u.cls || null, hd: u.hd || null, wk: ueq && ueq.arma ? ueq.arma.k : (u.ck && S.CIV.units[u.ck] ? S.CIV.units[u.ck].k : null), cl: u.col ? 1 : 0, wt: ueq && ueq.arma ? ueq.arma.t : 0, hm: ueq && ueq.hombreras ? ueq.hombreras.t : 0, bt: ueq && ueq.botas ? ueq.botas.t : 0, sh: ueq && ueq.escudo ? ueq.escudo.t : 0, gl: ueq && ueq.guantes ? ueq.guantes.t : 0 });
+      others.push({ id: u.id, o: u.o, cs: u.cs || undefined, name: u.name, x: u.x, y: u.y, lv: u.lv, hp: u.hp, mhp: e.maxHp, w: e.kind, def: e.def, dmg: e.dmg, pz: u.pz ? 1 : 0, sm: u.sm ? u.sm.k : null, bs: u.bs || null, hr: u.hero || null, vp: u.vamp ? 1 : 0, ct: u.cart ? 1 : 0, bl: u.bld ? 1 : 0, sg: u.sg ? u.sg.k : null, ah: ueq && ueq.casco ? ueq.casco.t : 0, ac: ueq && ueq.pechera ? ueq.pechera.t : 0, ck: u.ck || null, pt: u.pt || 0, sx: u.sx || null, cls: u.cls || null, hd: u.hd || null, wk: ueq && ueq.arma ? ueq.arma.k : (u.ck && S.CIV.units[u.ck] ? S.CIV.units[u.ck].k : null), cl: u.col ? 1 : 0, wt: ueq && ueq.arma ? ueq.arma.t : 0, hm: ueq && ueq.hombreras ? ueq.hombreras.t : 0, bt: ueq && ueq.botas ? ueq.botas.t : 0, sh: ueq && ueq.escudo ? ueq.escudo.t : 0, gl: ueq && ueq.guantes ? ueq.guantes.t : 0 });
     }
   }
   for (const c of g.creatures) if (vis[c.y * w + c.x]) {
@@ -6155,5 +6212,5 @@ module.exports = { ev, fameTick, capture, civFood, civFoodTick, civSetNation, ci
   citPlan, aura, creaturesTurn, citSpawn, citLeft,
   rndLvTest: (g, t, x, y) => rndLv(g, t, x, y), createGame, addPlayer, addBot, joinWorld, removePlayer, startGame, cmd, advanceTurn, snapshot, serialize, deserialize,
   refreshUnits, newUnit, doMove, doAttack, score, COLORS, COLOR_NAMES, eff, cstats, visFor, idx, touch,
-  collectSite, springTrap, citDefTick, colRun, colFight, colTeam, colTick, garSpawn, doGarrison, garAuto, garNear, garMembers, wlMax, wallTick, wallHit, citCity, defStat, botBreed, botFlee, citBotDefs, citBotHunt, gainXp, chat, chatFor, botMem, botNote, reviveCost, holyCost, cityIncome, relinkStores, stationNear, builderOf, envFor, botMood, spawnCreature, spawnBoss, cstats, fillDungeon, dgName, gainXp, killUnit, killCreature, rareItem, addMats, capOf, invW, merchOffers, vampBite, markSeen, replaceableSlots, replaceBot, releasePlayer, pactOf,
+  collectSite, springTrap, citDefTick, colRun, colFight, colTeam, colTick, garSpawn, doGarrison, garAuto, garNear, garMembers, wlMax, wallTick, wallHit, citCity, defStat, botBreed, botFlee, citBotDefs, citBotHunt, gainXp, chat, chatFor, botMem, botNote, reviveCost, perkDo, perkPrice, perkInfo, PERK, holyCost, cityIncome, relinkStores, stationNear, builderOf, envFor, botMood, spawnCreature, spawnBoss, cstats, fillDungeon, dgName, gainXp, killUnit, killCreature, rareItem, addMats, capOf, invW, merchOffers, vampBite, markSeen, replaceableSlots, replaceBot, releasePlayer, pactOf,
 };
