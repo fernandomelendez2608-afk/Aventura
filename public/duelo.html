@@ -39,7 +39,7 @@ a{color:#e6b450}
 .pc.off{opacity:.45}
 .gb2{background:#2a2f40;color:#ece7d8}
 table.res{border-collapse:collapse;font-size:14px;margin:4px auto}table.res td,table.res th{padding:3px 10px;border-bottom:1px solid #3a3f55}
-/* ---- letra pixel art en todo el juego (v3.22.0): solo texto del DOM, el canvas no cambia */
+/* ---- letra pixel art en todo el juego (v3.22.2): solo texto del DOM, el canvas no cambia */
 html,body,body *{font-family:'ADA Pixel',system-ui,sans-serif!important;font-variant-ligatures:none;font-feature-settings:'liga' 0,'clig' 0}
 h1,.ov h1,#home h1,#tabs button b,#tabs button.ar{font-family:'ADA Pixel Title',monospace!important;font-weight:400!important}
 h1,.ov h1{line-height:1.4;text-shadow:3px 3px 0 #000}
@@ -307,7 +307,7 @@ h1,.ov h1{line-height:1.4;text-shadow:3px 3px 0 #000}
   $('lDiff').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !b.disabled) nsend({ a: 'cfg', diff: b.dataset.k }); });
   $('lCopy').onclick = () => { const u = location.origin + '/duelo#' + (net && net.code || ''); try { navigator.clipboard.writeText(u); $('lCopy').textContent = '¡Copiado!'; } catch (e) { $('lCopy').textContent = u; } setTimeout(() => { $('lCopy').textContent = 'Copiar enlace'; }, 2000); };
   $('cCode').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); });
-  const DUELO_VER = '3.22.0'; // ADA_BUILD:3.22.0
+  const DUELO_VER = '3.22.2'; // ADA_BUILD:3.22.2
   fetch('/api/version').then(r => r.json()).then(v => { // si esta copia es vieja, se actualiza sola una vez
     if (v.version === DUELO_VER) { try { sessionStorage.removeItem('ada-purged'); } catch (e) {} return; }
     let tried = false; try { tried = !!sessionStorage.getItem('ada-purged'); } catch (e) {}

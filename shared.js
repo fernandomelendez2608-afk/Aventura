@@ -711,6 +711,18 @@ const NATIONS = [
   const NPC = { cap: 9, every: 4, stay: 28, first: 8, kinds: { recluta: { e: '🧑', n: 'Viajero', w: 70 }, sanador: { e: '✚', n: 'Curandero', w: 16 }, maestro: { e: '📖', n: 'Maestro de armas', w: 14 } }, teach: { hierro: 6, alma: 1 } };
   const ARENA = { every: 12, first: 8, len: 3, rounds: 5 };
   const COL = { first: 10, every: 10, seasons: 8, team: 12, rounds: 14, glory: [10, 6, 4, 2], market: 4, maxUnits: 40, betMax: 50, ranks: [[0, 'Novato'], [10, 'Gladiador'], [30, 'Campeón'], [60, 'Leyenda']] }; // v1.83: Coliseo
+  // ---- Tienda de Ánimas (v3.19.0): cosméticos (no dan ventaja en el juego)
+  const SHOP = {
+    aura: [{ id: 'au_azul', n: 'Aura azul', c: '#5aa9ff', p: 120 }, { id: 'au_verde', n: 'Aura verde', c: '#4fe08a', p: 120 }, { id: 'au_oro', n: 'Aura dorada', c: '#ffd54a', p: 150 }, { id: 'au_carmesi', n: 'Aura carmesí', c: '#ff5a6a', p: 180 },
+      { id: 'au_violeta', n: 'Aura violeta', c: '#b57bff', p: 220 }, { id: 'au_alma', n: 'Aura de alma', c: '#e8f6ff', p: 400, lv: 15 }],
+    cape: [{ id: 'cp_rojo', n: 'Capa roja', c: '#b3262e', p: 60 }, { id: 'cp_azul', n: 'Capa azul', c: '#2a56b8', p: 60 }, { id: 'cp_verde', n: 'Capa verde', c: '#2f8f4f', p: 60 }, { id: 'cp_negro', n: 'Capa negra', c: '#23222b', p: 80 },
+      { id: 'cp_blanco', n: 'Capa blanca', c: '#e8e4dc', p: 100 }, { id: 'cp_morado', n: 'Capa morada', c: '#6e3aa8', p: 100 }, { id: 'cp_oro', n: 'Capa dorada', c: '#d9a72a', p: 160, lv: 5 }],
+    frame: [{ id: 'fr_madera', n: 'Marco de madera', c: '#8a5a2b', p: 40 }, { id: 'fr_bronce', n: 'Marco de bronce', c: '#b87333', p: 100 }, { id: 'fr_plata', n: 'Marco de plata', c: '#c9ced8', p: 200, lv: 5 },
+      { id: 'fr_oro', n: 'Marco de oro', c: '#e6b450', p: 350, lv: 10 }, { id: 'fr_alma', n: 'Marco de alma', c: '#5aa9ff', p: 500, lv: 20 }, { id: 'fr_carmesi', n: 'Marco carmesí', c: '#e5484d', p: 500, lv: 20 }],
+    title: [{ id: 'ti_aprendiz', n: 'Aprendiz', p: 30 }, { id: 'ti_cazador', n: 'Cazador de almas', p: 120 }, { id: 'ti_domador', n: 'Domador de bestias', p: 150 }, { id: 'ti_rompemuros', n: 'Rompemuros', p: 200, lv: 5 },
+      { id: 'ti_senor', n: 'Señor de la Ciudadela', p: 400, lv: 10 }, { id: 'ti_tierras', n: 'Sobreviviente de las Tierras', p: 600, lv: 20 }, { id: 'ti_leyenda', n: 'Leyenda viva', p: 900, lv: 30 }],
+  };
+  const SHOP_ALL = Object.fromEntries(Object.entries(SHOP).flatMap(([k, a]) => a.map(i => [i.id, Object.assign({ k }, i)])));
   const PRESETS = [
     { id: 'clasica',  e: '🏛️', n: 'Clásica',  d: 'La partida de siempre: turnos de 4 horas y sin límite de turnos.', cfg: { turnHours: 4, maxTurns: 0 } },
     { id: 'rapida',   e: '⚡', n: 'Rápida',   d: 'Para jugar en una tarde: mapa pequeño, 8 unidades de nivel 3, crías a los 3 turnos, turnos de 15 minutos y 30 turnos como máximo.', cfg: { turnHours: 0.25, maxTurns: 30, mapSize: 'pequeno', startUnits: '8', startLevel: '3', breed: 'tres' } },
@@ -1018,7 +1030,7 @@ const NATIONS = [
   return {
     CIT, DEFS, GAR, LETGO, PATROL_MAX, WALL, SKILLS, SKILL_ORDER, MATS, MAT_ORDER, TIER_NAMES, WM, AM, KINDS, WEAPON_KINDS, GEAR_KINDS, SLOTS, SLOT_NAMES, PACK,
     recipe, scrapRefund, itemValue, MAX_TIER, ENCHANT_STEPS, MAX_FX, REFORGE_COST, SET_BONUS, armorSet, itemName, tierName, RARITY, AFFIX, WEAPON_FX, ARMOR_FX, affixText, upgradeCost, ENCHANT_COST,
-    ptSeed, sexSeed, sexOf, DESIGN, cleanDesign, BAR, NPC, ARENA, COL, WORLD, WAVES, LAB, SIEGE, CART, HERO, KING, BOSS_IDS, DUNGEON, TEAM_E, STORY, CONVERT, VAMP, SUMMON, WORLD_OPTS, NATIONS, natOf, REL, rleEnc, rleDec, visEnc, visDec, WONDERS, NWONDERS, wonderOf, fxTxt, PRESETS, VICTORY, GEMS, GEM_IDS, GEM_LV, gemOf, gemFx, gemText, SOCKETS_BY_R, MAX_SOCKETS, SOCKET_STEPS, GEM_UP, CLASS_LV, SUB_LV, CLASSES, classMods, BUILDER, ROAD_COST, MAT_VAL, itemVal, INCOME, BUILDINGS, bMax, CHURCH, ANGEL, CITY_GUARD, BUILD_ORDER, BUILD_MAX, CIV, ORDERS,
+    ptSeed, sexSeed, sexOf, DESIGN, cleanDesign, BAR, NPC, ARENA, COL, WORLD, WAVES, LAB, SIEGE, CART, HERO, KING, BOSS_IDS, DUNGEON, TEAM_E, STORY, CONVERT, VAMP, SUMMON, WORLD_OPTS, NATIONS, natOf, REL, rleEnc, rleDec, visEnc, visDec, WONDERS, NWONDERS, wonderOf, fxTxt, SHOP, SHOP_ALL, PRESETS, VICTORY, GEMS, GEM_IDS, GEM_LV, gemOf, gemFx, gemText, SOCKETS_BY_R, MAX_SOCKETS, SOCKET_STEPS, GEM_UP, CLASS_LV, SUB_LV, CLASSES, classMods, BUILDER, ROAD_COST, MAT_VAL, itemVal, INCOME, BUILDINGS, bMax, CHURCH, ANGEL, CITY_GUARD, BUILD_ORDER, BUILD_MAX, CIV, ORDERS,
     SEASON_LEN, SEASONS, seasonIdx, DN, isNight, nightLeft, dayLeft, torchR, WEATHER, WEATHER_ORDER, TOURN, MERCH, ELITE_NAMES, SITES, PERS, BOT_LEVELS, PACTS, TERR, CREATURES, DIRS, cheb, reach,
   };
 });

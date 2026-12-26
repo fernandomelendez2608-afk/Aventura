@@ -46,6 +46,14 @@ Modo nuevo, más sencillo, tipo Civilization con las reglas de este mundo. Se el
 - **Bots**: investigan solos, reclutan lo mejor que pueden pagar, fundan ciudades y construyen.
 - Archivos: `shared.js` (`S.CIV`), `engine.js`, `public/index.html`; no hay archivos nuevos en la raíz. Prueba: `test/features68.js`.
 
+## v3.22.2 — Laberinto: botón para bajar de piso
+
+- Junto a la escalera de bajada la ficha de la unidad fallaba al dibujarse y no aparecía el botón «⬇️ Bajar» (tampoco el aviso de «escalera sellada» hasta vencer al jefe). Corregido; también el texto junto a la escalera de subida. Solo cambia `public/index.html`.
+
+## v3.22.1 — Arreglo del menú en vertical
+
+- La tarjeta de la cuenta tenía 5 botones en una sola fila y en pantallas estrechas ensanchaba la página (todo se veía cortado y corrido). Ahora los botones se reparten en varias filas y la página no se desplaza a los lados. Solo cambia `public/index.html`.
+
 ## v3.22.0 — Beneficios con ánimas y cambio de misión
 
 - Menú **Más → ✨ Beneficios** (solo con cuenta, durante la partida): poción de experiencia (+1 nivel a una unidad, hasta el nivel 15), reclutar un monstruo al azar de nivel 1, paquete de materiales (20 cuero, 20 hueso, 10 hierro) y resurrección gratis de un caído.
