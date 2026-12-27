@@ -185,7 +185,7 @@ body.sheetopen #nav{display:none} /* con una hoja abierta no tapan los botones +
 .mdl .mh{display:flex;align-items:center;gap:8px;margin-bottom:8px;position:sticky;top:-12px;background:var(--panel);padding:6px 0;z-index:3}.mdl .mh b{font-size:17px;flex:1}
 .gcm{padding:6px 9px;margin:4px 0;border-radius:10px;background:#ffffff0d;word-break:break-word}.gcm.me{background:#e6b45a22}.gcm.inv{background:#3a5fa522;border:1px solid #4b8dff55}.gcm small{opacity:.55;margin-left:6px}
 .swd{width:30px;height:30px;border-radius:8px;border:2px solid #0006;padding:0}.swd.on{outline:3px solid #f4d24f}
-/* ---- menú principal en pixel art (v3.22.2): fuentes incrustadas para que funcionen también sin conexión */
+/* ---- menú principal en pixel art (v3.23.0): fuentes incrustadas para que funcionen también sin conexión */
 #home,#tabs,#home input,#home button,#home select{font-variant-ligatures:none;font-feature-settings:'liga' 0,'clig' 0;font-family:'ADA Pixel',system-ui,sans-serif;font-size:16px;line-height:1.3}
 #home h1{font:400 21px/1.5 'ADA Pixel Title',monospace;letter-spacing:0;text-shadow:3px 3px 0 #000;padding:0 4px}
 #home .sub{font-size:14px}
@@ -204,7 +204,7 @@ body.sheetopen #nav{display:none} /* con una hoja abierta no tapan los botones +
 #tabs button b{font:400 15px 'ADA Pixel Title',monospace}#tabs button small{font-size:12px;opacity:.85}
 #tabs button.on{background:var(--gold);color:#1b1608;box-shadow:inset 0 0 0 2px #ffe08a,0 3px 0 #000}
 #tabs button:active{transform:translateY(2px)}
-/* ---- cuenta con nivel, ánimas y clasificatoria (v3.22.2) */
+/* ---- cuenta con nivel, ánimas y clasificatoria (v3.23.0) */
 .lvl{margin:2px 0 10px}.lvh{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.lvh b{color:var(--gold)}.lvh span{color:#9fd8ff}
 .lvb{height:14px;background:#0b0d14;border:3px solid #000;margin-top:6px;box-shadow:inset 0 0 0 2px #3a4468}.lvb i{display:block;height:100%;background:linear-gradient(#ffd56a,#e6b450 60%,#a8782a)}
 .lvs{font-size:12px;opacity:.8;margin-top:5px}
@@ -213,7 +213,7 @@ body.sheetopen #nav{display:none} /* con una hoja abierta no tapan los botones +
 .mdl .tabs{flex-wrap:wrap}.msr{display:flex;align-items:center;gap:10px;padding:6px 8px;background:#ffffff0d;margin:4px 0}.msr .g{flex:1;min-width:0}.msr.ok{opacity:.55}.stps{display:flex;gap:4px}.stp{flex:1;text-align:center;padding:4px 0;background:#212739;border:3px solid #000;font-size:12px}.stp b{display:block;font-size:10px;opacity:.6}.stp.on{border-color:var(--gold);color:var(--gold)}.tprow{display:flex;align-items:center;gap:8px;padding:6px 8px;background:#ffffff0d;margin:3px 0}.tprow.me{background:#e6b45033;border:2px solid var(--gold)}.tpr{width:42px;text-align:center;color:var(--gold)}.tpn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.tpl{color:#9fd8ff}.tpw{min-width:48px;text-align:right}.cos{display:inline-block;margin-left:6px;padding:0 6px;font-size:11px;border:2px solid #5a6488;color:#cbd0e6;vertical-align:middle}
 .shit{display:flex;align-items:center;gap:10px;padding:6px 8px;background:#ffffff0d;margin:5px 0}.shit .g{flex:1;min-width:0}.shsw{width:40px;height:40px;border:3px solid #000;display:flex;align-items:center;justify-content:center;flex:none}
 .skg{display:flex;flex-wrap:wrap;gap:6px}.skb{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 6px;background:#212739;border:3px solid #000;font-size:11px;color:inherit;cursor:pointer;min-width:70px}.skb.on{border-color:var(--gold)}
-/* ---- letra pixel art en todo el juego (v3.22.2): solo texto del DOM, el canvas no cambia */
+/* ---- letra pixel art en todo el juego (v3.23.0): solo texto del DOM, el canvas no cambia */
 html,body,body *{font-family:'ADA Pixel',system-ui,sans-serif!important;font-variant-ligatures:none;font-feature-settings:'liga' 0,'clig' 0}
 h1,.ov h1,#home h1,#tabs button b,#tabs button.ar{font-family:'ADA Pixel Title',monospace!important;font-weight:400!important}
 h1,.ov h1{line-height:1.4;text-shadow:3px 3px 0 #000}
@@ -462,7 +462,7 @@ $('hAcc').addEventListener('click', e => {
   else if (k === 'del') { const pw = prompt('Para eliminar tu cuenta escribe tu contraseña.\nTus partidas siguen en este dispositivo.'); if (pw) accSend('del', { pw }); }
 });
 
-/* ---------- misiones y premio diario (v3.22.2) ---------- */
+/* ---------- misiones y premio diario (v3.23.0) ---------- */
 let MS = null;
 function msOpen() { if (!acct) return; $('msM').classList.remove('hidden'); $('msBody').innerHTML = '<p class="hint">Cargando…</p>'; send({ t: 'acc', a: 'ms' }); }
 const leftTxt = ms => { const m = Math.max(0, Math.round((ms - Date.now()) / 60000)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60); return d ? d + ' d ' + h + ' h' : h + ' h ' + (m % 60) + ' min'; };
@@ -480,7 +480,7 @@ function msRender() {
 $('msX').onclick = () => $('msM').classList.add('hidden');
 $('msM').addEventListener('click', e => { if (e.target === $('msM')) return $('msM').classList.add('hidden'); const b = e.target.closest('[data-claim]'); if (b) send({ t: 'acc', a: 'claim', id: b.dataset.claim }); });
 $('msM').addEventListener('click', e => { const b = e.target.closest('[data-swap]'); if (b) send({ t: 'acc', a: 'swap', id: b.dataset.swap }); });
-/* ---------- Top 100 (v3.22.2) ---------- */
+/* ---------- Top 100 (v3.23.0) ---------- */
 async function topOpen() {
   $('tpM').classList.remove('hidden'); $('tpBody').innerHTML = '<p class="hint">Cargando…</p>';
   try {
@@ -495,7 +495,7 @@ async function topOpen() {
 }
 $('tpX').onclick = () => $('tpM').classList.add('hidden');
 $('tpM').addEventListener('click', e => { if (e.target === $('tpM')) $('tpM').classList.add('hidden'); });
-/* ---------- tienda de ánimas (v3.22.2) ---------- */
+/* ---------- tienda de ánimas (v3.23.0) ---------- */
 let shTab = 'aura';
 const SHOP_TABS = [['aura', '✨ Auras'], ['cape', '🧣 Capas'], ['frame', '🖼️ Marcos'], ['title', '🏷️ Títulos']];
 const titleOf = id => { const t = id && SH.SHOP_ALL[id]; return t ? t.n : ''; };
@@ -529,7 +529,7 @@ $('shM').addEventListener('click', e => {
   const b = e.target.closest('[data-shbuy]'); if (b) return void send({ t: 'acc', a: 'buy', id: b.dataset.shbuy });
   const q = e.target.closest('[data-sheq]'); if (q) { const [slot, id] = q.dataset.sheq.split(':'); send({ t: 'acc', a: 'equip', slot, id: id || null }); }
 });
-function perksSheet() { // beneficios con ánimas (v3.22.2)
+function perksSheet() { // beneficios con ánimas (v3.23.0)
   const P = S.perks; if (!P) return hd('✨ Beneficios') + '<p class="hint">Inicia sesión con tu cuenta para usar beneficios.</p>';
   const pf = (sheet.pf = sheet.pf || {}), ani = (acct && acct.ani) || 0;
   const units = S.mine.filter(u => !u.sm && !u.cart && !u.bld && !u.sg && !u.gr && u.lv < 15), cities = S.cities.filter(c => c.o === S.you), graves = S.graves || [];
@@ -549,7 +549,7 @@ function skinSheet() {
 }
 $('sheet').addEventListener('click', e => { const b = e.target.closest('[data-perk]'); if (!b || b.disabled) return; const pf = sheet.pf || {}; b.disabled = true; send({ t: 'perk', k: b.dataset.perk, u: +pf.pku || 0, c: +pf.pkc || 0, g: +pf.pkg || 0 }); });
 $('sheet').addEventListener('click', e => { const b = e.target.closest('[data-skin]'); if (!b || !selId) return; const [k, id] = b.dataset.skin.split(':'); send({ t: 'skin', id: selId, [k]: id || null }); });
-/* ---------- clasificatoria y recompensas (v3.22.2) ---------- */
+/* ---------- clasificatoria y recompensas (v3.23.0) ---------- */
 let RK = null;
 function fmtHour(ms) { try { return new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } }
 function rkRender() {
@@ -3039,7 +3039,7 @@ $('nChat').onclick = () => { openSheet('chat'); chatMark(); chatBadge(); };
 $('sheet').addEventListener('keydown', e => { if (e.target && e.target.id === 'chIn' && e.key === 'Enter') { e.preventDefault(); chatSend(); } });
 $('nSnd').textContent = sndOn ? '🔊' : '🔇';
 $('nSnd').onclick = () => { sndOn = !sndOn; try { localStorage.setItem('ada_snd', sndOn ? '1' : '0'); } catch (e) {} $('nSnd').textContent = sndOn ? '🔊' : '🔇'; if (sndOn) sfx('turn'); toast(sndOn ? 'Sonido activado' : 'Sonido desactivado'); };
-const CLIENT_VER = '3.22.2'; // ADA_BUILD:3.22.2 (debe coincidir con package.json; lo comprueba npm test)
+const CLIENT_VER = '3.23.0'; // ADA_BUILD:3.23.0 (debe coincidir con package.json; lo comprueba npm test)
 async function adaPurge() { // tira la copia guardada de la app y recarga con lo último del servidor
   try { for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); for (const k of await caches.keys()) await caches.delete(k); } catch (e) {}
   location.replace('/?r=' + Date.now());
@@ -4503,7 +4503,7 @@ function ptHtml(o, w, bg) { // retrato con fondo; bg = color del fondo (por rare
 }
 function ptUnit(u) {
   const q = u.eq || {}, it = s => (q[s] ? (q[s].t || 1) : 0);
-  return { seed: u.pt || SH.ptSeed(u.id * 7 + 3), ah: it('casco'), ac: it('pechera'), hm: it('hombreras'), sh: it('escudo'), gl: it('guantes'), bt: it('botas'), w: q.arma ? q.arma.k : null, wt: q.arma ? q.arma.t : 0, sx: u.sx, vp: u.vp, hr: u.hr, cls: u.cls, hurt: u.e && u.hp < u.e.maxHp * .35, au: u.cs && u.cs.a, cp: u.cs && u.cs.c };
+  return { seed: u.pt || SH.ptSeed(u.id * 7 + 3), ah: it('casco'), ac: it('pechera'), hm: it('hombreras'), sh: it('escudo'), gl: it('guantes'), bt: it('botas'), w: q.arma ? q.arma.k : null, wt: q.arma ? q.arma.t : 0, sx: u.sx, vp: u.vp, hr: u.hr, cls: u.cls, hurt: u.e && u.hp < u.e.maxHp * .35, au: u.cs && u.cs.a, cp: u.cs && u.cs.c, hd: u.hd || undefined };
 }
 
 /* ---------- avisos (notificaciones push) ---------- */

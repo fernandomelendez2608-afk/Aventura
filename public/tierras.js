@@ -1,5 +1,5 @@
-/* ADA_BUILD:3.22.2 */
-/* Aventura de almas — Tierras Rotas (v3.22.2, supervivencia en v3.22.2, guaridas y misiones en v3.22.2): un mundo único, siempre abierto, con muerte permanente.
+/* ADA_BUILD:3.23.0 */
+/* Aventura de almas — Tierras Rotas (v3.23.0, supervivencia en v3.23.0, guaridas y misiones en v3.23.0): un mundo único, siempre abierto, con muerte permanente.
    Lógica pura (sin DOM) sobre el motor de combate del Coliseo: la corre el servidor (tierras-rooms.js) y las pruebas.
    Mundo de 2400×2400 px con un pueblo seguro en el centro y tres anillos cada vez más peligrosos.
    Si tu personaje muere, se borra: su equipo y su oro quedan en una tumba que cualquiera puede saquear. */
@@ -72,7 +72,7 @@
     return 15 + Math.min(30, (d - R2) / 28);
   }
   const CAPS = { pradera: 5, bosque: 7, desolacion: 9 };
-  // ---- supervivencia (v3.22.2): hambre, sed, recursos, fogatas, noche y herrería
+  // ---- supervivencia (v3.23.0): hambre, sed, recursos, fogatas, noche y herrería
   const DAY_LEN = 480, NIGHT_AT = .7, HUNGER_S = 1500, THIRST_S = 900, FIRE_TTL = 600, FIRE_R = 55, FIRE_SAFE = 130, MAX_FIRES = 3, MAT_CAP = 99;
   const BASE_COST = { madera: 25, piedra: 25, hierro: 6 }, BASE_R = 60, BASE_SAFE = 160, BASE_MAXLV = 3, BASE_CAP = [0, 150, 300, 600], BASE_IDLE = 14 * 864e5, BASE_GAP = 220;
   const baseUpCost = lv => ({ madera: 30 * lv, piedra: 30 * lv, hierro: 8 * lv });
@@ -82,7 +82,7 @@
   const NODE_MIX = { pradera: [['arbol', 4], ['roca', 2], ['bayas', 3], ['agua', 1.5]], bosque: [['arbol', 3.5], ['roca', 2.5], ['hierro', 1.5], ['bayas', 1.5], ['agua', 1]], desolacion: [['roca', 3], ['hierro', 3.5], ['arbol', 2], ['agua', 1.5]] };
   const EAT = { bayas: { h: 10, hp: .03 }, carne: { h: 10, hp: 0 }, asada: { h: 35, hp: .1 } };
   const RATION = { cost: 15, h: 45 };
-  // ---- guaridas y misiones (v3.22.2)
+  // ---- guaridas y misiones (v3.23.0)
   const LAIR_RESPAWN = 900, MAX_QUESTS = 3;
   const LAIRS = [['alfa', 10, 640, 'Cubil del Alfa'], ['reina', 130, 700, 'Nido de la Reina'], ['conde', 250, 820, 'Cripta del Conde'], ['coloso', 80, 960, 'Forja del Coloso'], ['dracoroca', 300, 1000, 'Cueva del Dragón de Roca'], ['cabmuerte', 170, 1020, 'Trono del Caballero Muerto'], ['behemot', 215, 1080, 'Foso del Behemot'], ['dragon', 350, 1120, 'Cima del Dragón de Ceniza']]
     .map(([id, a, d, n]) => ({ id, n, x: Math.round(CX + Math.cos(a * Math.PI / 180) * d), y: Math.round(CY + Math.sin(a * Math.PI / 180) * d) }));

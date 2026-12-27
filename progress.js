@@ -85,6 +85,14 @@ async function settle(g, ctx) { // ctx: { E, accounts, notify(g, p, rw), log }
       if (ctx.notify) ctx.notify(g, p, rw);
     } catch (e) { (ctx.log || console).error('Recompensas', g.code, e.message); }
   }
+  if (g.ranked && ctx.onResult) { // resultado para Discord
+    try {
+      const lost = !!((g.story && g.story.lost) || (g.cw && g.cw.lost) || (g.lab && g.lab.lost) || (g.wave && g.wave.lost));
+      const wins = g.winners && g.winners.length ? g.winners : (g.winner !== null && g.winner !== undefined ? [g.winner] : []);
+      const order = g.players.slice().sort((a, b) => (wins.includes(b.id) - wins.includes(a.id)) || (ctx.E.score(g, b) - ctx.E.score(g, a)));
+      ctx.onResult(g, { rows: order.slice(0, 3).map(p => ({ name: p.name, bot: !!p.bot, score: ctx.E.score(g, p), win: wins.includes(p.id) })), lost, turn: g.turn });
+    } catch (e) { /* idem */ }
+  }
   return n;
 }
 
@@ -118,13 +126,14 @@ function ensureRanked(ctx) { // ctx: { games, E, S, newCode, touchGame, dropGame
   const st = dayStart(now) + START_H * 3600000;
   g.ranked = { day: dn, mode: id, startAt: Math.max(st, now + 2 * 3600000) };
   ctx.games.set(code, g); ctx.touchGame(g, true);
+  if (ctx.onOpen) { try { ctx.onOpen(g); } catch (e) { /* los avisos nunca rompen la clasificatoria */ } }
   return g;
 }
 function startRanked(g, ctx, now) {
   while (g.players.length < Math.min(FILL_TO, ctx.E.maxPlayers(g))) if (!ctx.E.addBot(g, '')) break;
   const err = ctx.E.startGame(g);
   if (err) { (ctx.log || console).error('Clasificatoria', g.code, err); g.ranked.startAt = now + 1800000; return err; }
-  g.ranked.started = now; ctx.touchGame(g, true); if (ctx.onStart) ctx.onStart(g);
+  g.ranked.started = now; ctx.touchGame(g, true); if (ctx.onStart) { try { ctx.onStart(g); } catch (e) { /* idem */ } }
   return null;
 }
 function info(ctx) { // para /api/ranked
@@ -248,4 +257,4 @@ class Top {
   }
   async flush() { if (!this.dirty || !this.ready) return; this.dirty = false; try { await this.io.set('top', JSON.stringify(this.sorted().slice(0, 300))); } catch (e) { this.dirty = true; this.log.error('Top: no se pudo guardar', e.message); } }
 }
-module.exports = { login, missions, claim, swapMission, SWAP_COST, track, rankedJoin, sample, flush, Top, tid, buy, equip, MAX_LVL, need, ORDER, pg, brief, addXp, dayNo, dayStart, modeOfDay, rewardFor, settle, rankedCfg, ensureRanked, startRanked, info, START_H, FILL_TO };
+module.exports = { SCORE_MODES, login, missions, claim, swapMission, SWAP_COST, track, rankedJoin, sample, flush, Top, tid, buy, equip, MAX_LVL, need, ORDER, pg, brief, addXp, dayNo, dayStart, modeOfDay, rewardFor, settle, rankedCfg, ensureRanked, startRanked, info, START_H, FILL_TO };

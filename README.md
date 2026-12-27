@@ -46,6 +46,18 @@ Modo nuevo, más sencillo, tipo Civilization con las reglas de este mundo. Se el
 - **Bots**: investigan solos, reclutan lo mejor que pueden pagar, fundan ciudades y construyen.
 - Archivos: `shared.js` (`S.CIV`), `engine.js`, `public/index.html`; no hay archivos nuevos en la raíz. Prueba: `test/features68.js`.
 
+## v3.23.0 — Avisos a Discord (webhooks)
+
+- 🏆 En el canal de la clasificatoria el juego publica solo: cuando se abre la sala del día (con la hora de inicio en la zona de cada persona), cuando empieza y cuando termina (top 3).
+- 🆕 En el canal de anuncios publica las novedades de cada versión nueva (solo con guardado en la nube, para no repetirse al reiniciar).
+- No necesita ningún bot: solo la dirección de un webhook por canal. Archivo nuevo: `discord.js` (hay que subirlo a GitHub junto a `server.js` y `progress.js`).
+- Variables en Render (todas opcionales): `DISCORD_WEBHOOK_ANUNCIOS`, `DISCORD_WEBHOOK_CLASIFICATORIA` (o una sola, `DISCORD_WEBHOOK_URL`, para los dos canales), `DISCORD_ROLE_CLASIF` (id del rol a avisar), `DISCORD_ANNOUNCE_VERSION=0` (no anunciar versiones), `DISCORD_TEST=1` (manda un mensaje de prueba al arrancar; quítalo después).
+- Si Discord falla o no hay variables, el juego sigue igual. La dirección del webhook es secreta: no la compartas.
+
+## v3.22.3 — Tu protagonista diseñado se ve para ti
+
+- Las unidades propias se dibujaban sin el diseño del protagonista (los demás jugadores sí lo veían). `ptUnit` ahora incluye el diseño. Solo cambia `public/index.html`.
+
 ## v3.22.2 — Laberinto: botón para bajar de piso
 
 - Junto a la escalera de bajada la ficha de la unidad fallaba al dibujarse y no aparecía el botón «⬇️ Bajar» (tampoco el aviso de «escalera sellada» hasta vencer al jefe). Corregido; también el texto junto a la escalera de subida. Solo cambia `public/index.html`.

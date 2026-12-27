@@ -6,6 +6,6 @@ for (const f of ['index', 'duelo', 'coliseo', 'tierras']) {
   ok(/font-family:'ADA Pixel'/.test(h) && /body \*\{font-family:'ADA Pixel'/.test(h), f + ': letra pixel aplicada al texto');
   ok(/ADA Pixel Title/.test(h) && /font-variant-ligatures:none/.test(h), f + ': títulos pixel y sin ligaduras');
   ok(!/googleapis|gstatic/.test(h), f + ': sin fuentes externas (funciona sin conexión)');
-  ok(/ADA_BUILD:3\.22\.2/.test(h), f + ': versión 3.22.2');
+  ok(/ADA_BUILD:3\.23\.0/.test(h), f + ': versión 3.23.0');
 }
 console.log(bad ? 'FALLÓ ' + bad : 'Todo bien'); process.exit(bad ? 1 : 0);

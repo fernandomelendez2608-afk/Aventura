@@ -601,6 +601,26 @@ const RK_CTX = {
   games, E, S, accounts, log: console, newCode, touchGame, dropGame,
   notify(g, p, rw) { for (const [c, ci] of conns) if (ci.code === g.code && ci.tok === p.token && c.open) send(c, { t: 'reward', r: rw }); },
 };
+/* ---------- avisos a Discord (v3.23.0): webhooks, sin bot ---------- */
+const { Discord, changelog } = require('./discord.js');
+const DC = new Discord(process.env, { get: k => accStore.getMeta(k), set: (k, v) => accStore.setMeta(k, v) });
+const rkInfo = g => { const pre = S.PRESETS.find(x => x.id === g.ranked.mode) || {}; return { e: pre.e, n: pre.n || g.ranked.mode, d: pre.d || '', score: PG.SCORE_MODES.includes(g.ranked.mode), startAt: g.ranked.startAt }; };
+const dcSafe = f => (...a) => { try { const r = f(...a); if (r && r.catch) r.catch(e => console.error('Discord:', e && e.message)); } catch (e) { console.error('Discord:', e && e.message); } };
+if (DC.enabled) {
+  RK_CTX.onOpen = dcSafe(async g => { const i = rkInfo(g), r = await DC.once('openday:' + g.ranked.day, 'clasificatoria', DC.rankedOpen(i, true)); if (r === 'dup') await DC.once('open:' + g.code, 'clasificatoria', DC.rankedOpen(i, false)); });
+  RK_CTX.onStart = dcSafe(g => DC.once('start:' + g.code, 'clasificatoria', DC.rankedStart(rkInfo(g), { humans: g.players.filter(p => !p.bot).length, bots: g.players.filter(p => p.bot).length })));
+  RK_CTX.onResult = dcSafe((g, res) => DC.once('res:' + g.code, 'clasificatoria', DC.rankedResult(rkInfo(g), res)));
+}
+async function discordBoot() {
+  if (!DC.enabled) return;
+  console.log('Discord: avisos activados →', DC.describe());
+  if (process.env.DISCORD_TEST === '1') for (const k of ['anuncios', 'clasificatoria']) DC.post(k, DC.testMsg(k));
+  if (!DC.announceVersion || !DC.hooks.anuncios) return;
+  if (!remote) { console.log('Discord: sin guardado en la nube no se anuncian versiones (se repetiría en cada reinicio).'); return; }
+  const v = require('./package.json').version; let ch = null; try { ch = changelog(fs.readFileSync(path.join(__dirname, 'README.md'), 'utf8'), v); } catch (e) { /* sin README */ }
+  DC.once('ver:' + v, 'anuncios', DC.version(v, ch && ch.title, ch && ch.bullets));
+}
+
 /* ---------- reloj de turnos, guardado y "mantener despierto" ---------- */
 let lastRetry = 0;
 setInterval(() => {
@@ -649,5 +669,6 @@ const bootP = (async function boot() {
   await TR.init({ get: k => accStore.getMeta(k), set: (k, v) => accStore.setMeta(k, v) }).catch(e => console.error('Tierras Rotas no pudo arrancar:', e && e.message));
   console.log('Partidas cargadas:', games.size, '· guardado en', remote ? 'la nube (Upstash)' : 'disco local (se pierde si Render reinicia)', '· avisos', vapid ? 'listos' : 'no disponibles');
   server.listen(PORT, () => console.log('Aventura de almas escuchando en el puerto', PORT));
+  discordBoot().catch(e => console.error('Discord:', e && e.message));
 })();
 if (process.env.ADA_TEST) module.exports = { ready: bootP, games, conns, advance, remindAll, notifyAttacks, notifyEvents, touchGame };
