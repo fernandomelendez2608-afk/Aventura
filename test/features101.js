@@ -43,7 +43,7 @@ ok(/^!Entrégala en el pueblo/.test(T.qTurn(w, A, qc.id)), 'se entrega en el pue
 ok(/cumplida/.test(T.qTurn(w, A, qc.id)) && A.b.gold === g0 + qc.g && (A.b.xp + A.b.lvl * 1000) > x0 && A.qd.includes(qc.id) && !A.q.some(x => x.id === qc.id), 'entregar da oro y experiencia y la marca como hecha hoy');
 ok(/^!Ya la cumpliste hoy/.test(T.qAccept(w, A, qc.id, D)), 'no se repite la misma misión el mismo día');
 // recolección
-const qr = q.find(x => x.t === 'recolecta'); A.q = []; A.qd = []; T.qAccept(w, A, qr.id, D); ok(/^!Te faltan/.test(T.qTurn(w, A, qr.id)), 'sin materiales no se entrega');
+const qr = q.find(x => x.t === 'recolecta'); A.q = []; A.qd = []; A.mats = {}; T.qAccept(w, A, qr.id, D); ok(/^!Te faltan/.test(T.qTurn(w, A, qr.id)), 'sin materiales no se entrega');
 A.mats = { [qr.k]: qr.n + 3 }; const g1 = A.b.gold; ok(/cumplida/.test(T.qTurn(w, A, qr.id)) && A.mats[qr.k] === 3 && A.b.gold === g1 + qr.g, 'la entrega gasta los materiales pedidos y da la recompensa');
 // guarida
 const qg = q.find(x => x.t === 'guarida'); A.q = []; A.qd = []; T.qAccept(w, A, qg.id, D); const lg = w.lairs.find(l => l.id === qg.k), bg = s.F.find(f => f.lair === lg.id && f.boss && !f.dead);

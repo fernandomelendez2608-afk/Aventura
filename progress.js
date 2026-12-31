@@ -101,6 +101,7 @@ function rankedCfg(S, id) {
   const pre = S.PRESETS.find(x => x.id === id); if (!pre) return null;
   const cfg = Object.assign({}, pre.cfg, { turnHours: 6, maxTurns: 0 });
   if (SCORE_MODES.includes(id)) cfg.victory = 'puntos';
+  if (id === 'coliseo') { cfg.colEvery = 4; cfg.colSeasons = 6; } // con turnos de 6 h: un torneo al día y 6 días en total (con 10 y 8 serían 20 días)
   return cfg;
 }
 function ensureRanked(ctx) { // ctx: { games, E, S, newCode, touchGame, dropGame, log, now? }
@@ -149,11 +150,13 @@ const MIS_D = [
   { id: 'd_k15', m: 'kills', n: 15, r: 25, t: 'Elimina 15 enemigos' }, { id: 'd_k40', m: 'kills', n: 40, r: 45, t: 'Elimina 40 enemigos' },
   { id: 'd_boss', m: 'boss', n: 1, r: 60, t: 'Derrota a un jefe' }, { id: 'd_s60', m: 'score', n: 60, r: 30, t: 'Suma 60 puntos en tus partidas' },
   { id: 'd_s150', m: 'score', n: 150, r: 50, t: 'Suma 150 puntos en tus partidas' }, { id: 'd_fin', m: 'finish', n: 1, r: 50, t: 'Termina una partida' },
-  { id: 'd_rk', m: 'ranked', n: 1, r: 40, t: 'Únete a la clasificatoria del día' }, { id: 'd_win', m: 'win', n: 1, r: 70, t: 'Gana una partida' }];
+  { id: 'd_rk', m: 'ranked', n: 1, r: 40, t: 'Únete a la clasificatoria del día' }, { id: 'd_win', m: 'win', n: 1, r: 70, t: 'Gana una partida' },
+  { id: 'd_trk', m: 'trkills', n: 20, r: 40, t: 'Elimina 20 criaturas en Tierras Rotas' }, { id: 'd_trq', m: 'trquest', n: 1, r: 45, t: 'Cumple una misión del tablón de Tierras Rotas' }];
 const MIS_W = [
   { id: 'w_k150', m: 'kills', n: 150, r: 120, t: 'Elimina 150 enemigos' }, { id: 'w_boss3', m: 'boss', n: 3, r: 150, t: 'Derrota a 3 jefes' },
   { id: 'w_s600', m: 'score', n: 600, r: 150, t: 'Suma 600 puntos en tus partidas' }, { id: 'w_fin3', m: 'finish', n: 3, r: 160, t: 'Termina 3 partidas' },
-  { id: 'w_win1', m: 'win', n: 1, r: 140, t: 'Gana una partida' }, { id: 'w_rk3', m: 'ranked', n: 3, r: 180, t: 'Únete a 3 clasificatorias' }];
+  { id: 'w_win1', m: 'win', n: 1, r: 140, t: 'Gana una partida' }, { id: 'w_rk3', m: 'ranked', n: 3, r: 180, t: 'Únete a 3 clasificatorias' },
+  { id: 'w_trb', m: 'trboss', n: 2, r: 150, t: 'Derrota a 2 jefes de guarida en Tierras Rotas' }];
 const BONUS_D = 30, BONUS_W = 100;
 const weekNo = now => Math.floor((dayNo(now) + 3) / 7);       // las semanas empiezan el lunes
 const weekStart = now => (weekNo(now) * 7 - 3) * 86400000 - TZ;
@@ -173,6 +176,15 @@ function roll(d, now) {
 function track(d, metric, amount, now) {
   if (!(amount > 0)) return; const a = roll(d, now || Date.now());
   a.dq.m[metric] = (a.dq.m[metric] || 0) + amount; a.wq.m[metric] = (a.wq.m[metric] || 0) + amount; dirty.add(d);
+}
+const TR_DAY_CAP = 60; // tope de ánimas por día ganadas en Tierras Rotas (evita granjear)
+function tierrasReward(d, ap, now) { // lo hecho en Tierras Rotas suma a tu cuenta: experiencia, ánimas (con tope diario) y misiones; devuelve null si no hubo nada
+  if (!ap || !(ap.k > 0 || ap.q > 0)) return null; now = now || Date.now();
+  const a = roll(d, now), dn = dayNo(now); a.trd = a.trd && a.trd.k === dn ? a.trd : { k: dn, a: 0 };
+  track(d, 'trkills', ap.k, now); track(d, 'kills', ap.k, now); track(d, 'trquest', ap.q, now); track(d, 'trboss', ap.l, now); track(d, 'boss', ap.b, now);
+  const xp = ap.k * 2 + ap.b * 15 + ap.l * 25 + ap.q * 20, wantA = ap.b * 3 + ap.l * 6 + ap.q * 4, ani = Math.max(0, Math.min(wantA, TR_DAY_CAP - a.trd.a));
+  const r = addXp(a, xp); a.trd.a += ani; a.ani += ani + r.bonus; dirty.add(d);
+  return { xp, ani: ani + r.bonus, up: r.to > r.from ? r.to : 0, lvl: a.lvl };
 }
 function rankedJoin(d, code, now) { const a = roll(d, now || Date.now()); if (a.dq.rc === code) return; a.dq.rc = code; track(d, 'ranked', 1, now); }
 function login(d, now) { // premio por conectarte a una partida hoy; null si ya lo cobraste
@@ -257,4 +269,4 @@ class Top {
   }
   async flush() { if (!this.dirty || !this.ready) return; this.dirty = false; try { await this.io.set('top', JSON.stringify(this.sorted().slice(0, 300))); } catch (e) { this.dirty = true; this.log.error('Top: no se pudo guardar', e.message); } }
 }
-module.exports = { SCORE_MODES, login, missions, claim, swapMission, SWAP_COST, track, rankedJoin, sample, flush, Top, tid, buy, equip, MAX_LVL, need, ORDER, pg, brief, addXp, dayNo, dayStart, modeOfDay, rewardFor, settle, rankedCfg, ensureRanked, startRanked, info, START_H, FILL_TO };
+module.exports = { tierrasReward, SCORE_MODES, login, missions, claim, swapMission, SWAP_COST, track, rankedJoin, sample, flush, Top, tid, buy, equip, MAX_LVL, need, ORDER, pg, brief, addXp, dayNo, dayStart, modeOfDay, rewardFor, settle, rankedCfg, ensureRanked, startRanked, info, START_H, FILL_TO };

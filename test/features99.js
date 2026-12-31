@@ -6,9 +6,10 @@ let bad = 0; const ok = (c, m) => { console.log((c ? '  ✓ ' : '  ✗ ') + m); 
 const I = C._i, sleep = ms => new Promise(r => setTimeout(r, ms));
 const run = (w, secs, inp) => { let dead = []; for (let i = 0; i < secs * 30; i++) dead = dead.concat(T.step(w, inp || {}, 1 / 30)); return dead; };
 // ---- zonas
-ok(T.zoneOf(T.CX, T.CY).id === 'pueblo' && T.zoneOf(T.CX + 300, T.CY).id === 'pradera' && T.zoneOf(T.CX + 700, T.CY).id === 'bosque' && T.zoneOf(T.CX + 1000, T.CY).id === 'desolacion', 'pueblo, pradera, bosque y desolación según la distancia');
-ok(T.isPvp(T.CX + 1000, T.CY) && !T.isPvp(T.CX + 700, T.CY) && !T.isPvp(T.CX, T.CY), 'el PvP solo existe en la Desolación');
-ok(T.lvlAt(T.CX + 300, T.CY) < T.lvlAt(T.CX + 700, T.CY) && T.lvlAt(T.CX + 700, T.CY) < T.lvlAt(T.CX + 1100, T.CY) && T.lvlAt(T.CX, T.CY) === 0, 'cuanto más lejos del pueblo, más nivel tienen las criaturas');
+const spx = require('./_spot.js'), P1 = spx(700, { rad: 100 }), P2 = spx(1700, { rad: 100 }), P3 = spx(3100, { rad: 100 });
+ok(T.zoneOf(T.CX, T.CY).id === 'pueblo' && T.zoneOf(P1.x, P1.y).id === 'pradera' && T.zoneOf(P2.x, P2.y).id === 'bosque' && T.zoneOf(P3.x, P3.y).id === 'desolacion', 'pueblo, pradera, bosque y desolación según la distancia');
+ok(T.isPvp(P3.x, P3.y) && !T.isPvp(P2.x, P2.y) && !T.isPvp(T.CX, T.CY), 'el PvP solo existe en la Desolación');
+{ const q = [spx(500, { rad: 60 }), spx(900, { rad: 60 }), spx(1200, { rad: 60 })].sort((a, b) => T.dist(a.x, a.y) - T.dist(b.x, b.y)); ok(T.lvlAt(q[0].x, q[0].y) < T.lvlAt(q[1].x, q[1].y) && T.lvlAt(q[1].x, q[1].y) < T.lvlAt(q[2].x, q[2].y) && T.lvlAt(T.CX, T.CY) === 0, 'cuanto más lejos del pueblo, más nivel tienen las criaturas'); }
 // ---- mundo
 const w = T.create(5), s = w.s;
 ok(w.bossSpots.length === 4 && s.F.filter(f => f.boss && !f.lair).length === 4 && s.F.filter(f => f.boss && !f.lair).every(f => T.zoneOf(f.x, f.y).id === 'desolacion'), 'hay 4 jefes del mundo en la Desolación');
@@ -18,11 +19,11 @@ ok(T.inTown(A.x, A.y) && A.team !== B.team && A.team >= 2, 'los héroes nacen en
 A.x = T.CX; A.y = T.CY; B.x = T.CX + 10; B.y = T.CY; const hp0 = B.hp; I.emit; C.hit(s, A, B, 30, 'tajo', {});
 ok(s.nohit(A, B) === true, 'en el pueblo nadie puede herir a otro jugador');
 const en = I.mkEnemy(s, 'lobo', 3, T.CX + 5, T.CY); ok(s.nohit(en, A) === true, 'las criaturas no pueden herir a quien está en el pueblo');
-A.x = B.x = T.CX + 300; ok(s.nohit(A, B) === true, 'en la pradera los jugadores no se hieren entre sí');
-A.x = T.CX + 1000; B.x = T.CX + 1010; A.y = B.y = T.CY; ok(s.nohit(A, B) === false, 'en la Desolación sí pueden pelear');
-A.x = T.CX + 1000; B.x = T.CX + 700; ok(s.nohit(A, B) === true, 'si uno de los dos está fuera de la Desolación, no cuenta');
+A.x = B.x = P1.x; A.y = B.y = P1.y; ok(s.nohit(A, B) === true, 'en la pradera los jugadores no se hieren entre sí');
+A.x = P3.x; B.x = P3.x + 10; A.y = B.y = P3.y; ok(s.nohit(A, B) === false, 'en la Desolación sí pueden pelear');
+A.x = P3.x; A.y = P3.y; B.x = P2.x; B.y = P2.y; ok(s.nohit(A, B) === true, 'si uno de los dos está fuera de la Desolación, no cuenta');
 // aparición de criaturas
-{ const w2 = T.create(9), p = T.join(w2, 1, 'Cai', C.newBuild('cazador', 'arco'), { x: T.CX + 300, y: T.CY }); p.inv = 999; p.hp = p.maxHp = 1e9;
+{ const w2 = T.create(9), p = T.join(w2, 1, 'Cai', C.newBuild('cazador', 'arco'), { x: P1.x, y: P1.y }); p.inv = 999; p.hp = p.maxHp = 1e9;
   run(w2, 20, {}); const foes = w2.s.F.filter(f => f.kind === 'e' && !f.boss && !f.lair);
   ok(foes.length >= 3 && foes.length <= 12, 'cerca de un jugador aparecen criaturas (' + foes.length + ')');
   ok(foes.every(f => T.dist(f.x, f.y) >= T.TOWN_R), 'ninguna criatura aparece ni entra en el pueblo');
@@ -62,7 +63,7 @@ A.x = T.CX + 1000; B.x = T.CX + 700; ok(s.nohit(A, B) === true, 'si uno de los d
   TR.handle(c1, { t: 'tr', a: 'in', mx: 1, my: 0, aim: 0, atk: 0, block: 0 }, ctx); const x0 = p.f.x; await sleep(500); ok(p.f.x > x0 + 20, 'el héroe se mueve con las órdenes del celular');
   // tienda solo en el pueblo
   p.f.b.gold = 5000; TR.handle(c1, { t: 'tr', a: 'op', o: 'buy', i: 0 }, ctx); ok(p.f.b.inv.length === 1 || p.f.b.gold < 5000, 'en el pueblo se puede comprar');
-  p.f.x = T.CX + 300; p.f.y = T.CY; const n1 = p.f.b.inv.length; TR.handle(c1, { t: 'tr', a: 'op', o: 'buy', i: 1 }, ctx); ok(p.f.b.inv.length === n1 && c1.q.some(m => m.a === 'msg' && /pueblo/.test(m.m)), 'fuera del pueblo no se compra');
+  p.f.x = P1.x; p.f.y = P1.y; const n1 = p.f.b.inv.length; TR.handle(c1, { t: 'tr', a: 'op', o: 'buy', i: 1 }, ctx); ok(p.f.b.inv.length === n1 && c1.q.some(m => m.a === 'msg' && /pueblo/.test(m.m)), 'fuera del pueblo no se compra');
   TR.handle(c1, { t: 'tr', a: 'op', o: 'equip', i: 0 }, ctx);
   // segundo jugador y takeover
   const accB = { key: 'k2' }, ctxB = { d: () => accB, save: () => Promise.resolve() }, c2 = mkc();
@@ -80,11 +81,11 @@ A.x = T.CX + 1000; B.x = T.CX + 700; ok(s.nohit(A, B) === true, 'si uno de los d
   const pb = [...TR._pls.values()][0]; pb.f.x = T.CX; pb.f.y = T.CY; pb.f.b.gold = 321; TR.handle(c2, { t: 'tr', a: 'leave' }, ctxB); ok(c2.q.some(m => m.a === 'left') && accB.tier && accB.tier.b.gold === 321 && TR._pls.size === 0, 'salir desde el pueblo guarda al héroe y lo quita del mundo');
   const c4 = mkc(); TR.handle(c4, { t: 'tr', a: 'enter' }, ctxB); ok(c4.q.some(m => m.a === 'init') && [...TR._pls.values()][0].f.b.gold === 321 && [...TR._pls.values()][0].f.name === 'Beto', 'al volver, tu héroe sigue igual (nivel, oro y equipo)');
   // desconexión con peligro cerca: se queda un rato
-  const pf = [...TR._pls.values()][0]; pf.f.x = T.CX + 500; pf.f.y = T.CY; const ek = I.mkEnemy(world.s, 'lobo', 2, pf.f.x + 60, pf.f.y); world.s.F.push(ek); TR.close(c4); ok(TR._pls.size === 1 && pf.leaveAt > Date.now(), 'si te desconectas con enemigos cerca, tu héroe se queda dormido unos segundos (no se puede huir desconectando)');
+  const pf = [...TR._pls.values()][0]; pf.f.x = P1.x; pf.f.y = P1.y; const ek = I.mkEnemy(world.s, 'lobo', 2, pf.f.x + 60, pf.f.y); world.s.F.push(ek); TR.close(c4); ok(TR._pls.size === 1 && pf.leaveAt > Date.now(), 'si te desconectas con enemigos cerca, tu héroe se queda dormido unos segundos (no se puede huir desconectando)');
   TR.stop();
   // ---- página y servidor real
   const html = fs.readFileSync(__dirname + '/../public/tierras.html', 'utf8');
-  ok(/ADA_BUILD:3\.23\.0/.test(html) && /id="ovDead"/.test(html) && /tierras\.js/.test(html) && /saquear|Saquear/.test(html), 'la página de Tierras Rotas está completa');
+  ok(/ADA_BUILD:3\.39\.1/.test(html) && /id="ovDead"/.test(html) && /tierras\.js/.test(html) && /saquear|Saquear/.test(html), 'la página de Tierras Rotas está completa');
   const port = 3990 + (process.pid % 9), dir = '/tmp/ada-f99'; fs.rmSync(dir, { recursive: true, force: true });
   const srv = spawn('node', ['server.js'], { cwd: __dirname + '/..', env: { ...process.env, DATA_DIR: dir, PORT: String(port) }, stdio: 'ignore' });
   const get = p => new Promise(res => http.get({ port, path: p }, r => { let b = ''; r.on('data', d => b += d); r.on('end', () => res({ s: r.statusCode, b })); }).on('error', () => res({ s: 0, b: '' })));

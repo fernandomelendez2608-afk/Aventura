@@ -46,6 +46,122 @@ Modo nuevo, más sencillo, tipo Civilization con las reglas de este mundo. Se el
 - **Bots**: investigan solos, reclutan lo mejor que pueden pagar, fundan ciudades y construyen.
 - Archivos: `shared.js` (`S.CIV`), `engine.js`, `public/index.html`; no hay archivos nuevos en la raíz. Prueba: `test/features68.js`.
 
+## v3.39.1 — Coliseo clásico más parejo y listo para la clasificatoria
+- **En la clasificatoria**, el Coliseo clásico ahora dura **6 torneos, uno al día** (6 días en total). Antes, con turnos de 6 horas, habría durado unos 20 días.
+- **Menos bola de nieve:** antes quien ganaba el primer torneo solía ganarlos casi todos. Ahora los últimos puestos reciben más materiales y experiencia que el campeón (la gloria sigue premiando al que gana), y las carreras quedan más disputadas.
+- En las partidas normales del Coliseo no cambia nada de duración: siguen siendo 8 torneos, uno cada 10 turnos.
+
+## v3.39.0 — Más clases, armas y accesorios
+- **Seis clases nuevas**, disponibles en todos los modos, cada una con dos especializaciones: 🏟️ **Gladiador** (Mirmillón, Retiario), 🌿 **Druida** (Señor del bosque, Invocatormentas), 🥷 **Ninja** (Shinobi, Maestro del ninjutsu), 🕯️ **Brujo** (Pactante, Ritualista), 🐴 **Caballero** (Jinete, Guardia real) y 👹 **Cazamonstruos** (Cazadragones, Exterminador).
+- **Cinco armas nuevas:** 🌙 Cimitarra (pega más a enemigos heridos), 🐾 Garras (muy rápidas), ⛏️ Pico de guerra (perfora armaduras), ⛓️ Mangual (puede aturdir) y ✴️ Shuriken (se lanza de lejos, dos veces por turno).
+- **Tierras Rotas y Coliseo: el combate en vivo ahora entiende más efectos.** Antes algunas clases tenían bonos que ahí no se notaban. Ahora funcionan: ignorar defensa, veneno, quemadura, hielo que ralentiza, y las auras de los aliados cercanos. Las armas que perforan (daga, katana, ballesta, bastones…) también ignoran defensa en tiempo real.
+- **Accesorios nuevos y un tercer espacio:** además del anillo y el amuleto, ahora llevas un 🧿 **talismán**. Hay 14 accesorios más (puntería, ferocidad, ceniza, escarcha, víbora, sombra, estandarte…) y caen de criaturas y jefes.
+- Las armas nuevas también se pueden forjar en el modo por turnos.
+
+## v3.38.0 — Ciudades jugables y reclamación por asedio
+
+- 🏰 Las ciudades del mapa ahora son pueblos amurallados de verdad: muralla, plaza con pozo, iglesia, herrería, mercado, posada y casas con interior, igual que el pueblo inicial. Son 52 ciudades más el pueblo inicial (34 capitales), repartidas por todo el mundo y con su nombre encima.
+- Dentro de cada ciudad estás a salvo: las criaturas no entran y no hay PvP. Puedes comprar, vender, forjar, comer, recoger misiones y hacer todo lo que hacías en el pueblo inicial.
+- ⚔️ **Reclamar una ciudad**: el líder del gremio va a la plaza con al menos 2 miembros y pulsa «Reclamar» en la pestaña del gremio (cuesta 300 💰, 900 en las capitales). Vienen 3 oleadas de criaturas y al final un capitán. Si el gremio las vence, la ciudad es suya.
+- Si el gremio pierde (todos caen, se van o se acaba el tiempo), las criaturas se retiran y hay que esperar 15 minutos para volver a intentarlo.
+- Una ciudad con dueño muestra la etiqueta del gremio [TAG] en dorado. Otro gremio puede atacarla, pero con oleadas más duras.
+- 💰 Las ciudades pagan: cada 5 minutos, los miembros conectados del gremio reciben oro por cada ciudad que tengan (más por las capitales).
+- Si ningún miembro pisa la ciudad en 10 días, queda sin dueño. El pueblo inicial no se puede reclamar.
+- Durante un asedio sale un aviso arriba con el tiempo que queda.
+
+## v3.37.0 — Tierras Rotas ahora es el mundo de Dhroilith
+
+- 🗺️ El mundo de Tierras Rotas sale de tu mapa de Azgaar (Dhroilith), reducido a unos 9000 × 9000 pasos: casi 14 veces más grande que antes.
+- 🌊 El mar y los lagos son de verdad: no se pueden cruzar a pie, y ninguna criatura, recurso o guarida aparece en el agua.
+- 🌍 Los biomas siguen el mapa: desierto, tierras nevadas, pantano y montañas de ceniza están donde los pusiste. Hay praderas y bosques en el resto.
+- 🏰 Las 201 capitales y ciudades más grandes ya aparecen con su nombre en el mapa y en el minimapa. Por ahora solo el pueblo inicial (la capital Myrkridhor) es una ciudad jugable; las demás vienen en la siguiente versión.
+- ☠️ El peligro sigue creciendo con la distancia al pueblo inicial: pradera cerca, bosque más lejos y PvP en el territorio lejano. Los niveles de las criaturas suben más despacio porque todo es más grande.
+- Hay más recursos repartidos por el mundo (unos 4000), y las guaridas y los jefes mundiales están lejos, en tierra firme.
+- ⚠️ Al ser un mundo nuevo, las construcciones y tumbas del mundo anterior no se conservan. Se mantienen los héroes, el cementerio, los gremios, el mercado y todo lo de tu cuenta.
+
+## v3.36.0 — Asedios: tus construcciones ahora corren riesgo
+
+- Las paredes, puertas y ventanas tienen vida. Una pared de madera aguanta poco.
+- ⬆️ **Mejorar**: con la herramienta nueva puedes subir una pieza a piedra (6 piedra y 2 madera) y luego a hierro (5 hierro y 4 piedra). Aguantan 160 y 320 de daño.
+- 🔧 Si una pieza está dañada, la misma herramienta la repara por 1 madera y 1 piedra.
+- Durante la Luna de sangre, la Invasión y el Titán, las criaturas que persiguen a jugadores cerca de una base golpean las paredes hasta derribarlas. Fuera de esos eventos no pasa nada.
+- Las paredes dañadas se ven agrietadas, y las de piedra y hierro tienen su propio color.
+- En un territorio de gremio, cualquier miembro puede reparar y mejorar.
+
+## v3.35.0 — Bases de gremio en Tierras Rotas
+
+- 🚩 **Bandera de gremio**: el líder la coloca (40 madera, 20 piedra, 10 hierro) y marca un territorio de 17×17 casillas. Cada gremio tiene una sola bandera.
+- Dentro del territorio solo construye tu gremio: los demás jugadores no pueden poner nada.
+- Las piezas de los miembros dentro del territorio se comparten: puertas con candado y cofres los abren todos los del gremio.
+- Cada quien recoge sus piezas; el líder puede recoger cualquiera del territorio.
+- Si alguien sale del gremio, sus piezas dejan de ser compartidas. Si recoges la bandera, el territorio queda libre.
+- No se puede poner la bandera si hay construcciones de otros jugadores dentro, ni cerca de la bandera de otro gremio.
+
+## v3.34.0 — Construir es más cómodo y la casa sirve de algo
+- **Construcción por área:** en el modo construir, elige suelo, pared, techo o recoger y toca el botón 📐. Luego toca dos esquinas y se coloca todo de una vez: el suelo y el techo rellenan el rectángulo, y la pared hace solo el borde de la habitación. Puedes llegar hasta 15×15 casillas y verás cuántas casillas y cuánto material se usa. Si te faltan materiales, se detiene al llegar al límite.
+- **🛏️ Cama:** va sobre tu suelo. Tócala para dormir: te curas por completo (si no hay criaturas cerca). La cama donde duermes es donde apareces al entrar al juego.
+- **⚒️ Forja propia:** fabrica equipo junto a ella, sin ir al pueblo.
+- **🥬 Huerto:** crece 1 baya cada 4 minutos, hasta 3. Tócalo para cosechar.
+
+## v3.33.0 — Mascotas y montura en Tierras Rotas
+- **🥚 Mascotas:** en el pueblo puedes comprar un huevo. De él nace una criatura al azar (común, rara o épica) que te sigue y pelea a tu lado. Si cae, vuelve a los 45 segundos. Puedes mandarla a descansar y llamarla desde tu ficha.
+- **🐎 Montura:** cómprala en el pueblo y súbete desde tu ficha: vas un 30 % más rápido, pero un golpe te derriba.
+- Tu mascota y tu montura son de tu cuenta: **siguen contigo aunque tu héroe muera**. Un huevo nuevo reemplaza a la mascota anterior.
+- Los compañeros de gremio y sus mascotas no se golpean entre sí.
+
+## v3.32.0 — Accesorios y dos clases nuevas
+- **Accesorios en Tierras Rotas:** ahora caen de las criaturas y los jefes 💍 anillos y 📿 amuletos. Llevas uno de cada tipo y se equipan desde la mochila. Su efecto crece con el material.
+- Anillos: vigor (más salud), filo (más daño), celeridad (más velocidad), sangre (robas vida) y fortuna (más oro).
+- Amuletos: guardia (más defensa), savia (regeneras salud), espinas (devuelves daño), sabio (más experiencia) y viajero (el hambre y la sed bajan más lento).
+- Si tu héroe muere, sus accesorios quedan en la tumba como el resto de su equipo.
+- **Dos clases nuevas**, disponibles en todos los modos: 🧭 **Explorador** (rápido, con alcance y regeneración; subclases Rastreador y Superviviente) y 🎯 **Cazarrecompensas** (ataca primero y ignora defensa; subclases Tirador y Sicario).
+
+## v3.31.0 — Biomas en Tierras Rotas
+- Más allá de la Pradera el mundo se divide en **4 biomas**, cada uno con su color en el mapa, sus criaturas y su clima. Verás el nombre del bioma en tu pantalla.
+- 🏜️ **Desierto** (este): la sed baja más rápido, pero hay cactus que te dan agua.
+- 🌋 **Tierra de Cenizas** (sur): criaturas de fuego que dan 25 % más de experiencia.
+- 🐸 **Pantano** (oeste): hay hongos comestibles y mucho no-muerto.
+- ❄️ **Tierras Nevadas** (norte): el frío da más hambre, pero hay más hierro.
+
+## v3.30.0 — Gremios en Tierras Rotas
+- Ya puedes **fundar un gremio** (cuesta 500 💰) con un nombre y una etiqueta corta, por ejemplo [ALMA]. La etiqueta aparece junto a tu nombre en el mundo.
+- El líder invita a jugadores conectados, hasta 8 miembros. Quien recibe la invitación la acepta desde su ficha, en el apartado «Gremio».
+- Entre compañeros **no hay fuego amigo**, ni siquiera en la Desolación, y ganan **10 % más de experiencia y oro** si hay un compañero cerca.
+- Tienes **chat del gremio**: escribe «/g mensaje» en el chat.
+- Si el líder se va, el liderazgo pasa al miembro más antiguo.
+
+## v3.29.0 — Mercado de jugadores en Tierras Rotas
+- Nuevo **🏪 Mercado** en el pueblo: pon a la venta objetos de tu mochila con el botón «Mercado» y fija tu precio.
+- Los demás jugadores los compran desde su ficha. El oro te llega aunque estés desconectado: lo cobras al volver a entrar.
+- Hay una comisión del 5 % al vender. Puedes tener hasta 5 objetos a la venta, duran 3 días y puedes retirarlos cuando quieras.
+
+## v3.28.0 — El Titán de Tierras Rotas
+- Nuevo evento del mundo: 🌋 **Titán**. Un jefe gigante (Dragón, Coloso, Conde o Hidra) despierta lejos del pueblo, con mucha más vida de lo normal.
+- Se avisa en el chat hacia dónde está y a cuántos pasos. Quien lo derrote se lleva un botín enorme (8 objetos) y mucha experiencia, y cuenta doble para tus misiones de jefes de guarida.
+- Si nadie lo vence en 10 minutos, se retira.
+
+## v3.27.0 — Eventos del mundo en Tierras Rotas
+- Cada 7 a 13 minutos, con gente conectada, pasa un **evento** que avisa en el chat y aparece en tu pantalla con cuenta regresiva.
+- 🩸 **Luna de sangre:** hay más criaturas y más élites, pero dan 50 % más de experiencia y oro.
+- ⚔️ **Invasión:** una horda aparece alrededor del pueblo. Vencer a sus criaturas da el doble de experiencia y oro.
+- 🌧️ **Lluvia:** durante unos minutos la sed no baja.
+
+## v3.26.0 — Oficios en Tierras Rotas
+- Tu héroe ahora tiene **4 oficios** que suben de nivel (1 a 10) con lo que haces: 🌿 Recolector (árboles y bayas), ⛏️ Minero (rocas y hierro), 🍳 Cocinero (asar carne) y ⚒️ Herrero (fabricar equipo).
+- Cada nivel da ventajas: más material por recolección, la comida asada sacia más y a veces asas de más, y fabricar equipo cuesta menos materiales (hasta un 45 % menos).
+- Tus oficios se ven en tu ficha, junto a la supervivencia, y se guardan en tu cuenta.
+
+## v3.25.0 — Tierras Rotas se une a tu cuenta
+- Tus **auras y capas** de la tienda de ánimas ahora se ven también en Tierras Rotas. Elígelas en tu ficha, en el apartado «Tu cuenta».
+- Cada jugador muestra su **nivel de cuenta** (✦) junto al nombre.
+- Lo que haces en Tierras Rotas suma **experiencia y ánimas a tu cuenta**: criaturas, jefes, jefes de guarida y misiones del tablón. Las ánimas tienen un tope de 60 al día para que nadie tenga que granjear.
+- Hay **misiones diarias y semanales nuevas** que se cumplen en Tierras Rotas: eliminar criaturas, cumplir una misión del tablón y vencer jefes de guarida.
+
+## v3.24.0 — Botón de Discord en el menú
+
+- En la pestaña Perfil aparece el botón «👾 Discord», que abre el servidor de la comunidad. Solo se muestra si pones en Render la variable `DISCORD_INVITE` con un enlace de invitación (`https://discord.gg/...`); conviene uno que no caduque.
+- Cambian `server.js` y `public/index.html`.
+
 ## v3.23.0 — Avisos a Discord (webhooks)
 
 - 🏆 En el canal de la clasificatoria el juego publica solo: cuando se abre la sala del día (con la hora de inicio en la zona de cada persona), cuando empieza y cuando termina (top 3).

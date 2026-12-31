@@ -95,6 +95,11 @@
     calavera:  { n: 'Calavera',    e: '💀', slot: 'arma',       w: true, magic: true, base: 8,  range: 3, min: 1, pierce: 0.2, necro: true, d: 'Arma mágica: alcance 3, ignora 20% de defensa. Una mano (admite escudo). Nigromante: +30% de daño, +1 alcance y esqueletos con +20% de salud' },
     baculosan: { n: 'Báculo del sanador', e: '✚', slot: 'arma', w: true, magic: true, base: 4, range: 3, min: 1, two: true, heal: 10, d: 'Hace poco daño a enemigos, pero en vez de herir a tus aliados los CURA a distancia (alcance 3, gasta un ataque). Dos manos. Sanador y puntos de Médico curan más' },
     silbato:   { n: 'Silbato',     e: '📯', slot: 'arma',       w: true, base: 3,  range: 4, min: 1, multi: 4, whistle: true, d: 'Alcance 4, poco daño, pero ataca 4 veces por turno. Una mano. Invocador: +35% de daño y sus invocaciones hacen +20% de daño' },
+    cimitarra: { n: 'Cimitarra',  e: '🌙', slot: 'arma',       w: true, base: 9,  range: 1, min: 1, exe: 0.20, d: 'Filo curvo: +20% de daño a enemigos por debajo de la mitad de salud. Una mano (admite escudo)' },
+    garras:    { n: 'Garras',      e: '🐾', slot: 'arma',       w: true, base: 6,  range: 1, min: 1, quick: true, mov: 1, d: 'Dos ataques por turno (el segundo hace 60%) y +1 movimiento. Una mano' },
+    pico:      { n: 'Pico de guerra', e: '⛏️', slot: 'arma',    w: true, base: 10, range: 1, min: 1, pierce: 0.30, two: true, d: 'Perfora armaduras: ignora 30% de defensa. Dos manos' },
+    mangual:   { n: 'Mangual',     e: '⛓️', slot: 'arma',       w: true, base: 9,  range: 1, min: 1, slow: 0.25, d: '25% de aturdir al objetivo (−2 de movimiento un turno). Una mano (admite escudo)' },
+    shuriken:  { n: 'Shuriken',    e: '✴️', slot: 'arma',       w: true, base: 4,  range: 3, min: 1, multi: 2, d: 'Alcance 3, poco daño, pero ataca 2 veces por turno. Una mano' },
     escudo:    { n: 'Escudo',      e: '🛡️', slot: 'escudo',     def: 4, d: 'Solo con armas de una mano' },
     casco:     { n: 'Casco',       e: '⛑️', slot: 'casco',      def: 2 },
     guantes:   { n: 'Guantes',     e: '🧤', slot: 'guantes',    def: 1 },
@@ -105,13 +110,13 @@
     mochila:   { n: 'Mochila',     e: '🎒', slot: 'mochila',    def: 0, pack: true, d: 'Amplía el inventario de quien la lleva' },
     antorcha:  { n: 'Antorcha',    e: '🔦', slot: 'antorcha',   def: 0, torch: true, d: 'De noche ilumina: ves más lejos y las criaturas no reciben su bono nocturno contra ti ni contra los aliados cercanos' },
   };
-  const WEAPON_KINDS = ['daga', 'espada', 'hacha', 'katana', 'hachabatalla', 'lanza', 'baston', 'varita', 'arco', 'arcolargo', 'ballesta', 'estoque', 'maza', 'bumeran', 'latigo', 'guadana', 'orbe', 'calavera', 'baculosan', 'silbato'];
+  const WEAPON_KINDS = ['daga', 'espada', 'hacha', 'katana', 'hachabatalla', 'lanza', 'baston', 'varita', 'arco', 'arcolargo', 'ballesta', 'estoque', 'maza', 'bumeran', 'latigo', 'guadana', 'orbe', 'calavera', 'baculosan', 'silbato', 'cimitarra', 'garras', 'pico', 'mangual', 'shuriken'];
   const GEAR_KINDS = ['escudo', 'casco', 'guantes', 'hombreras', 'pechera', 'pantalones', 'botas', 'mochila', 'antorcha'];
   const SLOTS = ['arma', 'escudo', 'casco', 'guantes', 'hombreras', 'pechera', 'pantalones', 'botas', 'mochila', 'antorcha'];
   const PACK = [0, 6, 10, 15, 21, 30]; // espacios extra según el material de la mochila
   const SLOT_NAMES = { arma: 'Arma', escudo: 'Escudo', casco: 'Casco', guantes: 'Guantes', hombreras: 'Hombreras', pechera: 'Pechera', pantalones: 'Pantalones', botas: 'Botas', mochila: 'Mochila', antorcha: 'Antorcha' };
 
-  const COUNT = { daga: 1, espada: 3, hacha: 3, katana: 4, hachabatalla: 5, lanza: 3, baston: 4, varita: 2, arco: 2, arcolargo: 3, ballesta: 4, estoque: 2, maza: 3, bumeran: 2, latigo: 2, guadana: 4, orbe: 3, calavera: 3, baculosan: 4, silbato: 2, escudo: 3, casco: 2, guantes: 1, hombreras: 2, pechera: 4, pantalones: 3, botas: 2, mochila: 3 };
+  const COUNT = { daga: 1, espada: 3, hacha: 3, katana: 4, hachabatalla: 5, lanza: 3, baston: 4, varita: 2, arco: 2, arcolargo: 3, ballesta: 4, estoque: 2, maza: 3, bumeran: 2, latigo: 2, guadana: 4, orbe: 3, calavera: 3, baculosan: 4, silbato: 2, cimitarra: 3, garras: 2, pico: 4, mangual: 3, shuriken: 2, escudo: 3, casco: 2, guantes: 1, hombreras: 2, pechera: 4, pantalones: 3, botas: 2, mochila: 3 };
   function recipe(kind, t) {
     const weapon = !!KINDS[kind].w;
     if (t === 5) return { escama: Math.max(1, Math.ceil(COUNT[kind] / 2)), alma: COUNT[kind] }; // dracónico: escamas de dragón + almas
@@ -336,6 +341,36 @@
     nigromante: { n: 'Nigromante', e: '💀', d: '+25% de daño mágico y +10% salud. Invoca esqueletos cerca de una ciudad (cuestan huesos).', mods: { magic: 0.25, hpPct: 0.10, calav: 0.30 }, summons: ['esqueleto'],
       sub: { senor: { n: 'Señor de huesos', e: '🦴', d: 'Sus esqueletos tienen +35% de salud y él +15% de daño mágico.', mods: { sumHp: 0.35, magic: 0.15 } },
              maldito: { n: 'Maldito', e: '☠️', d: 'Sus esqueletos hacen +30% de daño y él +20% de daño mágico.', mods: { sumDmg: 0.30, magic: 0.20 } } } },
+  });
+  // clases de exploración y caza (v3.32.0)
+  Object.assign(CLASSES, {
+    explorador: { n: 'Explorador', e: '🧭', d: '+1 movimiento, +1 alcance, +5% de daño, +4% de salud y se cura 2% por turno.', mods: { mov: 1, range: 1, regen: 0.02, dmgPct: 0.05, hpPct: 0.04 },
+      sub: { rastreador: { n: 'Rastreador', e: '🐾', d: '+15% de daño que ignora defensa, +1 alcance y +15% contra criaturas.', mods: { certero: 0.15, range: 1, vsCre: 0.15, dmgPct: 0.03 } },
+             superviviente: { n: 'Superviviente', e: '🏕️', d: '+4% de salud, +1 defensa y se cura 3% por turno.', mods: { hpPct: 0.04, def: 1, regen: 0.03 } } } },
+    cazarrecompensas: { n: 'Cazarrecompensas', e: '🎯', d: '+8% de daño, ataca primero con +25% y ignora 10% de defensa.', mods: { dmgPct: 0.08, first: 0.25, certero: 0.10 },
+      sub: { tirador: { n: 'Tirador', e: '🔭', d: '+1 alcance, +10% que ignora defensa y +5% de daño.', mods: { range: 1, certero: 0.10, dmgPct: 0.05 } },
+             sicario: { n: 'Sicario', e: '🗡️', d: '+25% contra enemigos heridos y +15% de ataque inicial.', mods: { execute: 0.25, first: 0.15 } } } },
+  });
+  // seis clases nuevas (v3.39.0)
+  Object.assign(CLASSES, {
+    gladiador: { n: 'Gladiador', e: '🏟️', d: '+10% de daño, +6% de salud, +1 defensa y +10% contra enemigos heridos.', mods: { dmgPct: 0.10, hpPct: 0.06, def: 1, execute: 0.10 },
+      sub: { mirmillon: { n: 'Mirmillón', e: '🛡️', d: '+2 defensa, +5% de salud y devuelve 8% del daño cuerpo a cuerpo.', mods: { def: 2, hpPct: 0.05, espinas: 0.08 } },
+             retiario: { n: 'Retiario', e: '🕸️', d: '+1 alcance, +1 movimiento y +10% de daño.', mods: { range: 1, mov: 1, dmgPct: 0.10 } } } },
+    druida: { n: 'Druida', e: '🌿', d: '+6% de salud, +14% de daño mágico, se cura 2% por turno y cuenta como +1 de Médico.', mods: { hpPct: 0.06, magic: 0.14, regen: 0.02, medico: 1, heal: 0.10 },
+      sub: { bosque: { n: 'Señor del bosque', e: '🌳', d: '+8% de salud, +2 defensa, se cura 3% más por turno y aura +3%.', mods: { hpPct: 0.08, def: 2, regen: 0.03, aura: 0.03 } },
+             tormenta: { n: 'Invocatormentas', e: '⛈️', d: '+10% de daño mágico e ignora 15% de defensa.', mods: { magic: 0.10, certero: 0.15 } } } },
+    ninja: { n: 'Ninja', e: '🥷', d: '+1 movimiento, el primer ataque del turno hace +25% e ignora 15% de defensa.', mods: { mov: 1, first: 0.25, certero: 0.15 },
+      sub: { shinobi: { n: 'Shinobi', e: '🌫️', d: 'Primer ataque +6% más e ignora 5% más de defensa.', mods: { first: 0.06, certero: 0.05 } },
+             ninjutsu: { n: 'Maestro del ninjutsu', e: '🔥', d: 'Sus golpes queman (35% de su daño por turno), +1 movimiento y +6% de daño.', mods: { fuego: 0.35, mov: 1, dmgPct: 0.06 } } } },
+    brujo: { n: 'Brujo', e: '🕯️', d: '+10% de daño mágico, recupera 8% del daño que hace y +5% de salud.', mods: { magic: 0.10, vida: 0.08, hpPct: 0.05 },
+      sub: { pactante: { n: 'Pactante', e: '😈', d: 'Recupera 8% más del daño, +8% de daño y +6% de daño mágico.', mods: { vida: 0.08, dmgPct: 0.08, magic: 0.06 } },
+             ritualista: { n: 'Ritualista', e: '🩸', d: 'Devuelve 15% del daño cuerpo a cuerpo, +8% de salud y +8% de daño mágico.', mods: { espinas: 0.15, hpPct: 0.08, magic: 0.08 } } } },
+    caballero: { n: 'Caballero', e: '🐴', d: '+10% de salud, +2 defensa, +1 movimiento y +8% de daño.', mods: { hpPct: 0.10, def: 2, mov: 1, dmgPct: 0.08 },
+      sub: { jinete: { n: 'Jinete', e: '🐎', d: '+1 movimiento, +10% de daño y +12% de ataque inicial.', mods: { mov: 1, dmgPct: 0.10, first: 0.12 } },
+             guardia_real: { n: 'Guardia real', e: '👑', d: '+2 defensa, +8% de salud y aura +4%.', mods: { def: 2, hpPct: 0.08, aura: 0.04 } } } },
+    cazamonstruos: { n: 'Cazamonstruos', e: '👹', d: '+35% de daño a criaturas, +6% de daño, +6% de salud y +1 defensa.', mods: { vsCre: 0.35, dmgPct: 0.06, hpPct: 0.06, def: 1 },
+      sub: { cazadragones: { n: 'Cazadragones', e: '🐉', d: '+25% contra criaturas, +14% de daño e ignora 10% de defensa.', mods: { vsCre: 0.25, dmgPct: 0.14, certero: 0.10 } },
+             exterminador: { n: 'Exterminador', e: '🪤', d: '+20% contra criaturas, +10% de daño, +20% contra heridos y +1 defensa.', mods: { vsCre: 0.20, dmgPct: 0.10, execute: 0.20, def: 1 } } } },
   });
   // clases de combate adicionales (v1.28)
   Object.assign(CLASSES, {

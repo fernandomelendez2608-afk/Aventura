@@ -4705,7 +4705,7 @@ function colRun(g) {
     ent.sort((x, y) => y.pts - x.pts || y.w - x.w || y.hp - x.hp);
     const rank = [];
     ent.forEach((x, i) => {
-      const gl = S.COL.glory[i] !== undefined ? S.COL.glory[i] : 1, mult = [2, 1.5, 1.2][i] || 1;
+      const gl = S.COL.glory[i] !== undefined ? S.COL.glory[i] : 1, mult = 1 + 0.6 * i / Math.max(1, ent.length - 1); // ayuda a los de atrás: el último recibe más materiales y experiencia que el campeón
       C.glory[x.p.id] = (C.glory[x.p.id] || 0) + gl;
       const city = colCapital(g, x.p);
       if (city && city.st) {

@@ -1,5 +1,5 @@
-/* ADA_BUILD:3.23.0 */
-/* Aventura de almas — Coliseo en vivo (v3.23.0).
+/* ADA_BUILD:3.39.1 */
+/* Aventura de almas — Coliseo en vivo (v3.39.1).
    Motor de combate en tiempo real basado en «Hierro y Arena» (ataque con arco, esquiva con invulnerabilidad, guardia con parada,
    aguante, golpes por la espalda y a enemigos expuestos, tajo/perforante/contundente) con los datos de Aventura de almas:
    armas, equipo, clases, habilidades, niveles y criaturas.
@@ -22,11 +22,11 @@
   // ---------- datos: armas de Aventura de almas traducidas a combate en vivo ----------
   const TYPES = { tajo: 'Tajo', perf: 'Perforante', cont: 'Contundente', fuego: 'Mágico' };
   const WP = { // t: tipo de daño · dmg · cd (s entre golpes) · reach/arc (cuerpo a cuerpo) · st: aguante · rng: velocidad del proyectil (a distancia)
-    daga:         { t: 'perf', dmg: 7,  cd: .30, reach: 16, arc: 70,  st: 6 },
+    daga:         { t: 'perf', dmg: 7,  cd: .30, reach: 16, arc: 70,  st: 6, cert: .25 },
     espada:       { t: 'tajo', dmg: 11, cd: .48, reach: 23, arc: 115, st: 11 },
     hacha:        { t: 'tajo', dmg: 13, cd: .60, reach: 22, arc: 130, st: 14 },
-    katana:       { t: 'tajo', dmg: 10, cd: .40, reach: 24, arc: 100, st: 9 },
-    hachabatalla: { t: 'tajo', dmg: 22, cd: .95, reach: 26, arc: 150, st: 24, two: 1 },
+    katana:       { t: 'tajo', dmg: 10, cd: .40, reach: 24, arc: 100, st: 9, cert: .2 },
+    hachabatalla: { t: 'tajo', dmg: 22, cd: .95, reach: 26, arc: 150, st: 24, two: 1, cert: .15 },
     lanza:        { t: 'perf', dmg: 10, cd: .62, reach: 36, arc: 40,  st: 13, two: 1 },
     estoque:      { t: 'perf', dmg: 9,  cd: .32, reach: 27, arc: 45,  st: 8 },
     maza:         { t: 'cont', dmg: 17, cd: .85, reach: 21, arc: 100, st: 20 },
@@ -34,18 +34,43 @@
     guadana:      { t: 'tajo', dmg: 20, cd: 1.0, reach: 28, arc: 160, st: 26, two: 1 },
     arco:         { t: 'perf', dmg: 10, cd: .75, rng: 170, st: 9,  two: 1 },
     arcolargo:    { t: 'perf', dmg: 14, cd: 1.0, rng: 230, st: 12, two: 1 },
-    ballesta:     { t: 'perf', dmg: 18, cd: 1.3, rng: 260, st: 14, two: 1 },
-    varita:       { t: 'fuego', dmg: 8, cd: .55, rng: 140, st: 8, mag: 1 },
-    baston:       { t: 'fuego', dmg: 12, cd: .85, rng: 130, st: 12, two: 1, mag: 1 },
-    orbe:         { t: 'fuego', dmg: 9, cd: .65, rng: 150, st: 9, mag: 1 },
-    calavera:     { t: 'fuego', dmg: 9, cd: .65, rng: 150, st: 9, mag: 1 },
+    ballesta:     { t: 'perf', dmg: 18, cd: 1.3, rng: 260, st: 14, two: 1, cert: .15 },
+    varita:       { t: 'fuego', dmg: 8, cd: .55, rng: 140, st: 8, mag: 1, cert: .2 },
+    baston:       { t: 'fuego', dmg: 12, cd: .85, rng: 130, st: 12, two: 1, mag: 1, cert: .2 },
+    orbe:         { t: 'fuego', dmg: 9, cd: .65, rng: 150, st: 9, mag: 1, cert: .15 },
+    calavera:     { t: 'fuego', dmg: 9, cd: .65, rng: 150, st: 9, mag: 1, cert: .2 },
     silbato:      { t: 'perf', dmg: 4, cd: .35, rng: 120, st: 5 },
+    cimitarra:    { t: 'tajo', dmg: 10, cd: .42, reach: 24, arc: 120, st: 10, exe: .2 },
+    garras:       { t: 'tajo', dmg: 5,  cd: .22, reach: 14, arc: 70,  st: 4 },
+    pico:         { t: 'perf', dmg: 16, cd: .80, reach: 27, arc: 60,  st: 18, two: 1, cert: .3 },
+    mangual:      { t: 'cont', dmg: 14, cd: .70, reach: 25, arc: 110, st: 16 },
+    shuriken:     { t: 'perf', dmg: 5,  cd: .30, rng: 130, st: 4 },
   };
   const WEAPON_KINDS = Object.keys(WP);
   const GEAR = { // defensa base de cada pieza (de Aventura de almas)
     casco: 2, guantes: 1, hombreras: 2, pechera: 4, pantalones: 3, botas: 1,
   };
   const GEAR_SLOTS = Object.keys(GEAR);
+  // accesorios (v3.39.1): un anillo y un amuleto con un efecto propio; el efecto crece con el material (q)
+  const ACC = {
+    vigor: { s: 'anillo', n: 'Anillo de vigor', e: '💍', m: { hpPct: .05 }, d: '+salud' }, filo: { s: 'anillo', n: 'Anillo de filo', e: '💍', m: { dmgPct: .05 }, d: '+daño' },
+    celeridad: { s: 'anillo', n: 'Anillo de celeridad', e: '💍', m: { mov: .7 }, d: '+velocidad' }, sangre: { s: 'anillo', n: 'Anillo de sangre', e: '💍', m: { vida: .03 }, d: 'roba vida al golpear' },
+    fortuna: { s: 'anillo', n: 'Anillo de fortuna', e: '💍', x: { oro: .12 }, d: '+oro de las criaturas' },
+    guardia: { s: 'amuleto', n: 'Amuleto de guardia', e: '📿', m: { def: 1.5 }, d: '+defensa' }, savia: { s: 'amuleto', n: 'Amuleto de savia', e: '📿', m: { regen: .04 }, d: 'regeneras salud' },
+    espinas: { s: 'amuleto', n: 'Amuleto de espinas', e: '📿', m: { espinas: .06 }, d: 'devuelves daño cuerpo a cuerpo' }, sabio: { s: 'amuleto', n: 'Amuleto del sabio', e: '📿', x: { xp: .08 }, d: '+experiencia de las criaturas' },
+    viajero: { s: 'amuleto', n: 'Amuleto del viajero', e: '📿', x: { sup: .1 }, d: 'hambre y sed bajan más lento' },
+    // v3.39.1: más anillos, amuletos y un tercer espacio, el talismán
+    punteria: { s: 'anillo', n: 'Anillo de puntería', e: '💍', m: { certero: .04 }, d: 'ignora defensa' }, ferocidad: { s: 'anillo', n: 'Anillo de ferocidad', e: '💍', m: { first: .06 }, d: '+daño del primer golpe' },
+    verdugo: { s: 'anillo', n: 'Anillo del verdugo', e: '💍', m: { execute: .06 }, d: '+daño a enemigos heridos' }, ceniza: { s: 'anillo', n: 'Anillo de ceniza', e: '💍', m: { fuego: .05 }, d: 'tus golpes queman' },
+    arcano: { s: 'anillo', n: 'Anillo arcano', e: '💍', m: { magic: .06 }, d: '+daño con armas mágicas' },
+    escarcha: { s: 'amuleto', n: 'Amuleto de escarcha', e: '📿', m: { hielo: .08 }, d: 'tus golpes pueden ralentizar' }, vibora: { s: 'amuleto', n: 'Amuleto de la víbora', e: '📿', m: { veneno: .04 }, d: 'tus golpes envenenan' },
+    cazador: { s: 'amuleto', n: 'Amuleto del cazador', e: '📿', m: { vsCre: .06 }, d: '+daño a criaturas' }, vida: { s: 'amuleto', n: 'Amuleto de la vida', e: '📿', m: { medico: .4 }, d: 'curas a los aliados cercanos' },
+    sombra: { s: 'talisman', n: 'Talismán de la sombra', e: '🧿', m: { esq: .03 }, d: 'a veces esquivas los golpes' }, gigante: { s: 'talisman', n: 'Talismán del gigante', e: '🧿', m: { hpPct: .03, dmgPct: .03 }, d: '+salud y +daño' },
+    estandarte: { s: 'talisman', n: 'Talismán del estandarte', e: '🧿', m: { aura: .03 }, d: 'tus aliados cercanos pegan más fuerte' }, domador: { s: 'talisman', n: 'Talismán del domador', e: '🧿', m: { sumHp: .08, sumDmg: .08 }, d: 'tus invocaciones, más fuertes' },
+    bestia: { s: 'talisman', n: 'Talismán de la bestia', e: '🧿', m: { vsCre: .05, vida: .015 }, d: '+daño a criaturas y robo de vida' } };
+  const ACC_SLOTS = ['anillo', 'amuleto', 'talisman'], accF = q => 1 + q * .3;
+  const accVal = (b, k) => { let v = 0; for (const sl of ACC_SLOTS) { const a = b.ac && b.ac[sl], d = a && ACC[a.k]; if (d && d.x && d.x[k]) v += d.x[k] * accF(a.q); } return v; };
+  const accMods = (b, m) => { for (const sl of ACC_SLOTS) { const a = b.ac && b.ac[sl], d = a && ACC[a.k]; if (d && d.m) for (const k in d.m) m[k] = (m[k] || 0) + d.m[k] * accF(a.q); } return m; };
   const SHIELD = { def: 4, blk: .6 };
   const TIERS = [{ n: 'Chatarra', c: '#8a5a3c' }, { n: 'Hierro', c: '#9ea4aa' }, { n: 'Acero', c: '#c7d0d9' }, { n: 'Acero Negro', c: '#5d6878' }, { n: 'Obsidiana', c: '#8a63c4' },
     { n: 'Mitril', c: '#6fd6cb' }, { n: 'Hueso de Dragón', c: '#e0663a' }, { n: 'Estrella Caída', c: '#f5da72' }, { n: 'Abismo', c: '#4a79e0' }, { n: 'Luz Divina', c: '#fff4c2' }];
@@ -216,13 +241,13 @@
   const mkItem = (k, t) => ({ k, t: clamp(t | 0, 0, MAXTIER) });
   function newBuild(cls, weapon) {
     cls = CLS.includes(cls) ? cls : CLS[0]; weapon = WP[weapon] ? weapon : 'espada';
-    const b = { cls, sub: null, gold: 0, inv: [], tr: 0, lvl: 1, xp: 0, pts: 0, sk: {}, w: mkItem(weapon, 0), sh: WP[weapon].two || WP[weapon].rng ? null : 0, g: {}, camp: { rk: 0, done: {}, conq: [] } };
+    const b = { cls, sub: null, ac: { anillo: null, amuleto: null, talisman: null }, gold: 0, inv: [], tr: 0, lvl: 1, xp: 0, pts: 0, sk: {}, w: mkItem(weapon, 0), sh: WP[weapon].two || WP[weapon].rng ? null : 0, g: {}, camp: { rk: 0, done: {}, conq: [] } };
     for (const k of GEAR_SLOTS) b.g[k] = (k === 'pechera' || k === 'casco' || k === 'botas' || k === 'pantalones') ? 0 : -1;
     return b;
   }
   const modsOf = b => { const c = (SH && SH.CLASSES && SH.CLASSES[b.cls]) || {}, m = Object.assign({}, c.mods || {}), sb = b.sub && c.sub && c.sub[b.sub]; if (sb) for (const k in sb.mods) m[k] = (m[k] || 0) + sb.mods[k]; return m; };
   function derive(b, lv) { // estadísticas de combate a partir del nivel, la clase, las habilidades y el equipo
-    const m = modsOf(b), sk = k => b.sk[k] || 0, wp = WP[b.w.k], sc = S(lv || b.lvl);
+    const m = accMods(b, modsOf(b)), sk = k => b.sk[k] || 0, wp = WP[b.w.k], sc = S(lv || b.lvl);
     let def = (m.def || 0) + sk('defensa') * 2;
     for (const k of GEAR_SLOTS) if (b.g[k] >= 0) def += GEAR[k] * (1 + b.g[k] * .12);
     if (b.sh !== null && b.sh >= 0) def += SHIELD.def * (1 + b.sh * .12);
@@ -233,8 +258,8 @@
       mhp: 40 * sc * (1 + (m.hpPct || 0) + sk('salud') * .05), dmg: wp.dmg * sc * dm, prot, spd, wp,
       reach: wp.reach ? wp.reach + sk('alcance') * 3 : 0, rng: wp.rng ? wp.rng * (1 + (m.range || 0) * .08 + sk('alcance') * .06) : 0,
       blk: b.sh !== null && b.sh >= 0 ? SHIELD.blk + Math.min(.25, b.sh * .03) : 0, regen: ((m.regen || 0) * .25 + sk('regen') * .007), heal: sk('medico') * .012 + (m.medico || 0) * .012,
-      esq: sk('esquiva') * .05, contra: sk('contra') ? .3 + .2 * sk('contra') : 0, dbl: sk('doble') ? 1 : 0, emb: sk('embestida') * .12,
-      sumHp: m.sumHp || 0, sumDmg: (m.sumDmg || 0) + (b.w.k === 'silbato' ? m.silb || 0 : 0), exe: m.execute || 0, vida: m.vida || 0, first: m.first || 0, espinas: m.espinas || 0, vsCre: m.vsCre || 0,
+      esq: clamp(sk('esquiva') * .05 + (m.esq || 0), 0, .6), cert: clamp((m.certero || 0) + (wp.cert || 0), 0, .6), veneno: m.veneno || 0, fuego: m.fuego || 0, hielo: m.hielo || 0, aura: m.aura || 0, contra: sk('contra') ? .3 + .2 * sk('contra') : 0, dbl: sk('doble') ? 1 : 0, emb: sk('embestida') * .12,
+      sumHp: m.sumHp || 0, sumDmg: (m.sumDmg || 0) + (b.w.k === 'silbato' ? m.silb || 0 : 0), exe: (m.execute || 0) + (wp.exe || 0), vida: m.vida || 0, first: m.first || 0, espinas: m.espinas || 0, vsCre: m.vsCre || 0,
     };
   }
   function mkPlayer(s, pid, name, b, team) {
@@ -400,7 +425,7 @@
       if (t.st === 'rec' || t.st === 'stg' || t.exposed > 0) { m *= pl ? 1.3 : 1.8; tags.push('EXPUESTO'); if (!pl) col = 3; big = true; }
     }
     const r = t.res[type] === undefined ? 1 : t.res[type]; m *= r; if (r >= 1.3) tags.push('DÉBIL'); else if (r <= .6) tags.push('RESISTE');
-    m *= 1 - (o.env ? t.prot * .5 : t.prot);
+    m *= 1 - (o.env ? t.prot * .5 : t.prot) * (att.d && att.d.cert ? 1 - att.d.cert : 1);
     const dmg = Math.max(.5, base * m);
     t.hp -= dmg; t.flash = .12; t.by = att.from || att; att.dealt = (att.dealt || 0) + dmg; t.taken = (t.taken || 0) + dmg;
     if (att.d && att.d.vida) att.hp = Math.min(att.maxHp, att.hp + dmg * att.d.vida);
@@ -409,6 +434,11 @@
     emit(s, 'd', t.x, t.y - 10, Math.round(dmg), col, big ? 1 : 0, tags.filter(x => x !== 'BLOQUEO').slice(0, 2).join(' '));
     if (t.d && t.d.espinas && o.melee && att.hp > 0) { att.hp -= dmg * t.d.espinas; }
     if (t.d && t.d.contra && o.melee && t.hp > 0 && t.ctr <= 0 && !t.dead && att.hp > 0 && Math.hypot(att.x - t.x, att.y - t.y) < (t.d.reach || 24) + att.r + 6) { t.ctr = 2.5; hit(s, t, att, t.dmg * t.d.contra * .5, t.type, { env: true }); emit(s, 't', t.x, t.y - 22, '¡CONTRA!', 4); }
+    if (att.d && !o.env && t.hp > 0) { // veneno, quemadura y hielo (v3.39.1)
+      const dd = att.d, dx = Math.max(dd.veneno || 0, dd.fuego || 0);
+      if (dx) { const dps = Math.min(dmg * dx * .8, t.maxHp * .03); if (!t.dot || t.dot.t <= 0 || dps >= t.dot.dps) t.dot = { dps, t: 3, by: att.from || att, fire: !(dd.veneno >= dd.fuego), acc: 0 }; else t.dot.t = 3; }
+      if (dd.hielo && s.rng() < dd.hielo) t.slow = 2;
+    }
     if (t.hp <= 0) kill(s, t, att);
     return dmg;
   }
@@ -435,6 +465,8 @@
     if (!f.d) return 1; let m = 1; const d = f.d;
     if (d.exe && t.hp < t.maxHp * .5) m += d.exe; if (d.vsCre && t.kind === 'e') m += d.vsCre;
     if (d.first && f.since > 3.5) m += d.first;
+    let au = 0; for (const p of players(s)) if (p !== f && !p.dead && p.team === f.team && p.d && p.d.aura && Math.hypot(p.x - f.x, p.y - f.y) < 80) au += p.d.aura;
+    if (au) m += Math.min(.25, au * 2);
     if (f.emb > 0) { m += d.emb; f.emb = 0; }
     return m;
   }
@@ -472,7 +504,7 @@
     if (i.aim != null && (can || f.st === 'wu' || f.st === 'rec')) f.face = i.aim;
     f.blocking = !!(i.block && f.blk > 0 && can && f.stam > 4); f.blockT = f.blocking ? f.blockT + dt : 0;
     const ml = Math.hypot(i.mx || 0, i.my || 0);
-    if (mv > 0 && ml > .05) { f.vx = i.mx / Math.max(1, ml) * f.spd * mv; f.vy = i.my / Math.max(1, ml) * f.spd * mv; } else if (f.st !== 'roll') { f.vx = f.vy = 0; }
+    if (mv > 0 && ml > .05) { f.vx = i.mx / Math.max(1, ml) * f.spd * mv * (f.slow > 0 ? .6 : 1); f.vy = i.my / Math.max(1, ml) * f.spd * mv * (f.slow > 0 ? .6 : 1); } else if (f.st !== 'roll') { f.vx = f.vy = 0; }
     f.buf.a = i.atk ? .2 : Math.max(0, f.buf.a - dt); f.buf.d = i.dodge ? .2 : Math.max(0, f.buf.d - dt);
     if (i.summon && can) summon(s, f);
     if (!can) return;
@@ -493,7 +525,7 @@
     const keep = f.ranged ? 92 : f.atks[0].range * .75 + T.r; let mx, my;
     if (f.ranged && d < keep * .6) { mx = -ux; my = -uy; } else if (d > keep + 3) { mx = ux; my = uy; }
     else { f.sw -= dt; if (f.sw <= 0) { f.sd = -f.sd; f.sw = .8 + s.rng() * 1.4; } mx = -uy * f.sd * .6; my = ux * f.sd * .6; if (!f.ranged && d < keep * .6) { mx -= ux * .4; my -= uy * .4; } }
-    f.vx = mx * f.spd; f.vy = my * f.spd;
+    f.vx = mx * f.spd * (f.slow > 0 ? .6 : 1); f.vy = my * f.spd * (f.slow > 0 ? .6 : 1);
   }
   function physics(s, dt) {
     const Aa = s.F.filter(f => !f.dead), k = Math.exp(-10 * dt), AR = s.AR || AR0;
@@ -517,6 +549,12 @@
   }
   function passive(s, f, dt) { // regeneración, curación de aliados (médico) y recuperación de aguante
     f.since += dt; if (f.sumCd > 0) f.sumCd -= dt; f.exposed = Math.max(0, f.exposed - dt); f.inv = Math.max(0, f.inv - dt); f.flash = Math.max(0, f.flash - dt); f.ctr = Math.max(0, f.ctr - dt);
+    if (f.slow > 0) f.slow -= dt;
+    if (f.dot && !f.dead) {
+      const dt0 = f.dot, x = dt0.dps * dt; f.hp -= x; dt0.t -= dt; dt0.acc += x; f.taken = (f.taken || 0) + x; if (dt0.by) dt0.by.dealt = (dt0.by.dealt || 0) + x;
+      if (dt0.acc >= Math.max(2, f.maxHp * .01)) { emit(s, 'd', f.x, f.y - 10, Math.round(dt0.acc), dt0.fire ? 3 : 5, 0, dt0.fire ? 'QUEMA' : 'VENENO'); dt0.acc = 0; }
+      if (f.hp <= 0) { f.dot = null; kill(s, f, dt0.by); return; } if (dt0.t <= 0) f.dot = null;
+    }
     if (f.kind !== 'p') return;
     if (f.sdel > 0) f.sdel -= dt; else f.stam = Math.min(f.maxSt, f.stam + 32 * dt * (f.blocking ? .3 : 1));
     if (f.d.regen) f.hp = Math.min(f.maxHp, f.hp + f.maxHp * f.d.regen * dt);
@@ -574,7 +612,7 @@
     s.phase = 'between'; s.pt = 3; w.hp = Math.max(w.hp, w.maxHp * .6);
   }
   // ---------- inventario, tienda y subclase (funciones puras sobre la ficha del gladiador) ----------
-  const price = o => Math.round(30 * Math.pow(1 + o.q, 2.2) * (o.t === 'w' ? 1.3 : 1));
+  const price = o => Math.round(30 * Math.pow(1 + o.q, 2.2) * (o.t === 'w' ? 1.3 : o.t === 'a' ? 1.6 : 1));
   const sellPrice = o => Math.round(price(o) * .4);
   const twoH = b => !!(WP[b.w.k].two || WP[b.w.k].rng);
   function shopOffers(b, seed) {
@@ -595,10 +633,11 @@
     const o = b.inv[i | 0]; if (!o) return 'No válido';
     if (o.t === 'w') { const old = b.w; b.w = mkItem(o.k, o.q); b.inv.splice(i, 1); b.inv.push({ t: 'w', k: old.k, q: old.t }); if (twoH(b) && b.sh !== null && b.sh >= 0) { b.inv.push({ t: 's', k: 'escudo', q: b.sh }); } b.sh = twoH(b) ? null : (b.sh === null ? -1 : b.sh); }
     else if (o.t === 'g') { const old = b.g[o.k]; b.g[o.k] = o.q; b.inv.splice(i, 1); if (old >= 0) b.inv.push({ t: 'g', k: o.k, q: old }); }
+    else if (o.t === 'a') { const d = ACC[o.k]; if (!d) return 'No válido'; b.ac = b.ac || { anillo: null, amuleto: null, talisman: null }; const old = b.ac[d.s]; b.ac[d.s] = { k: o.k, q: o.q }; b.inv.splice(i, 1); if (old) b.inv.push({ t: 'a', k: old.k, q: old.q }); }
     else if (o.t === 's') { if (twoH(b)) return 'Tu arma necesita las dos manos'; const old = b.sh; b.sh = o.q; b.inv.splice(i, 1); if (old !== null && old >= 0) b.inv.push({ t: 's', k: 'escudo', q: old }); }
     return null;
   }
-  const better = (b, o) => o.t === 'w' ? o.q > b.w.t : o.t === 'g' ? o.q > b.g[o.k] : !twoH(b) && o.q > (b.sh === null ? -1 : b.sh);
+  const better = (b, o) => o.t === 'a' ? !!ACC[o.k] && !(b.ac && b.ac[ACC[o.k].s]) : o.t === 'w' ? o.q > b.w.t : o.t === 'g' ? o.q > b.g[o.k] : !twoH(b) && o.q > (b.sh === null ? -1 : b.sh);
   function giveLoot(b, o) { // el botín entra en la mochila y se equipa solo si mejora lo que llevas
     if (b.inv.length >= MAXINV) { b.gold += sellPrice(o); return; } b.inv.push({ t: o.t, k: o.k, q: o.q }); if (better(b, o)) equipItem(b, b.inv.length - 1);
   }
@@ -617,7 +656,7 @@
   }
   function summary(b, seed) {
     const c = SH.CLASSES[b.cls] || {}, d = derive(b);
-    return { cls: b.cls, sub: b.sub, lvl: b.lvl, xp: b.xp, xpn: xpNext(b.lvl), pts: b.pts, gold: b.gold, tr: b.tr || 0, sk: b.sk, w: b.w, sh: b.sh, g: b.g, inv: b.inv, shop: shopOffers(b, seed), sublv: SUBLV, subs: c.sub ? Object.keys(c.sub).map(k => ({ id: k, n: c.sub[k].n, e: c.sub[k].e, d: c.sub[k].d })) : [], sums: sumsOf(b.cls), respec: 60 * b.lvl, camp: campSummary(b),
+    return { cls: b.cls, sub: b.sub, lvl: b.lvl, xp: b.xp, xpn: xpNext(b.lvl), pts: b.pts, gold: b.gold, tr: b.tr || 0, sk: b.sk, w: b.w, sh: b.sh, g: b.g, ac: b.ac, inv: b.inv, shop: shopOffers(b, seed), sublv: SUBLV, subs: c.sub ? Object.keys(c.sub).map(k => ({ id: k, n: c.sub[k].n, e: c.sub[k].e, d: c.sub[k].d })) : [], sums: sumsOf(b.cls), respec: 60 * b.lvl, camp: campSummary(b),
       st: { hp: Math.round(d.mhp), dmg: Math.round(d.dmg), prot: Math.round(d.prot * 100), spd: Math.round(d.spd) } };
   }
   function loadBuild(o) { // ficha guardada en la cuenta → ficha válida (nunca se confía en lo guardado)
@@ -627,10 +666,11 @@
     b.sh = o.sh === null || o.sh === undefined ? null : Math.floor(n(o.sh, -1, MAXTIER)); if (twoH(b)) b.sh = null; else if (b.sh === null) b.sh = -1;
     for (const k of GEAR_SLOTS) b.g[k] = Math.floor(n(o.g && o.g[k], -1, MAXTIER));
     const c = SH.CLASSES[b.cls]; if (o.sub && c.sub && c.sub[o.sub] && b.lvl >= SUBLV) b.sub = o.sub;
-    b.inv = (Array.isArray(o.inv) ? o.inv : []).slice(0, MAXINV).filter(x => x && ['w', 'g', 's'].includes(x.t) && (x.t === 'w' ? WP[x.k] : x.t === 'g' ? GEAR[x.k] : x.k === 'escudo')).map(x => ({ t: x.t, k: x.k, q: Math.floor(n(x.q, 0, MAXTIER)) }));
+    b.inv = (Array.isArray(o.inv) ? o.inv : []).slice(0, MAXINV).filter(x => x && ['w', 'g', 's', 'a'].includes(x.t) && (x.t === 'w' ? WP[x.k] : x.t === 'g' ? GEAR[x.k] : x.t === 'a' ? ACC[x.k] : x.k === 'escudo')).map(x => ({ t: x.t, k: x.k, q: Math.floor(n(x.q, 0, MAXTIER)) }));
+    b.ac = { anillo: null, amuleto: null, talisman: null }; for (const sl of ACC_SLOTS) { const a = o.ac && o.ac[sl]; if (a && ACC[a.k] && ACC[a.k].s === sl) b.ac[sl] = { k: a.k, q: Math.floor(n(a.q, 0, MAXTIER)) }; }
     loadCamp(o, b); return b;
   }
-  const saveBuild = b => JSON.parse(JSON.stringify({ cls: b.cls, sub: b.sub, lvl: b.lvl, xp: b.xp, pts: b.pts, gold: b.gold, tr: b.tr || 0, sk: b.sk, w: b.w, sh: b.sh, g: b.g, inv: b.inv, camp: camp(b) }));
+  const saveBuild = b => JSON.parse(JSON.stringify({ cls: b.cls, sub: b.sub, lvl: b.lvl, xp: b.xp, pts: b.pts, gold: b.gold, tr: b.tr || 0, sk: b.sk, w: b.w, sh: b.sh, g: b.g, ac: b.ac, inv: b.inv, camp: camp(b) }));
   // ---------- elecciones entre oleadas ----------
   function spendB(b, k) {
     if (!SKILL_ON.includes(k)) return 'No válido'; if (b.pts <= 0) return 'No tienes puntos'; if ((b.sk[k] || 0) >= capOf(k)) return 'Esa habilidad ya está al máximo';
@@ -641,6 +681,6 @@
     const f = players(s).find(x => x.pid === pid), of = s.offers[pid]; if (!f || s.phase !== 'rest' || !of || !of[i]) return 'No válido';
     giveLoot(f.b, of[i]); s.offers[pid] = null; refresh(f); return null;
   }
-  const label = o => o ? (o.t === 'w' ? (SH.KINDS[o.k] ? SH.KINDS[o.k].n : o.k) : o.t === 's' ? 'Escudo' : (SH.KINDS[o.k] ? SH.KINDS[o.k].n : o.k)) + ' de ' + TIERS[o.q].n : '';
-  return { _i: { bossAi, fstate, mkPlayer, mkEnemy, mkMinion, stepState, playerCtl, ai, passive, hazards, projectiles, emit, gainXp, nearest, mulberry, summon, clamp, angDiff, kill }, camp, COMPS, hireComp, fireComp, maxComps, compCost, ARENAS, EVENTS, RANKS, CONTRACTS, CT_ORDER, ctOk, ctWin, campSummary, spendB, price, sellPrice, shopOffers, buyItem, equipItem, sellItem, chooseSub, respecBuild, summary, loadBuild, saveBuild, giveLoot, SUBLV, MAXINV, sumsOf, SKILL_TXT, W, H, AR, WP, WEAPON_KINDS, GEAR, GEAR_SLOTS, TIERS, CLS, SKILL_ON, TYPES, FOES, BOSS, BOSS_ORDER, S, xpNext, create, step, newBuild, derive, refresh, spend, takeLoot, label, capOf, mkEnemy, hit, players, alivePl, mkItem, enemyLevel, r1 };
+  const label = o => o && o.t === 'a' && ACC[o.k] ? ACC[o.k].n + ' de ' + TIERS[o.q].n : o ? (o.t === 'w' ? (SH.KINDS[o.k] ? SH.KINDS[o.k].n : o.k) : o.t === 's' ? 'Escudo' : (SH.KINDS[o.k] ? SH.KINDS[o.k].n : o.k)) + ' de ' + TIERS[o.q].n : '';
+  return { ACC, ACC_SLOTS, accVal, accF, _i: { bossAi, fstate, mkPlayer, mkEnemy, mkMinion, stepState, playerCtl, ai, passive, hazards, projectiles, emit, gainXp, nearest, mulberry, summon, clamp, angDiff, kill }, camp, COMPS, hireComp, fireComp, maxComps, compCost, ARENAS, EVENTS, RANKS, CONTRACTS, CT_ORDER, ctOk, ctWin, campSummary, spendB, price, sellPrice, shopOffers, buyItem, equipItem, sellItem, chooseSub, respecBuild, summary, loadBuild, saveBuild, giveLoot, SUBLV, MAXINV, sumsOf, SKILL_TXT, W, H, AR, WP, WEAPON_KINDS, GEAR, GEAR_SLOTS, TIERS, CLS, SKILL_ON, TYPES, FOES, BOSS, BOSS_ORDER, S, xpNext, create, step, newBuild, derive, refresh, spend, takeLoot, label, capOf, mkEnemy, hit, players, alivePl, mkItem, enemyLevel, r1 };
 });

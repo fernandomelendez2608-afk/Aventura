@@ -78,7 +78,7 @@ module.exports.aggregate = function (specs, settings) {
   delete process.env.KITE;
   return Object.entries(acc).map(([name, v]) => ({ name, win: v.reduce((a, b) => a + b, 0) / v.length, min: Math.min(...v), max: Math.max(...v) })).sort((a, b) => b.win - a.win);
 };
-const CW = { mago: 'baston', cazador: 'arco', nigromante: 'varita', invocador: 'espada', asesino: 'daga', guardian: 'espada', duelista: 'espada', sanador: 'varita', elementalista: 'orbe', bardo: 'espada', alquimista: 'daga', monje: 'espada', paladin: 'espada', berserker: 'hacha' };
+const CW = { mago: 'baston', cazador: 'arco', nigromante: 'varita', invocador: 'espada', asesino: 'daga', guardian: 'espada', duelista: 'espada', sanador: 'varita', elementalista: 'orbe', bardo: 'espada', alquimista: 'daga', monje: 'espada', paladin: 'espada', berserker: 'hacha', druida: 'baston', brujo: 'orbe', ninja: 'daga', gladiador: 'espada', caballero: 'espada', cazamonstruos: 'espada' };
 module.exports.classSpecs = () => [{ name: 'sin clase', w: 'espada' }].concat(Object.keys(S.CLASSES).flatMap(c => Object.keys(S.CLASSES[c].sub).map(s => ({ name: c + '/' + s, w: CW[c] || 'espada', cls: c, sub: s }))));
 if (require.main === module && process.argv[2] === 'cagg') {
   for (const r of module.exports.aggregate(module.exports.classSpecs(), [[14, 3], [20, 4]])) console.log(r.name.padEnd(26), (r.win * 100).toFixed(0) + '%', ' (' + (r.min * 100).toFixed(0) + '–' + (r.max * 100).toFixed(0) + ')');
